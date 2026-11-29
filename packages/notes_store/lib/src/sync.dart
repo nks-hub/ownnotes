@@ -502,7 +502,7 @@ final class SyncCoordinator {
     }
     if (read is! RemoteNote) return false;
     if (read.etag != intent['etag']) {
-      await _receipt(operation, read, intent);
+      await _receipt(operation, read, intent, readback: true);
       return true;
     }
     if (read.readonly) {
@@ -798,18 +798,80 @@ final class SyncCoordinator {
         .write(const LocalNotesCompanion(syncState: Value('needsDecision')));
   });
 
-  Future<void> _receipt(
+  Future<bool> _receipt(
     Operation operation,
     NoteRecord result,
-    Map<String, Object?> intent,
-  ) => database.transaction(() async {
+    Map<String, Object?> intent, {
+    bool readback = false,
+    String expectedState = 'sending',
+  }) => database.transaction(() async {
     final account = await database.account(operation.accountId);
     final current = await database.note(operation.accountId, operation.noteId);
-    if (account == null || current == null) return;
+    if (account == null || current == null) return false;
     final live = await (database.select(
       database.operations,
     )..where((o) => o.id.equals(operation.id))).getSingleOrNull();
-    if (live == null || live.state != 'sending') return;
+    if (live?.state != expectedState ||
+        (expectedState == 'needsDecision' &&
+            current.syncState != expectedState)) {
+      return false;
+    }
+    final create = operation.kind == 'create';
+    if ((!create || readback) &&
+        (result.id != intent['remoteId'] || result.id != current.remoteId)) {
+      return false;
+    }
+    final sent = intent['fields'];
+    const fields = {'title', 'content', 'category', 'favorite'};
+    if (sent is! Map<String, Object?> ||
+        sent.isEmpty ||
+        !sent.keys.every(fields.contains) ||
+        !fields.every(
+          (f) => f == 'favorite' ? intent[f] is bool : intent[f] is String,
+        ) ||
+        !sent.entries.every((e) => intent[e.key] == e.value)) {
+      return false;
+    }
+    T? accept<T extends Object>(String field, T local, T server) {
+      final before = intent[field];
+      if (sent.containsKey(field)) {
+        // Only the direct PUT/POST can confirm the server's chosen file name
+        // or normalized folder. A later GET must match the requested value.
+        final canNormalize =
+            !readback && (field == 'title' || field == 'category');
+        if (server != before && !canNormalize) return null;
+        return local == before ? server : local;
+      }
+      if (local == before || server == local) return server;
+      return server == before ? local : null;
+    }
+
+    final remote = result is RemoteNote ? result : null;
+    final localTitle = current.title.trim().isEmpty
+        ? intent['title']! as String
+        : current.title;
+    final title = remote == null
+        ? null
+        : accept('title', localTitle, remote.title);
+    final content = remote == null
+        ? null
+        : accept('content', current.content, remote.content);
+    final category = remote == null
+        ? null
+        : accept('category', current.category, remote.category);
+    final favorite = remote == null
+        ? null
+        : accept('favorite', current.favorite, remote.favorite);
+    final matches =
+        title != null &&
+        content != null &&
+        category != null &&
+        favorite != null;
+    if (!matches && expectedState == 'needsDecision') return false;
+    if (!matches && readback) {
+      await _decision(operation, 'receipt_differs_from_intent');
+      return false;
+    }
     final collision =
         await (database.select(database.localNotes)..where(
               (n) =>
@@ -842,26 +904,26 @@ final class SyncCoordinator {
     )..where((a) => a.id.equals(account.id))).write(
       AccountsCompanion(mutationEpoch: Value(account.mutationEpoch + 1)),
     );
-    // The title is the server's file name: on CREATE it may fill an empty
-    // title or add "(2)" to a taken one. That is an accepted outcome.
-    // Also on a rename: the server may add "(2)" when the name is taken.
-    // A category is a folder path the server cleans the same way (`a//b`).
-    final sent = intent['fields'] as Map<String, Object?>? ?? const {};
-    final create = operation.kind == 'create';
-    final named = create || sent.containsKey('title');
-    final moved = create || sent.containsKey('category');
-    final matches =
-        result is RemoteNote &&
-        (named || result.title == intent['title']) &&
-        result.content == intent['content'] &&
-        (moved || result.category == intent['category']) &&
-        result.favorite == intent['favorite'];
-    final adoptTitle =
-        named &&
-        result is RemoteNote &&
-        (current.title == intent['title'] || current.title.trim().isEmpty);
-    final adoptCategory =
-        moved && result is RemoteNote && current.category == intent['category'];
+    final pending =
+        matches &&
+        (title != remote!.title ||
+            content != remote.content ||
+            category != remote.category ||
+            favorite != remote.favorite);
+    final changed =
+        matches &&
+        (title != current.title ||
+            content != current.content ||
+            category != current.category ||
+            favorite != current.favorite);
+    final awaitingDecision =
+        !matches ||
+        (expectedState == 'sending' && current.syncState == 'needsDecision');
+    final state = awaitingDecision
+        ? 'needsDecision'
+        : pending
+        ? 'draft'
+        : 'clean';
     await (database.update(
       database.localNotes,
     )..where((n) => n.id.equals(current.id))).write(
@@ -870,29 +932,18 @@ final class SyncCoordinator {
         remotePath: result is RemoteNote
             ? Value(result.internalPath)
             : const Value.absent(),
-        title: adoptTitle ? Value(result.title) : const Value.absent(),
-        category: adoptCategory ? Value(result.category) : const Value.absent(),
-        etag: result is RemoteNote ? Value(result.etag) : const Value.absent(),
-        baseTitle: result is RemoteNote
-            ? Value(result.title)
-            : const Value.absent(),
-        baseContent: result is RemoteNote
-            ? Value(result.content)
-            : const Value.absent(),
-        baseCategory: result is RemoteNote
-            ? Value(result.category)
-            : const Value.absent(),
-        baseFavorite: result is RemoteNote
-            ? Value(result.favorite)
-            : const Value.absent(),
-        readonly: result is RemoteNote
-            ? Value(result.readonly)
-            : const Value.absent(),
-        syncState: Value(
-          matches
-              ? (current.revision == operation.revision ? 'clean' : 'draft')
-              : 'needsDecision',
-        ),
+        title: matches ? Value(title) : const Value.absent(),
+        content: matches ? Value(content) : const Value.absent(),
+        category: matches ? Value(category) : const Value.absent(),
+        favorite: matches ? Value(favorite) : const Value.absent(),
+        revision: changed ? Value(current.revision + 1) : const Value.absent(),
+        etag: Value.absentIfNull(remote?.etag),
+        baseTitle: Value.absentIfNull(remote?.title),
+        baseContent: Value.absentIfNull(remote?.content),
+        baseCategory: Value.absentIfNull(remote?.category),
+        baseFavorite: Value.absentIfNull(remote?.favorite),
+        readonly: Value.absentIfNull(remote?.readonly),
+        syncState: Value(state),
       ),
     );
     await (database.update(
@@ -903,6 +954,7 @@ final class SyncCoordinator {
         errorCode: Value(matches ? null : 'receipt_differs_from_intent'),
       ),
     );
+    return matches;
   });
 }
 
