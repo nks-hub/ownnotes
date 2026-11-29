@@ -22,4 +22,4 @@ mkdir -m 700 "$XDG_RUNTIME_DIR"
 printf 'XDG_DOCUMENTS_DIR="%s"\n' "$scratch/documents" > "$XDG_CONFIG_HOME/user-dirs.dirs"
 tar -xzf "$archive" -C "$scratch"
 xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' dbus-run-session -- \
-  python3 "$tool_dir/linux_gui_test.py" "$scratch" "$image"
+  /usr/bin/python3 "$tool_dir/linux_gui_test.py" "$scratch" "$image"

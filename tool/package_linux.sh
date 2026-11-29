@@ -12,6 +12,7 @@ for asset in ownnotes data/icudtl.dat data/flutter_assets/assets/brand/play-stor
   test -s "$bundle/$asset" || { echo "Missing bundle file: $asset" >&2; exit 1; }
 done
 test -x "$bundle/ownnotes"
+test -x "$bundle/lib/crashpad_handler"
 LC_ALL=C readelf -h "$bundle/ownnotes" | grep 'Machine:.*X86-64' >/dev/null
 mkdir -p "$(dirname "$output")"
 partial="$(mktemp "$output.XXXXXX")"
