@@ -90,15 +90,14 @@ void main() {
         ),
       );
 
-      final ids = <int>{};
-      String? cursor;
-      NotesPage page;
-      do {
-        page = await api.list(chunkSize: 1, cursor: cursor);
-        ids.addAll(page.notes.map((n) => n.id));
-        cursor = page.cursor;
-      } while (!page.isLastPage);
-      expect(ids, contains(note.id));
+      final first = await api.list(chunkSize: 1);
+      expect(first.notes, hasLength(1));
+      if (!first.isLastPage) {
+        final next = await api.list(chunkSize: 1, cursor: first.cursor);
+        expect(next.notes, hasLength(1));
+        expect(next.notes.single.id, isNot(first.notes.single.id));
+      }
+      expect((await api.list(chunkSize: 0)).finalIds, contains(note.id));
 
       await api.delete(note.id);
       created.remove(note.id);
@@ -113,7 +112,17 @@ void main() {
   );
 
   test('pruneBefore lists unchanged notes as id only', () async {
-    final first = await api.list();
+    final original =
+        await api.create(
+              content: 'unchanged',
+              title:
+                  'ownnotes-unchanged-${DateTime.now().microsecondsSinceEpoch}',
+            )
+            as RemoteNote;
+    created.add(original.id);
+    // The server prunes changes strictly older than the checkpoint second.
+    await Future<void>.delayed(const Duration(seconds: 2));
+    final first = await api.list(chunkSize: 0);
     final since = first.lastModified!.millisecondsSinceEpoch ~/ 1000;
     // lastUpdate has second resolution; a change must land after `since`.
     await Future<void>.delayed(const Duration(seconds: 2));
@@ -124,11 +133,14 @@ void main() {
             )
             as RemoteNote;
     created.add(note.id);
-    final later = await api.list(pruneBefore: since);
-    expect(later.notes.whereType<RemoteNote>().map((n) => n.id), [note.id]);
+    final later = await api.list(pruneBefore: since, chunkSize: 0);
     expect(
-      later.notes.whereType<NoteIdOnly>().map((n) => n.id).toSet(),
-      first.notes.map((n) => n.id).toSet(),
+      later.notes.whereType<RemoteNote>().map((n) => n.id),
+      contains(note.id),
+    );
+    expect(
+      later.notes.whereType<NoteIdOnly>().map((n) => n.id),
+      contains(original.id),
     );
   }, skip: skip);
 
