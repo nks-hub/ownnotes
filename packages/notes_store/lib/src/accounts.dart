@@ -109,15 +109,20 @@ final class AccountRepository {
     if (canCommit?.call() == false) throw StateError('onboarding_cancelled');
   }
 
-  Future<void> remove(String id) => _serialize(() async {
-    final account = await database.account(id);
-    if (account == null) return;
-    // Remove identity first. Late results cannot recreate the account.
-    await (database.delete(
-      database.accounts,
-    )..where((a) => a.id.equals(id))).go();
-    await vault.delete(account.credentialRef);
-  });
+  Future<void> remove(String id, {Future<void> Function()? clearFiles}) =>
+      _serialize(() async {
+        final account = await database.account(id);
+        if (account == null) return;
+        // Remove identity first. Late results cannot recreate the account.
+        await database.transaction(() async {
+          await (database.delete(
+            database.accounts,
+          )..where((a) => a.id.equals(id))).go();
+          // A failed file cleanup leaves the account available for a retry.
+          await clearFiles?.call();
+        });
+        await vault.delete(account.credentialRef);
+      });
   Future<void> recover() => _serialize(() async {
     final accounts = await database.select(database.accounts).get();
     final retained = accounts.map((a) => a.credentialRef).toSet();

@@ -72,7 +72,7 @@ final class AttachmentService {
         id ?? DateTime.now().microsecondsSinceEpoch.toRadixString(36);
     if (holdForEditor) _heldForEditor.add(itemId);
     try {
-      return await staging.stage(
+      final item = await staging.stage(
         id: itemId,
         accountId: accountId,
         noteId: noteId,
@@ -80,6 +80,11 @@ final class AttachmentService {
         mime: mime ?? mimeForName(clean),
         source: source,
       );
+      if (await database.account(accountId) == null) {
+        await staging.remove(item.id);
+        throw StateError('account_missing');
+      }
+      return item;
     } catch (_) {
       _heldForEditor.remove(itemId);
       rethrow;
@@ -153,6 +158,9 @@ final class AttachmentService {
             done.path,
             await file.readAsBytes(),
           );
+          if (await database.account(account.id) == null) {
+            await cache.clearAccount(account.id);
+          }
         } on Object {
           /* Preview cache only. */
         }

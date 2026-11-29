@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:nextcloudnotes/data/attachments/attachment_service.dart';
+import 'package:nextcloudnotes/data/attachments/providers.dart';
 import 'package:nextcloudnotes/data/runtime.dart';
 import 'package:nextcloudnotes/features/accounts.dart';
 import 'package:nextcloudnotes/features/login.dart';
@@ -14,6 +17,7 @@ import 'package:notes_protocol/notes_protocol.dart';
 import 'package:notes_store/notes_store.dart';
 
 import 'app_test.dart' show Vault;
+import 'support/transfer_fixtures.dart' show attachmentServiceFor, FakeServer;
 
 LoginCredentials creds(String server, String user, String password) =>
     LoginCredentials(
@@ -35,6 +39,8 @@ void main() {
   late Vault vault;
   late List<http.BaseRequest> requests;
   late bool serverDown;
+  late Directory files;
+  late AttachmentService attachments;
 
   Future<void> open(WidgetTester tester, Widget home) async {
     tester.view.physicalSize = const Size(800, 1600);
@@ -48,13 +54,22 @@ void main() {
     ))!;
     addTearDown(runtime.close);
     await tester.runAsync(() async {
+      files = await Directory.systemTemp.createTemp('notes-account-files');
+      attachments = attachmentServiceFor(
+        files,
+        runtime.database,
+        FakeServer(),
+        [],
+      );
       await runtime.accounts.add(creds('https://one.test', 'anna', 'pw1'));
       await runtime.accounts.add(creds('https://two.test', 'bob', 'pw2'));
     });
+    addTearDown(() => files.delete(recursive: true));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           runtimeProvider.overrideWithValue(runtime),
+          attachmentServiceProvider.overrideWith((ref) async => attachments),
           accountTransportProvider.overrideWithValue(
             () => MockClient((r) async {
               requests.add(r);
@@ -121,12 +136,33 @@ void main() {
     tester,
   ) async {
     await open(tester, const AccountsScreen());
+    late String removed;
+    late String kept;
+    await tester.runAsync(() async {
+      final accounts = await runtime.database.watchAccounts().first;
+      removed = accounts.singleWhere((a) => a.loginName == 'bob').id;
+      kept = accounts.singleWhere((a) => a.loginName == 'anna').id;
+      final source = await File('${files.path}/picture').writeAsBytes([1, 2]);
+      for (final id in [removed, kept]) {
+        await attachments.stage(
+          accountId: id,
+          noteId: 'draft',
+          source: source,
+          name: 'picture',
+        );
+        await attachments.cache.write(id, 1, 'picture', [1, 2]);
+      }
+    });
     await tester.tap(find.byType(PopupMenuButton<int>).last);
     await settle(tester);
     await tester.tap(find.text('Remove from this device').last);
     await settle(tester);
     await tester.tap(find.text('Remove from this device').last);
-    await settle(tester);
+    final confirmation = find.textContaining('revoked on the server');
+    for (var i = 0; i < 16 && confirmation.evaluate().isEmpty; i++) {
+      await settle(tester);
+    }
+    expect(confirmation, findsOneWidget);
     final revoke = requests.singleWhere((r) => r.method == 'DELETE');
     expect(revoke.url.toString(), startsWith('https://two.test/ocs/v2.php'));
     expect(revoke.url.path, endsWith('/core/apppassword'));
@@ -139,7 +175,12 @@ void main() {
     );
     expect(accounts!.map((a) => a.loginName), ['anna']);
     expect(vault.entries.values, ['pw1']);
-    expect(find.textContaining('revoked on the server'), findsOneWidget);
+    await tester.runAsync(() async {
+      expect(await attachments.staging.list(accountId: removed), isEmpty);
+      expect(await attachments.cache.contains(removed, 1, 'picture'), isFalse);
+      expect(await attachments.staging.list(accountId: kept), hasLength(1));
+      expect(await attachments.cache.contains(kept, 1, 'picture'), isTrue);
+    });
     await close(tester);
   });
 

@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 import 'package:notes_protocol/notes_protocol.dart';
 import 'package:notes_store/notes_store.dart';
 import '../data/account_api.dart';
+import '../data/attachments/attachment_service.dart';
+import '../data/attachments/providers.dart';
 import '../data/export.dart';
 import '../data/notes_widget.dart';
 import '../data/runtime.dart';
@@ -63,6 +65,7 @@ Future<bool> removeAccountEverywhere(
   AppRuntime runtime,
   Account account,
   http.Client Function()? transport,
+  AttachmentService attachments,
 ) async {
   var revoked = false;
   final password = await runtime.vault.read(account.credentialRef);
@@ -79,8 +82,14 @@ Future<bool> removeAccountEverywhere(
       client.close();
     }
   }
-  await runtime.accounts.remove(account.id);
-  await clearNotesWidget(account.id);
+  await runtime.accounts.remove(
+    account.id,
+    clearFiles: () async {
+      await attachments.staging.removeAccount(account.id);
+      await attachments.cache.clearAccount(account.id);
+      await clearNotesWidget(account.id);
+    },
+  );
   return revoked;
 }
 
@@ -414,6 +423,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
         ref.read(runtimeProvider),
         account,
         ref.read(accountTransportProvider),
+        await ref.read(attachmentServiceProvider.future),
       );
       final selected = ref.read(selectedAccountIdProvider);
       if (selected == account.id) {

@@ -20,6 +20,10 @@ bool _callbackRegistered = false;
 /// Removes what the widgets of a removed account showed; they ask to be
 /// configured again.
 Future<void> clearNotesWidget(String accountId) async {
+  if (Platform.isIOS) {
+    await clearIosWidgetsOfAccount(accountId);
+    return;
+  }
   if (!Platform.isAndroid) return;
   _published = null;
   try {

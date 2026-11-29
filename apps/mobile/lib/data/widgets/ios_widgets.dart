@@ -83,6 +83,23 @@ Future<void> publishIosWidgets(
   }
 }
 
+Future<void> clearIosWidgetsOfAccount(String accountId) async {
+  await HomeWidget.setAppGroupId(iosAppGroup);
+  for (final type in WidgetType.values) {
+    final key = 'snapshot.${iosInstanceId(type)}';
+    final raw = await HomeWidget.getWidgetData<String>(key);
+    if (raw == null) continue;
+    try {
+      final data = jsonDecode(raw);
+      if (data is Map && data['accountId'] != accountId) continue;
+    } on FormatException {
+      // WidgetKit cannot display malformed snapshot data.
+    }
+    await HomeWidget.saveWidgetData<String>(key, null, deleteFile: false);
+    await HomeWidget.updateWidget(iOSName: iosWidgetKind(type));
+  }
+}
+
 /// Takes the checklist commands the widget extension queued in the App Group.
 /// Feed each through `resolveWidgetCommand`; the queue is cleared here, so a
 /// command is delivered once.

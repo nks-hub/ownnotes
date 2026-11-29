@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nextcloudnotes/data/widgets/ios_widgets.dart';
 import 'package:nextcloudnotes/data/widgets/widget_snapshots.dart';
@@ -28,6 +29,29 @@ void main() {
     note('new', 'plain', 5),
     note('other', '- [ ] x', 9, account: 'b'),
   ];
+
+  testWidgets('removal clears only the affected widget snapshots', (
+    tester,
+  ) async {
+    final snapshots = <String, String?>{
+      'snapshot.ios.singleNote': '{"accountId":"a"}',
+      'snapshot.ios.checklist': '{"accountId":"b"}',
+    };
+    const channel = MethodChannel('home_widget');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final key = call.arguments['id'];
+      if (call.method == 'getWidgetData') return snapshots[key];
+      if (call.method == 'saveWidgetData') {
+        snapshots[key as String] = call.arguments['data'] as String?;
+      }
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await clearIosWidgetsOfAccount('a');
+    expect(snapshots['snapshot.ios.singleNote'], isNull);
+    expect(snapshots['snapshot.ios.checklist'], '{"accountId":"b"}');
+  });
 
   test('configs pick the latest note and the latest note with tasks', () {
     final configs = iosWidgetConfigs('a', notes);
