@@ -21,5 +21,5 @@ mkdir -p "$XDG_DATA_HOME/applications" "$XDG_CONFIG_HOME" "$scratch/documents"
 mkdir -m 700 "$XDG_RUNTIME_DIR"
 printf 'XDG_DOCUMENTS_DIR="%s"\n' "$scratch/documents" > "$XDG_CONFIG_HOME/user-dirs.dirs"
 tar -xzf "$archive" -C "$scratch"
-xvfb-run -a -s '-screen 0 1440x900x24 +extension GLX' dbus-run-session -- \
+xvfb-run -a -s '-screen 0 2560x1600x24 +extension GLX' dbus-run-session -- \
   /usr/bin/python3 "$tool_dir/linux_gui_test.py" "$scratch" "$image"

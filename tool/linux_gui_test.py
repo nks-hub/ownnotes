@@ -33,8 +33,10 @@ def wait_for(label, read, timeout=35):
 
 
 class Window:
-    def __init__(self, directory, log):
-        self.process = subprocess.Popen([directory / "ownnotes/ownnotes"], stdout=log, stderr=log)
+    def __init__(self, directory, log, *, scale=1):
+        self.scale = scale
+        self.process = subprocess.Popen([directory / "ownnotes/ownnotes"], stdout=log, stderr=log,
+                                        env={**os.environ, "GDK_SCALE": str(scale)})
         self.screenshot = directory / "window.png"
         self.words = []
 
@@ -48,10 +50,22 @@ class Window:
 
         try:
             self.id = wait_for("first native Flutter frame", find, timeout=60)
+            self.resize(1000, 680)
             run("xdotool", "windowfocus", "--sync", self.id)
         except BaseException:
             self.stop()
             raise
+
+    def resize(self, width, height):
+        pixels = (width * self.scale, height * self.scale)
+        run("xdotool", "windowsize", self.id, *map(str, pixels))
+
+        def at_size():
+            geometry = run("xdotool", "getwindowgeometry", "--shell", self.id,
+                           capture_output=True).stdout.splitlines()
+            return f"WIDTH={pixels[0]}" in geometry and f"HEIGHT={pixels[1]}" in geometry
+
+        wait_for(f"GTK window at {width}x{height} and {self.scale}x scale", at_size)
 
     def check(self):
         if self.process.poll() is not None:
@@ -211,8 +225,14 @@ def exercise(directory, screenshot):
             wait_for("edited text in SQLite", lambda: stored(directory, updated))
             app.stop()
             server.offline.set()
-            app = Window(directory, log)
+            app = Window(directory, log, scale=2)
             app.expect("Linux desktop draft", click=True)
+            app.expect("edited")
+            app.expect("Search notes")
+            app.resize(540, 560)
+            app.expect("edited")
+            app.resize(1000, 680)
+            app.expect("Search notes")
             app.expect("edited")
             if not server.restored_auth.wait(25):
                 raise RuntimeError("Account credentials were not restored on restart")
