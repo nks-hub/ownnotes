@@ -32,7 +32,7 @@ class DesktopUpdates extends ChangeNotifier {
 
   Future<void> _load() async {
     try {
-      automatic = await _prefs.getBool(_preferenceKey) ?? false;
+      automatic = await _prefs.getBool(_preferenceKey) ?? true;
     } catch (_) {
       automatic = false;
     }

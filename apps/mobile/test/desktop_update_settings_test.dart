@@ -21,8 +21,17 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import 'app_test.dart' show Vault;
 import 'settings_accounts_test.dart' show settle;
 
+class _CountingUpdates extends DesktopUpdates {
+  var checks = 0;
+
+  @override
+  Future<void> check() async {
+    checks++;
+  }
+}
+
 void main() {
-  testWidgets('desktop update settings open before login and start opted out', (
+  testWidgets('desktop checks default to on and remember an explicit opt-out', (
     tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
@@ -33,7 +42,11 @@ void main() {
     if (previous != null) {
       addTearDown(() => SharedPreferencesAsyncPlatform.instance = previous);
     }
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [
+        desktopUpdatesProvider.overrideWith((_) => _CountingUpdates()),
+      ],
+    );
     addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -49,12 +62,21 @@ void main() {
     await tester.pumpAndSettle();
     final service = container.read(desktopUpdatesProvider);
     expect(service.loaded, isTrue);
-    expect(service.automatic, isFalse);
-    expect(service.result, isNull);
+    expect(service.automatic, isTrue);
+    expect((service as _CountingUpdates).checks, 1);
     expect(
       tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-      isFalse,
+      isTrue,
     );
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+    expect(service.automatic, isFalse);
+    final reopened = ProviderContainer();
+    addTearDown(reopened.dispose);
+    final restored = reopened.read(desktopUpdatesProvider);
+    await tester.pumpAndSettle();
+    expect(restored.loaded, isTrue);
+    expect(restored.automatic, isFalse);
     expect(find.byType(ListTile), findsWidgets);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();

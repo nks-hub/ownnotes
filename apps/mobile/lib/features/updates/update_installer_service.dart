@@ -69,17 +69,22 @@ void _exitProcess() => exit(0);
 /// Aborts the current HTTP request, including stalled headers or body reads.
 final class DownloadCancellation {
   final Completer<void> _abort = Completer<void>();
-
-  bool get isCancelled => _abort.isCompleted;
+  bool _cancelled = false;
+  bool get isCancelled => _cancelled;
 
   Future<void> get _abortTrigger => _abort.future;
 
   void cancel() {
+    _cancelled = true;
+    _abortRequests();
+  }
+
+  void _abortRequests() {
     if (!_abort.isCompleted) _abort.complete();
   }
 
   void _check() {
-    if (isCancelled) throw const _Cancelled();
+    if (_abort.isCompleted) throw const _Cancelled();
   }
 }
 
@@ -230,7 +235,7 @@ final class UpdateInstallerService {
     unawaited(cancel._abortTrigger.then((_) => client.close()));
     final deadline = Timer(downloadTimeout, () {
       timedOut = true;
-      cancel.cancel();
+      cancel._abortRequests();
     });
     try {
       cancel._check();
@@ -250,7 +255,7 @@ final class UpdateInstallerService {
     } finally {
       deadline.cancel();
       _downloads.remove(cancel);
-      cancel.cancel();
+      cancel._abortRequests();
       client.close();
     }
   }

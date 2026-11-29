@@ -90,6 +90,7 @@ void main() {
   test('a good download is verified and offered to install', () async {
     final before = leftoverTempDirs().toList();
     final progress = <int>[];
+    final dialogCancellation = DownloadCancellation();
     final result =
         await service(
           MockClient(
@@ -100,10 +101,12 @@ void main() {
           ),
         ).downloadAndVerify(
           release: release(),
+          cancellation: dialogCancellation,
           onProgress: (received, total) => progress.add(received),
         );
 
     expect(result, isA<UpdateInstallReady>());
+    expect(dialogCancellation.isCancelled, isFalse);
     final ready = result as UpdateInstallReady;
     expect(await ready.installerFile.readAsBytes(), installerBytes);
     expect(progress, isNotEmpty);
