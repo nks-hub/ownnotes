@@ -5,6 +5,22 @@ import 'package:notes_protocol/notes_protocol.dart';
 import 'package:uuid/uuid.dart';
 import 'database.dart';
 
+extension LockedNoteRecovery on LocalNote {
+  bool get canCopyLockedUpload =>
+      syncState == 'draft' &&
+      uploadProblem == 'locked_repeated' &&
+      kind == 'note' &&
+      remoteId != null &&
+      etag != null &&
+      !readonly &&
+      unreadable != true &&
+      missingSince == null &&
+      baseTitle != null &&
+      baseContent != null &&
+      baseCategory != null &&
+      baseFavorite != null;
+}
+
 /// Both versions of a note in one text, line by line: lines both have appear
 /// once and in place, where they differ the local lines come first, then the
 /// server's. Two phones adding to one list keep both. A line changed on one
@@ -464,14 +480,37 @@ final class NoteRecovery {
     await _dismiss(current);
   });
 
-  /// Preserve the uncertain operation and original row for audit/recovery.
-  /// The user is warned that the server may already contain another copy.
-  ///
-  /// [content] is the text of the new note when it is not the device text,
-  /// e.g. an edited Result; the device text stays in the archived row.
+  /// Queues a new note after the owner confirms. For a verified lock the
+  /// original immediately shows its last confirmed server version. For an
+  /// uncertain write the archived row keeps the device text and [content]
+  /// can contain the edited result of the comparison.
   Future<String> copyAsNew(LocalNote expected, {String? content}) =>
       database.transaction(() async {
-        final current = await _current(expected);
+        final locked = expected.canCopyLockedUpload;
+        final current = locked
+            ? await database.note(expected.accountId, expected.id)
+            : await _current(expected);
+        if (current == null) throw StateError('decision_stale');
+        if (locked) {
+          if (!current.canCopyLockedUpload ||
+              current.revision != expected.revision ||
+              current.remoteId != expected.remoteId ||
+              current.etag != expected.etag ||
+              (content != null && content != current.content)) {
+            throw StateError('decision_stale');
+          }
+          // A newer editor save can leave the row in draft during a PUT.
+          final open =
+              await (database.select(database.operations)
+                    ..where(
+                      (o) =>
+                          o.noteId.equals(current.id) &
+                          o.state.isNotIn(['done', 'dismissed']),
+                    )
+                    ..limit(1))
+                  .get();
+          if (open.isNotEmpty) throw StateError('decision_stale');
+        }
         final id = const Uuid().v4();
         await database
             .into(database.localNotes)
@@ -489,14 +528,22 @@ final class NoteRecovery {
         await (database.update(
           database.localNotes,
         )..where((n) => n.id.equals(current.id))).write(
-          // The archive gives up the server note, so the next pull brings
-          // the server version back as an ordinary note.
-          const LocalNotesCompanion(
-            remoteId: Value(null),
-            etag: Value(null),
-            remotePath: Value(null),
-            syncState: Value('recoveryArchived'),
-          ),
+          locked
+              ? LocalNotesCompanion(
+                  title: Value(current.baseTitle!),
+                  content: Value(current.baseContent!),
+                  category: Value(current.baseCategory!),
+                  favorite: Value(current.baseFavorite!),
+                  syncState: const Value('clean'),
+                  uploadProblem: const Value(null),
+                  revision: Value(current.revision + 1),
+                )
+              : const LocalNotesCompanion(
+                  remoteId: Value(null),
+                  etag: Value(null),
+                  remotePath: Value(null),
+                  syncState: Value('recoveryArchived'),
+                ),
         );
         await _dismiss(current);
         return id;

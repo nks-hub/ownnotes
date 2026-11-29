@@ -470,6 +470,12 @@ void main() {
     await old.customStatement(
       'ALTER TABLE accounts DROP COLUMN certificate_fingerprint',
     );
+    await old.customStatement(
+      'ALTER TABLE local_notes DROP COLUMN upload_problem',
+    );
+    await old.customStatement(
+      'ALTER TABLE sync_statuses DROP COLUMN download_problem',
+    );
     await old.customStatement('PRAGMA user_version = 4');
     await old.close();
     final upgraded = NotesDatabase(NativeDatabase(file));
@@ -479,7 +485,7 @@ void main() {
       expect(note.syncState, 'draft');
       expect(note.sharedWithMe, isNull);
       expect(note.sharedByMe, isNull);
-      expect(upgraded.schemaVersion, 10);
+      expect(upgraded.schemaVersion, 11);
       expect(await upgraded.select(upgraded.captureReceipts).get(), isEmpty);
     } finally {
       await upgraded.close();
@@ -511,6 +517,9 @@ void main() {
     );
     await first.customStatement(
       'ALTER TABLE accounts DROP COLUMN certificate_fingerprint',
+    );
+    await first.customStatement(
+      'ALTER TABLE local_notes DROP COLUMN upload_problem',
     );
     await first.customStatement('PRAGMA user_version = 2');
     await first.close();

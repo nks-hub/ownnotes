@@ -406,6 +406,7 @@ final class SyncCoordinator {
           baseCategory: Value(read.category),
           baseFavorite: Value(read.favorite),
           revision: Value(current.revision + 1),
+          uploadProblem: const Value(null),
           syncState: const Value('draft'),
         ),
       );
@@ -434,7 +435,7 @@ final class SyncCoordinator {
     } catch (_) {
       return false;
     }
-    if (read is! RemoteNote) return false;
+    if (read is! RemoteNote || read.id != intent['remoteId']) return false;
     if (read.etag != intent['etag']) {
       await _receipt(operation, read, intent, readback: true);
       return true;
@@ -443,28 +444,58 @@ final class SyncCoordinator {
       await _decision(operation, 'remote_readonly');
       return true;
     }
-    await _requeue(operation, _reason(error));
+    final reason = _reason(error);
+    if (reason == 'locked') {
+      final remote = read;
+      return database.transaction(() async {
+        final note = await database.note(operation.accountId, operation.noteId);
+        if (note == null ||
+            !_unchangedUpdateBase(operation, intent, note, remote)) {
+          return false;
+        }
+        await _requeue(operation, reason, confirmedLock: true);
+        return true;
+      });
+    }
+    await _requeue(operation, reason);
     return true;
   }
 
   /// The write did not happen: the note goes back to the queue.
-  Future<void> _requeue(Operation operation, String reason) async {
-    _problems[operation.accountId] = reason;
+  Future<void> _requeue(
+    Operation operation,
+    String reason, {
+    bool confirmedLock = false,
+  }) async {
     await database.transaction(() async {
-      await (database.update(database.operations)..where(
-            (o) => o.id.equals(operation.id) & o.state.equals('sending'),
-          ))
-          .write(
-            OperationsCompanion(
-              state: const Value('dismissed'),
-              errorCode: Value('not_applied_$reason'),
-            ),
-          );
-      await (database.update(database.localNotes)..where(
-            (n) =>
-                n.id.equals(operation.noteId) & n.syncState.equals('sending'),
-          ))
-          .write(const LocalNotesCompanion(syncState: Value('draft')));
+      final changed =
+          await (database.update(database.operations)..where(
+                (o) => o.id.equals(operation.id) & o.state.equals('sending'),
+              ))
+              .write(
+                OperationsCompanion(
+                  state: const Value('dismissed'),
+                  errorCode: Value('not_applied_$reason'),
+                ),
+              );
+      if (changed == 0) return;
+      final note = await database.note(operation.accountId, operation.noteId);
+      if (note == null || !{'draft', 'sending'}.contains(note.syncState)) {
+        return;
+      }
+      _problems[operation.accountId] = reason;
+      final repeated =
+          confirmedLock &&
+          (note.uploadProblem == 'locked' ||
+              note.uploadProblem == 'locked_repeated');
+      await (database.update(
+        database.localNotes,
+      )..where((n) => n.id.equals(operation.noteId))).write(
+        LocalNotesCompanion(
+          syncState: const Value('draft'),
+          uploadProblem: Value(repeated ? 'locked_repeated' : reason),
+        ),
+      );
     });
   }
 
@@ -720,23 +751,29 @@ final class SyncCoordinator {
     }
   }
 
-  Future<void> _decision(
-    Operation operation,
-    String code,
-  ) => database.transaction(() async {
-    if (await database.account(operation.accountId) == null) return;
-    await (database.update(database.operations)
-          ..where((o) => o.id.equals(operation.id) & o.state.equals('sending')))
-        .write(
-          OperationsCompanion(
-            state: const Value('needsDecision'),
-            errorCode: Value(code),
+  Future<void> _decision(Operation operation, String code) =>
+      database.transaction(() async {
+        if (await database.account(operation.accountId) == null) return;
+        final changed =
+            await (database.update(database.operations)..where(
+                  (o) => o.id.equals(operation.id) & o.state.equals('sending'),
+                ))
+                .write(
+                  OperationsCompanion(
+                    state: const Value('needsDecision'),
+                    errorCode: Value(code),
+                  ),
+                );
+        if (changed == 0) return;
+        await (database.update(
+          database.localNotes,
+        )..where((n) => n.id.equals(operation.noteId))).write(
+          const LocalNotesCompanion(
+            syncState: Value('needsDecision'),
+            uploadProblem: Value(null),
           ),
         );
-    await (database.update(database.localNotes)
-          ..where((n) => n.id.equals(operation.noteId)))
-        .write(const LocalNotesCompanion(syncState: Value('needsDecision')));
-  });
+      });
 
   Future<bool> _receipt(
     Operation operation,
@@ -883,6 +920,7 @@ final class SyncCoordinator {
         baseCategory: Value.absentIfNull(remote?.category),
         baseFavorite: Value.absentIfNull(remote?.favorite),
         readonly: Value.absentIfNull(remote?.readonly),
+        uploadProblem: const Value(null),
         syncState: Value(state),
       ),
     );

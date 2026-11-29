@@ -448,6 +448,12 @@ void main() {
       await old.customStatement(
         'ALTER TABLE accounts DROP COLUMN certificate_fingerprint',
       );
+      await old.customStatement(
+        'ALTER TABLE local_notes DROP COLUMN upload_problem',
+      );
+      await old.customStatement(
+        'ALTER TABLE sync_statuses DROP COLUMN download_problem',
+      );
       await old.customStatement('PRAGMA user_version = 5');
       await old.close();
       final upgraded = NotesDatabase(NativeDatabase(file));

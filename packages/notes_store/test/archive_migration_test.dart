@@ -38,6 +38,38 @@ Future<String> legacyArchive(NotesDatabase db, String accountId) async {
 
 void main() {
   test(
+    'schema 10 preserves pending text without guessing what a previous lock affected',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('ownnotes-lock-');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/notes.sqlite');
+      final old = NotesDatabase(NativeDatabase(file));
+      await account(old, 'a');
+      final id = await old.createDraft('a', content: 'Unsynced change');
+      await old.recordSyncResult('a', completed: true, problem: 'locked');
+      await old.customStatement(
+        'ALTER TABLE local_notes DROP COLUMN upload_problem',
+      );
+      await old.customStatement(
+        'ALTER TABLE sync_statuses DROP COLUMN download_problem',
+      );
+      await old.customStatement('PRAGMA user_version = 10');
+      await old.close();
+
+      final db = NotesDatabase(NativeDatabase(file));
+      addTearDown(db.close);
+      final note = (await db.note('a', id))!;
+      expect(note.content, 'Unsynced change');
+      expect(note.uploadProblem, isNull);
+      expect(note.canCopyLockedUpload, isFalse);
+      final status = await db.syncStatus('a');
+      expect(status.pendingUploads, 1);
+      expect(status.problem, 'locked');
+      expect(status.downloadProblem, isNull);
+    },
+  );
+
+  test(
     'schema 9 gains capture receipts and preserves the existing notes',
     () async {
       final dir = await Directory.systemTemp.createTemp('ownnotes-capture-');
@@ -47,6 +79,12 @@ void main() {
       await account(old, 'a');
       final id = await old.createDraft('a', content: 'Existing note');
       await old.customStatement('DROP TABLE capture_receipts');
+      await old.customStatement(
+        'ALTER TABLE local_notes DROP COLUMN upload_problem',
+      );
+      await old.customStatement(
+        'ALTER TABLE sync_statuses DROP COLUMN download_problem',
+      );
       await old.customStatement('PRAGMA user_version = 9');
       await old.close();
       final upgraded = NotesDatabase(NativeDatabase(file));
@@ -122,6 +160,12 @@ void main() {
         );
         await old.customStatement(
           'ALTER TABLE accounts DROP COLUMN certificate_fingerprint',
+        );
+        await old.customStatement(
+          'ALTER TABLE local_notes DROP COLUMN upload_problem',
+        );
+        await old.customStatement(
+          'ALTER TABLE sync_statuses DROP COLUMN download_problem',
         );
         await old.customStatement('PRAGMA user_version = $version');
         await old.close();
@@ -207,6 +251,12 @@ void main() {
       );
       await old.customStatement(
         'ALTER TABLE accounts DROP COLUMN certificate_fingerprint',
+      );
+      await old.customStatement(
+        'ALTER TABLE local_notes DROP COLUMN upload_problem',
+      );
+      await old.customStatement(
+        'ALTER TABLE sync_statuses DROP COLUMN download_problem',
       );
       await old.customStatement('PRAGMA user_version = 6');
       await old.close();

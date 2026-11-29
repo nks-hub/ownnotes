@@ -473,6 +473,9 @@ void main() {
       await first.customStatement(
         'ALTER TABLE accounts DROP COLUMN certificate_fingerprint',
       );
+      await first.customStatement(
+        'ALTER TABLE local_notes DROP COLUMN upload_problem',
+      );
       await first.customStatement('PRAGMA user_version = 1');
       await first.close();
       final upgraded = NotesDatabase(NativeDatabase(file));
@@ -513,7 +516,172 @@ void main() {
       expect(stored.syncState, 'draft');
       expect(stored.content, 'changed');
       expect(sync.problem('a'), 'locked');
+      expect(stored.uploadProblem, 'locked');
+      expect(stored.canCopyLockedUpload, isFalse);
+      expect((await db.syncStatus('a')).downloadProblem, isNull);
+      await expectLater(NoteRecovery(db).copyAsNew(stored), throwsStateError);
     });
+
+    test(
+      'repeated verified locks wait for consent and upload only the copy',
+      () async {
+        final initial = await edited();
+        final original = remote(60);
+        final notes = [original];
+        var copies = 0;
+        var writesToOriginal = 0;
+        final sync = coordinator((r) async {
+          if (r.method == 'PUT') {
+            writesToOriginal++;
+            return http.Response('', 423);
+          }
+          if (r.method == 'POST') {
+            copies++;
+            final payload = jsonDecode(r.body) as Map<String, Object?>;
+            final created = {
+              ...remote(61),
+              'title': 'Title (2)',
+              'content': payload['content']!,
+            };
+            notes.add(created);
+            return response(created);
+          }
+          return response(r.url.path.endsWith('/60') ? original : notes);
+        });
+        await sync.sync('a');
+        await sync.sync('a');
+        await sync.sync('a');
+        final locked = (await db.note('a', initial.id))!;
+        expect(locked.canCopyLockedUpload, isTrue);
+        expect(copies, 0);
+        expect(await db.watchNotes('a').first, hasLength(1));
+        final copyId = await NoteRecovery(db).copyAsNew(locked);
+        await expectLater(NoteRecovery(db).copyAsNew(locked), throwsStateError);
+        expect((await db.note('a', initial.id))!.content, 'local');
+        expect((await db.note('a', copyId))!.content, 'changed');
+        await sync.sync('a');
+        expect(writesToOriginal, 3);
+        expect(copies, 1);
+        expect((await db.note('a', initial.id))!.remoteId, 60);
+        expect((await db.note('a', copyId))!.remoteId, 61);
+        expect((await db.syncStatus('a')).pendingUploads, 0);
+        expect(notes.map((n) => n['content']), ['local', 'changed']);
+      },
+    );
+
+    test(
+      'a different rejection resets the lock count and unlocking uses the original',
+      () async {
+        final initial = await edited();
+        var status = 423;
+        var copies = 0;
+        var original = remote(60);
+        final sync = coordinator((r) async {
+          if (r.method == 'POST') copies++;
+          if (r.method == 'PUT') {
+            if (status != 200) return http.Response('', status);
+            original = {...original, 'content': 'changed', 'etag': 'accepted'};
+            return response(original);
+          }
+          return response(r.url.path.endsWith('/60') ? original : [original]);
+        });
+        for (final code in [423, 507, 423]) {
+          status = code;
+          await sync.sync('a');
+          final current = (await db.note('a', initial.id))!;
+          expect(current.canCopyLockedUpload, isFalse);
+          expect(
+            current.uploadProblem,
+            code == 507 ? 'storage_full' : 'locked',
+          );
+        }
+        await sync.sync('a');
+        final stale = (await db.note('a', initial.id))!;
+        expect(stale.canCopyLockedUpload, isTrue);
+        status = 200;
+        await sync.sync('a');
+        await expectLater(NoteRecovery(db).copyAsNew(stale), throwsStateError);
+        final accepted = (await db.note('a', initial.id))!;
+        expect(accepted.uploadProblem, isNull);
+        expect(accepted.syncState, 'clean');
+        expect(accepted.remoteId, 60);
+        expect(accepted.content, 'changed');
+        expect(copies, 0);
+      },
+    );
+
+    test(
+      'copy cannot race an in-flight PUT or an edit during that PUT',
+      () async {
+        final initial = await edited();
+        var puts = 0;
+        final sending = Completer<void>();
+        final release = Completer<void>();
+        final sync = coordinator((r) async {
+          if (r.method == 'PUT') {
+            if (++puts == 3) {
+              sending.complete();
+              await release.future;
+            }
+            return http.Response('', 423);
+          }
+          return response(
+            r.url.path.endsWith('/60') ? remote(60) : [remote(60)],
+          );
+        });
+        await sync.sync('a');
+        await sync.sync('a');
+        final locked = (await db.note('a', initial.id))!;
+        final work = sync.sync('a');
+        await sending.future;
+        await expectLater(NoteRecovery(db).copyAsNew(locked), throwsStateError);
+        await db.saveDraft(
+          accountId: 'a',
+          id: locked.id,
+          revision: locked.revision,
+          title: locked.title,
+          content: 'new text',
+          category: '',
+          favorite: false,
+        );
+        final editing = (await db.note('a', initial.id))!;
+        await expectLater(
+          NoteRecovery(db).copyAsNew(editing),
+          throwsStateError,
+        );
+        release.complete();
+        await work;
+        await expectLater(NoteRecovery(db).copyAsNew(locked), throwsStateError);
+        final current = (await db.note('a', initial.id))!;
+        final copy = await NoteRecovery(db).copyAsNew(current);
+        expect((await db.note('a', copy))!.content, 'new text');
+      },
+    );
+
+    test(
+      'a 423 with divergent readback never authorizes a locked copy',
+      () async {
+        final initial = await edited();
+        var verified = true;
+        final sync = coordinator((r) async {
+          if (r.method == 'PUT') return http.Response('', 423);
+          final other = {...remote(60), 'content': 'different server text'};
+          return response(
+            r.url.path.endsWith('/60')
+                ? (verified ? remote(60) : other)
+                : [remote(60)],
+          );
+        });
+        await sync.sync('a');
+        verified = false;
+        await sync.sync('a');
+        final stored = (await db.note('a', initial.id))!;
+        expect(stored.canCopyLockedUpload, isFalse);
+        expect(stored.content, 'changed');
+        expect(stored.syncState, 'needsDecision');
+        expect(await NoteRecovery(db).reason(stored), 'write_outcome_unknown');
+      },
+    );
 
     test('an update applied before the error is accepted', () async {
       final note = await edited();

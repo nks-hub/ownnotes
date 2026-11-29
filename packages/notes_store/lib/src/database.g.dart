@@ -726,6 +726,17 @@ class $LocalNotesTable extends LocalNotes
     requiredDuringInsert: false,
     defaultValue: const Constant('draft'),
   );
+  static const VerificationMeta _uploadProblemMeta = const VerificationMeta(
+    'uploadProblem',
+  );
+  @override
+  late final GeneratedColumn<String> uploadProblem = GeneratedColumn<String>(
+    'upload_problem',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -840,6 +851,7 @@ class $LocalNotesTable extends LocalNotes
     baseCategory,
     baseFavorite,
     syncState,
+    uploadProblem,
     updatedAt,
     kind,
     davPath,
@@ -969,6 +981,15 @@ class $LocalNotesTable extends LocalNotes
       context.handle(
         _syncStateMeta,
         syncState.isAcceptableOrUnknown(data['sync_state']!, _syncStateMeta),
+      );
+    }
+    if (data.containsKey('upload_problem')) {
+      context.handle(
+        _uploadProblemMeta,
+        uploadProblem.isAcceptableOrUnknown(
+          data['upload_problem']!,
+          _uploadProblemMeta,
+        ),
       );
     }
     if (data.containsKey('updated_at')) {
@@ -1110,6 +1131,10 @@ class $LocalNotesTable extends LocalNotes
         DriftSqlType.string,
         data['${effectivePrefix}sync_state'],
       )!,
+      uploadProblem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}upload_problem'],
+      ),
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
@@ -1168,6 +1193,7 @@ class LocalNote extends DataClass implements Insertable<LocalNote> {
   final String? baseCategory;
   final bool? baseFavorite;
   final String syncState;
+  final String? uploadProblem;
   final int updatedAt;
 
   /// `note` is listed by the Notes API; `shared` is a file somebody shared
@@ -1209,6 +1235,7 @@ class LocalNote extends DataClass implements Insertable<LocalNote> {
     this.baseCategory,
     this.baseFavorite,
     required this.syncState,
+    this.uploadProblem,
     required this.updatedAt,
     required this.kind,
     this.davPath,
@@ -1251,6 +1278,9 @@ class LocalNote extends DataClass implements Insertable<LocalNote> {
       map['base_favorite'] = Variable<bool>(baseFavorite);
     }
     map['sync_state'] = Variable<String>(syncState);
+    if (!nullToAbsent || uploadProblem != null) {
+      map['upload_problem'] = Variable<String>(uploadProblem);
+    }
     map['updated_at'] = Variable<int>(updatedAt);
     map['kind'] = Variable<String>(kind);
     if (!nullToAbsent || davPath != null) {
@@ -1304,6 +1334,9 @@ class LocalNote extends DataClass implements Insertable<LocalNote> {
           ? const Value.absent()
           : Value(baseFavorite),
       syncState: Value(syncState),
+      uploadProblem: uploadProblem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(uploadProblem),
       updatedAt: Value(updatedAt),
       kind: Value(kind),
       davPath: davPath == null && nullToAbsent
@@ -1349,6 +1382,7 @@ class LocalNote extends DataClass implements Insertable<LocalNote> {
       baseCategory: serializer.fromJson<String?>(json['baseCategory']),
       baseFavorite: serializer.fromJson<bool?>(json['baseFavorite']),
       syncState: serializer.fromJson<String>(json['syncState']),
+      uploadProblem: serializer.fromJson<String?>(json['uploadProblem']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
       kind: serializer.fromJson<String>(json['kind']),
       davPath: serializer.fromJson<String?>(json['davPath']),
@@ -1379,6 +1413,7 @@ class LocalNote extends DataClass implements Insertable<LocalNote> {
       'baseCategory': serializer.toJson<String?>(baseCategory),
       'baseFavorite': serializer.toJson<bool?>(baseFavorite),
       'syncState': serializer.toJson<String>(syncState),
+      'uploadProblem': serializer.toJson<String?>(uploadProblem),
       'updatedAt': serializer.toJson<int>(updatedAt),
       'kind': serializer.toJson<String>(kind),
       'davPath': serializer.toJson<String?>(davPath),
@@ -1407,6 +1442,7 @@ class LocalNote extends DataClass implements Insertable<LocalNote> {
     Value<String?> baseCategory = const Value.absent(),
     Value<bool?> baseFavorite = const Value.absent(),
     String? syncState,
+    Value<String?> uploadProblem = const Value.absent(),
     int? updatedAt,
     String? kind,
     Value<String?> davPath = const Value.absent(),
@@ -1432,6 +1468,9 @@ class LocalNote extends DataClass implements Insertable<LocalNote> {
     baseCategory: baseCategory.present ? baseCategory.value : this.baseCategory,
     baseFavorite: baseFavorite.present ? baseFavorite.value : this.baseFavorite,
     syncState: syncState ?? this.syncState,
+    uploadProblem: uploadProblem.present
+        ? uploadProblem.value
+        : this.uploadProblem,
     updatedAt: updatedAt ?? this.updatedAt,
     kind: kind ?? this.kind,
     davPath: davPath.present ? davPath.value : this.davPath,
@@ -1467,6 +1506,9 @@ class LocalNote extends DataClass implements Insertable<LocalNote> {
           ? data.baseFavorite.value
           : this.baseFavorite,
       syncState: data.syncState.present ? data.syncState.value : this.syncState,
+      uploadProblem: data.uploadProblem.present
+          ? data.uploadProblem.value
+          : this.uploadProblem,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       kind: data.kind.present ? data.kind.value : this.kind,
       davPath: data.davPath.present ? data.davPath.value : this.davPath,
@@ -1507,6 +1549,7 @@ class LocalNote extends DataClass implements Insertable<LocalNote> {
           ..write('baseCategory: $baseCategory, ')
           ..write('baseFavorite: $baseFavorite, ')
           ..write('syncState: $syncState, ')
+          ..write('uploadProblem: $uploadProblem, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('kind: $kind, ')
           ..write('davPath: $davPath, ')
@@ -1537,6 +1580,7 @@ class LocalNote extends DataClass implements Insertable<LocalNote> {
     baseCategory,
     baseFavorite,
     syncState,
+    uploadProblem,
     updatedAt,
     kind,
     davPath,
@@ -1566,6 +1610,7 @@ class LocalNote extends DataClass implements Insertable<LocalNote> {
           other.baseCategory == this.baseCategory &&
           other.baseFavorite == this.baseFavorite &&
           other.syncState == this.syncState &&
+          other.uploadProblem == this.uploadProblem &&
           other.updatedAt == this.updatedAt &&
           other.kind == this.kind &&
           other.davPath == this.davPath &&
@@ -1593,6 +1638,7 @@ class LocalNotesCompanion extends UpdateCompanion<LocalNote> {
   final Value<String?> baseCategory;
   final Value<bool?> baseFavorite;
   final Value<String> syncState;
+  final Value<String?> uploadProblem;
   final Value<int> updatedAt;
   final Value<String> kind;
   final Value<String?> davPath;
@@ -1619,6 +1665,7 @@ class LocalNotesCompanion extends UpdateCompanion<LocalNote> {
     this.baseCategory = const Value.absent(),
     this.baseFavorite = const Value.absent(),
     this.syncState = const Value.absent(),
+    this.uploadProblem = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.kind = const Value.absent(),
     this.davPath = const Value.absent(),
@@ -1646,6 +1693,7 @@ class LocalNotesCompanion extends UpdateCompanion<LocalNote> {
     this.baseCategory = const Value.absent(),
     this.baseFavorite = const Value.absent(),
     this.syncState = const Value.absent(),
+    this.uploadProblem = const Value.absent(),
     required int updatedAt,
     this.kind = const Value.absent(),
     this.davPath = const Value.absent(),
@@ -1677,6 +1725,7 @@ class LocalNotesCompanion extends UpdateCompanion<LocalNote> {
     Expression<String>? baseCategory,
     Expression<bool>? baseFavorite,
     Expression<String>? syncState,
+    Expression<String>? uploadProblem,
     Expression<int>? updatedAt,
     Expression<String>? kind,
     Expression<String>? davPath,
@@ -1704,6 +1753,7 @@ class LocalNotesCompanion extends UpdateCompanion<LocalNote> {
       if (baseCategory != null) 'base_category': baseCategory,
       if (baseFavorite != null) 'base_favorite': baseFavorite,
       if (syncState != null) 'sync_state': syncState,
+      if (uploadProblem != null) 'upload_problem': uploadProblem,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (kind != null) 'kind': kind,
       if (davPath != null) 'dav_path': davPath,
@@ -1733,6 +1783,7 @@ class LocalNotesCompanion extends UpdateCompanion<LocalNote> {
     Value<String?>? baseCategory,
     Value<bool?>? baseFavorite,
     Value<String>? syncState,
+    Value<String?>? uploadProblem,
     Value<int>? updatedAt,
     Value<String>? kind,
     Value<String?>? davPath,
@@ -1760,6 +1811,7 @@ class LocalNotesCompanion extends UpdateCompanion<LocalNote> {
       baseCategory: baseCategory ?? this.baseCategory,
       baseFavorite: baseFavorite ?? this.baseFavorite,
       syncState: syncState ?? this.syncState,
+      uploadProblem: uploadProblem ?? this.uploadProblem,
       updatedAt: updatedAt ?? this.updatedAt,
       kind: kind ?? this.kind,
       davPath: davPath ?? this.davPath,
@@ -1823,6 +1875,9 @@ class LocalNotesCompanion extends UpdateCompanion<LocalNote> {
     if (syncState.present) {
       map['sync_state'] = Variable<String>(syncState.value);
     }
+    if (uploadProblem.present) {
+      map['upload_problem'] = Variable<String>(uploadProblem.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
@@ -1872,6 +1927,7 @@ class LocalNotesCompanion extends UpdateCompanion<LocalNote> {
           ..write('baseCategory: $baseCategory, ')
           ..write('baseFavorite: $baseFavorite, ')
           ..write('syncState: $syncState, ')
+          ..write('uploadProblem: $uploadProblem, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('kind: $kind, ')
           ..write('davPath: $davPath, ')
@@ -2706,6 +2762,17 @@ class $SyncStatusesTable extends SyncStatuses
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _downloadProblemMeta = const VerificationMeta(
+    'downloadProblem',
+  );
+  @override
+  late final GeneratedColumn<String> downloadProblem = GeneratedColumn<String>(
+    'download_problem',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _problemAtMeta = const VerificationMeta(
     'problemAt',
   );
@@ -2731,6 +2798,7 @@ class $SyncStatusesTable extends SyncStatuses
     accountId,
     lastCheckedAt,
     problem,
+    downloadProblem,
     problemAt,
     scope,
   ];
@@ -2769,6 +2837,15 @@ class $SyncStatusesTable extends SyncStatuses
         problem.isAcceptableOrUnknown(data['problem']!, _problemMeta),
       );
     }
+    if (data.containsKey('download_problem')) {
+      context.handle(
+        _downloadProblemMeta,
+        downloadProblem.isAcceptableOrUnknown(
+          data['download_problem']!,
+          _downloadProblemMeta,
+        ),
+      );
+    }
     if (data.containsKey('problem_at')) {
       context.handle(
         _problemAtMeta,
@@ -2802,6 +2879,10 @@ class $SyncStatusesTable extends SyncStatuses
         DriftSqlType.string,
         data['${effectivePrefix}problem'],
       ),
+      downloadProblem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}download_problem'],
+      ),
       problemAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}problem_at'],
@@ -2827,6 +2908,7 @@ class SyncStatusRow extends DataClass implements Insertable<SyncStatusRow> {
 
   /// `offline`, `auth`, `locked`, `storage_full` or `server`.
   final String? problem;
+  final String? downloadProblem;
   final int? problemAt;
 
   /// Fingerprint of what the server lists for the account (Notes folder).
@@ -2835,6 +2917,7 @@ class SyncStatusRow extends DataClass implements Insertable<SyncStatusRow> {
     required this.accountId,
     this.lastCheckedAt,
     this.problem,
+    this.downloadProblem,
     this.problemAt,
     this.scope,
   });
@@ -2847,6 +2930,9 @@ class SyncStatusRow extends DataClass implements Insertable<SyncStatusRow> {
     }
     if (!nullToAbsent || problem != null) {
       map['problem'] = Variable<String>(problem);
+    }
+    if (!nullToAbsent || downloadProblem != null) {
+      map['download_problem'] = Variable<String>(downloadProblem);
     }
     if (!nullToAbsent || problemAt != null) {
       map['problem_at'] = Variable<int>(problemAt);
@@ -2866,6 +2952,9 @@ class SyncStatusRow extends DataClass implements Insertable<SyncStatusRow> {
       problem: problem == null && nullToAbsent
           ? const Value.absent()
           : Value(problem),
+      downloadProblem: downloadProblem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(downloadProblem),
       problemAt: problemAt == null && nullToAbsent
           ? const Value.absent()
           : Value(problemAt),
@@ -2884,6 +2973,7 @@ class SyncStatusRow extends DataClass implements Insertable<SyncStatusRow> {
       accountId: serializer.fromJson<String>(json['accountId']),
       lastCheckedAt: serializer.fromJson<int?>(json['lastCheckedAt']),
       problem: serializer.fromJson<String?>(json['problem']),
+      downloadProblem: serializer.fromJson<String?>(json['downloadProblem']),
       problemAt: serializer.fromJson<int?>(json['problemAt']),
       scope: serializer.fromJson<String?>(json['scope']),
     );
@@ -2895,6 +2985,7 @@ class SyncStatusRow extends DataClass implements Insertable<SyncStatusRow> {
       'accountId': serializer.toJson<String>(accountId),
       'lastCheckedAt': serializer.toJson<int?>(lastCheckedAt),
       'problem': serializer.toJson<String?>(problem),
+      'downloadProblem': serializer.toJson<String?>(downloadProblem),
       'problemAt': serializer.toJson<int?>(problemAt),
       'scope': serializer.toJson<String?>(scope),
     };
@@ -2904,6 +2995,7 @@ class SyncStatusRow extends DataClass implements Insertable<SyncStatusRow> {
     String? accountId,
     Value<int?> lastCheckedAt = const Value.absent(),
     Value<String?> problem = const Value.absent(),
+    Value<String?> downloadProblem = const Value.absent(),
     Value<int?> problemAt = const Value.absent(),
     Value<String?> scope = const Value.absent(),
   }) => SyncStatusRow(
@@ -2912,6 +3004,9 @@ class SyncStatusRow extends DataClass implements Insertable<SyncStatusRow> {
         ? lastCheckedAt.value
         : this.lastCheckedAt,
     problem: problem.present ? problem.value : this.problem,
+    downloadProblem: downloadProblem.present
+        ? downloadProblem.value
+        : this.downloadProblem,
     problemAt: problemAt.present ? problemAt.value : this.problemAt,
     scope: scope.present ? scope.value : this.scope,
   );
@@ -2922,6 +3017,9 @@ class SyncStatusRow extends DataClass implements Insertable<SyncStatusRow> {
           ? data.lastCheckedAt.value
           : this.lastCheckedAt,
       problem: data.problem.present ? data.problem.value : this.problem,
+      downloadProblem: data.downloadProblem.present
+          ? data.downloadProblem.value
+          : this.downloadProblem,
       problemAt: data.problemAt.present ? data.problemAt.value : this.problemAt,
       scope: data.scope.present ? data.scope.value : this.scope,
     );
@@ -2933,6 +3031,7 @@ class SyncStatusRow extends DataClass implements Insertable<SyncStatusRow> {
           ..write('accountId: $accountId, ')
           ..write('lastCheckedAt: $lastCheckedAt, ')
           ..write('problem: $problem, ')
+          ..write('downloadProblem: $downloadProblem, ')
           ..write('problemAt: $problemAt, ')
           ..write('scope: $scope')
           ..write(')'))
@@ -2940,8 +3039,14 @@ class SyncStatusRow extends DataClass implements Insertable<SyncStatusRow> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(accountId, lastCheckedAt, problem, problemAt, scope);
+  int get hashCode => Object.hash(
+    accountId,
+    lastCheckedAt,
+    problem,
+    downloadProblem,
+    problemAt,
+    scope,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2949,6 +3054,7 @@ class SyncStatusRow extends DataClass implements Insertable<SyncStatusRow> {
           other.accountId == this.accountId &&
           other.lastCheckedAt == this.lastCheckedAt &&
           other.problem == this.problem &&
+          other.downloadProblem == this.downloadProblem &&
           other.problemAt == this.problemAt &&
           other.scope == this.scope);
 }
@@ -2957,6 +3063,7 @@ class SyncStatusesCompanion extends UpdateCompanion<SyncStatusRow> {
   final Value<String> accountId;
   final Value<int?> lastCheckedAt;
   final Value<String?> problem;
+  final Value<String?> downloadProblem;
   final Value<int?> problemAt;
   final Value<String?> scope;
   final Value<int> rowid;
@@ -2964,6 +3071,7 @@ class SyncStatusesCompanion extends UpdateCompanion<SyncStatusRow> {
     this.accountId = const Value.absent(),
     this.lastCheckedAt = const Value.absent(),
     this.problem = const Value.absent(),
+    this.downloadProblem = const Value.absent(),
     this.problemAt = const Value.absent(),
     this.scope = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2972,6 +3080,7 @@ class SyncStatusesCompanion extends UpdateCompanion<SyncStatusRow> {
     required String accountId,
     this.lastCheckedAt = const Value.absent(),
     this.problem = const Value.absent(),
+    this.downloadProblem = const Value.absent(),
     this.problemAt = const Value.absent(),
     this.scope = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2980,6 +3089,7 @@ class SyncStatusesCompanion extends UpdateCompanion<SyncStatusRow> {
     Expression<String>? accountId,
     Expression<int>? lastCheckedAt,
     Expression<String>? problem,
+    Expression<String>? downloadProblem,
     Expression<int>? problemAt,
     Expression<String>? scope,
     Expression<int>? rowid,
@@ -2988,6 +3098,7 @@ class SyncStatusesCompanion extends UpdateCompanion<SyncStatusRow> {
       if (accountId != null) 'account_id': accountId,
       if (lastCheckedAt != null) 'last_checked_at': lastCheckedAt,
       if (problem != null) 'problem': problem,
+      if (downloadProblem != null) 'download_problem': downloadProblem,
       if (problemAt != null) 'problem_at': problemAt,
       if (scope != null) 'scope': scope,
       if (rowid != null) 'rowid': rowid,
@@ -2998,6 +3109,7 @@ class SyncStatusesCompanion extends UpdateCompanion<SyncStatusRow> {
     Value<String>? accountId,
     Value<int?>? lastCheckedAt,
     Value<String?>? problem,
+    Value<String?>? downloadProblem,
     Value<int?>? problemAt,
     Value<String?>? scope,
     Value<int>? rowid,
@@ -3006,6 +3118,7 @@ class SyncStatusesCompanion extends UpdateCompanion<SyncStatusRow> {
       accountId: accountId ?? this.accountId,
       lastCheckedAt: lastCheckedAt ?? this.lastCheckedAt,
       problem: problem ?? this.problem,
+      downloadProblem: downloadProblem ?? this.downloadProblem,
       problemAt: problemAt ?? this.problemAt,
       scope: scope ?? this.scope,
       rowid: rowid ?? this.rowid,
@@ -3023,6 +3136,9 @@ class SyncStatusesCompanion extends UpdateCompanion<SyncStatusRow> {
     }
     if (problem.present) {
       map['problem'] = Variable<String>(problem.value);
+    }
+    if (downloadProblem.present) {
+      map['download_problem'] = Variable<String>(downloadProblem.value);
     }
     if (problemAt.present) {
       map['problem_at'] = Variable<int>(problemAt.value);
@@ -3042,6 +3158,7 @@ class SyncStatusesCompanion extends UpdateCompanion<SyncStatusRow> {
           ..write('accountId: $accountId, ')
           ..write('lastCheckedAt: $lastCheckedAt, ')
           ..write('problem: $problem, ')
+          ..write('downloadProblem: $downloadProblem, ')
           ..write('problemAt: $problemAt, ')
           ..write('scope: $scope, ')
           ..write('rowid: $rowid')
@@ -5597,6 +5714,7 @@ typedef $$LocalNotesTableCreateCompanionBuilder =
       Value<String?> baseCategory,
       Value<bool?> baseFavorite,
       Value<String> syncState,
+      Value<String?> uploadProblem,
       required int updatedAt,
       Value<String> kind,
       Value<String?> davPath,
@@ -5625,6 +5743,7 @@ typedef $$LocalNotesTableUpdateCompanionBuilder =
       Value<String?> baseCategory,
       Value<bool?> baseFavorite,
       Value<String> syncState,
+      Value<String?> uploadProblem,
       Value<int> updatedAt,
       Value<String> kind,
       Value<String?> davPath,
@@ -5757,6 +5876,11 @@ class $$LocalNotesTableFilterComposer
 
   ColumnFilters<String> get syncState => $composableBuilder(
     column: $table.syncState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uploadProblem => $composableBuilder(
+    column: $table.uploadProblem,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5933,6 +6057,11 @@ class $$LocalNotesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get uploadProblem => $composableBuilder(
+    column: $table.uploadProblem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6058,6 +6187,11 @@ class $$LocalNotesTableAnnotationComposer
 
   GeneratedColumn<String> get syncState =>
       $composableBuilder(column: $table.syncState, builder: (column) => column);
+
+  GeneratedColumn<String> get uploadProblem => $composableBuilder(
+    column: $table.uploadProblem,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
@@ -6186,6 +6320,7 @@ class $$LocalNotesTableTableManager
                 Value<String?> baseCategory = const Value.absent(),
                 Value<bool?> baseFavorite = const Value.absent(),
                 Value<String> syncState = const Value.absent(),
+                Value<String?> uploadProblem = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<String> kind = const Value.absent(),
                 Value<String?> davPath = const Value.absent(),
@@ -6212,6 +6347,7 @@ class $$LocalNotesTableTableManager
                 baseCategory: baseCategory,
                 baseFavorite: baseFavorite,
                 syncState: syncState,
+                uploadProblem: uploadProblem,
                 updatedAt: updatedAt,
                 kind: kind,
                 davPath: davPath,
@@ -6240,6 +6376,7 @@ class $$LocalNotesTableTableManager
                 Value<String?> baseCategory = const Value.absent(),
                 Value<bool?> baseFavorite = const Value.absent(),
                 Value<String> syncState = const Value.absent(),
+                Value<String?> uploadProblem = const Value.absent(),
                 required int updatedAt,
                 Value<String> kind = const Value.absent(),
                 Value<String?> davPath = const Value.absent(),
@@ -6266,6 +6403,7 @@ class $$LocalNotesTableTableManager
                 baseCategory: baseCategory,
                 baseFavorite: baseFavorite,
                 syncState: syncState,
+                uploadProblem: uploadProblem,
                 updatedAt: updatedAt,
                 kind: kind,
                 davPath: davPath,
@@ -7107,6 +7245,7 @@ typedef $$SyncStatusesTableCreateCompanionBuilder =
       required String accountId,
       Value<int?> lastCheckedAt,
       Value<String?> problem,
+      Value<String?> downloadProblem,
       Value<int?> problemAt,
       Value<String?> scope,
       Value<int> rowid,
@@ -7116,6 +7255,7 @@ typedef $$SyncStatusesTableUpdateCompanionBuilder =
       Value<String> accountId,
       Value<int?> lastCheckedAt,
       Value<String?> problem,
+      Value<String?> downloadProblem,
       Value<int?> problemAt,
       Value<String?> scope,
       Value<int> rowid,
@@ -7159,6 +7299,11 @@ class $$SyncStatusesTableFilterComposer
 
   ColumnFilters<String> get problem => $composableBuilder(
     column: $table.problem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get downloadProblem => $composableBuilder(
+    column: $table.downloadProblem,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7215,6 +7360,11 @@ class $$SyncStatusesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get downloadProblem => $composableBuilder(
+    column: $table.downloadProblem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get problemAt => $composableBuilder(
     column: $table.problemAt,
     builder: (column) => ColumnOrderings(column),
@@ -7265,6 +7415,11 @@ class $$SyncStatusesTableAnnotationComposer
 
   GeneratedColumn<String> get problem =>
       $composableBuilder(column: $table.problem, builder: (column) => column);
+
+  GeneratedColumn<String> get downloadProblem => $composableBuilder(
+    column: $table.downloadProblem,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get problemAt =>
       $composableBuilder(column: $table.problemAt, builder: (column) => column);
@@ -7327,6 +7482,7 @@ class $$SyncStatusesTableTableManager
                 Value<String> accountId = const Value.absent(),
                 Value<int?> lastCheckedAt = const Value.absent(),
                 Value<String?> problem = const Value.absent(),
+                Value<String?> downloadProblem = const Value.absent(),
                 Value<int?> problemAt = const Value.absent(),
                 Value<String?> scope = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -7334,6 +7490,7 @@ class $$SyncStatusesTableTableManager
                 accountId: accountId,
                 lastCheckedAt: lastCheckedAt,
                 problem: problem,
+                downloadProblem: downloadProblem,
                 problemAt: problemAt,
                 scope: scope,
                 rowid: rowid,
@@ -7343,6 +7500,7 @@ class $$SyncStatusesTableTableManager
                 required String accountId,
                 Value<int?> lastCheckedAt = const Value.absent(),
                 Value<String?> problem = const Value.absent(),
+                Value<String?> downloadProblem = const Value.absent(),
                 Value<int?> problemAt = const Value.absent(),
                 Value<String?> scope = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -7350,6 +7508,7 @@ class $$SyncStatusesTableTableManager
                 accountId: accountId,
                 lastCheckedAt: lastCheckedAt,
                 problem: problem,
+                downloadProblem: downloadProblem,
                 problemAt: problemAt,
                 scope: scope,
                 rowid: rowid,

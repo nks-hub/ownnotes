@@ -35,6 +35,7 @@ class LocalNotes extends Table {
   TextColumn get baseCategory => text().nullable()();
   BoolColumn get baseFavorite => boolean().nullable()();
   TextColumn get syncState => text().withDefault(const Constant('draft'))();
+  TextColumn get uploadProblem => text().nullable()();
   IntColumn get updatedAt => integer()();
 
   /// `note` is listed by the Notes API; `shared` is a file somebody shared
@@ -103,6 +104,7 @@ class SyncStatuses extends Table {
 
   /// `offline`, `auth`, `locked`, `storage_full` or `server`.
   TextColumn get problem => text().nullable()();
+  TextColumn get downloadProblem => text().nullable()();
   IntColumn get problemAt => integer().nullable()();
 
   /// Fingerprint of what the server lists for the account (Notes folder).
@@ -167,6 +169,7 @@ final class AccountSyncStatus {
   const AccountSyncStatus({
     this.lastCheckedAt,
     this.problem,
+    this.downloadProblem,
     this.pendingUploads = 0,
     this.decisions = 0,
     this.pendingDeletions = 0,
@@ -180,6 +183,7 @@ final class AccountSyncStatus {
 
   /// `offline`, `auth`, `locked`, `storage_full`, `server` or null.
   final String? problem;
+  final String? downloadProblem;
   final int pendingUploads;
   final int decisions;
 
@@ -208,7 +212,7 @@ final class AccountSyncStatus {
 class NotesDatabase extends _$NotesDatabase {
   NotesDatabase(super.executor);
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
@@ -245,6 +249,12 @@ class NotesDatabase extends _$NotesDatabase {
         await m.addColumn(localNotes, localNotes.remotePath);
         // Pruned rows have no path; refill them before caching another listing.
         await customStatement('DELETE FROM pull_checkpoints');
+      }
+      if (from < 11) {
+        await m.addColumn(localNotes, localNotes.uploadProblem);
+        if (from >= 4) {
+          await m.addColumn(syncStatuses, syncStatuses.downloadProblem);
+        }
       }
     },
     beforeOpen: (_) async {
@@ -385,9 +395,14 @@ class NotesDatabase extends _$NotesDatabase {
       category: category,
       favorite: favorite,
     );
-    await (update(localNotes)
-          ..where((n) => n.id.equals(id) & n.accountId.equals(accountId)))
-        .write(const LocalNotesCompanion(syncState: Value('needsDecision')));
+    await (update(
+      localNotes,
+    )..where((n) => n.id.equals(id) & n.accountId.equals(accountId))).write(
+      const LocalNotesCompanion(
+        syncState: Value('needsDecision'),
+        uploadProblem: Value(null),
+      ),
+    );
     return saved;
   });
 
@@ -477,6 +492,7 @@ class NotesDatabase extends _$NotesDatabase {
         await (update(localNotes)..where((n) => n.id.equals(id))).write(
           LocalNotesCompanion(
             syncState: const Value('deleting'),
+            uploadProblem: const Value(null),
             deleteError: const Value(null),
             revision: Value(current.revision + 1),
           ),
@@ -551,7 +567,7 @@ class NotesDatabase extends _$NotesDatabase {
 
   Stream<AccountSyncStatus> watchSyncStatus(String accountId) =>
       customSelect(
-        'SELECT s.last_checked_at AS checked, s.problem AS problem, '
+        'SELECT s.last_checked_at AS checked, s.problem, s.download_problem, '
         '(SELECT COUNT(*) FROM local_notes n WHERE n.account_id = ?1 '
         "AND n.sync_state IN ('draft', 'sending')) AS pending, "
         '(SELECT COUNT(*) FROM local_notes n WHERE n.account_id = ?1 '
@@ -576,6 +592,7 @@ class NotesDatabase extends _$NotesDatabase {
               ? null
               : DateTime.fromMillisecondsSinceEpoch(checked),
           problem: row.read<String?>('problem'),
+          downloadProblem: row.read<String?>('download_problem'),
           pendingUploads: row.read<int>('pending'),
           decisions: row.read<int>('decisions'),
           pendingDeletions: row.read<int>('deleting'),
@@ -599,16 +616,17 @@ class NotesDatabase extends _$NotesDatabase {
     try {
       await customUpdate(
         'INSERT INTO sync_statuses '
-        '(account_id, last_checked_at, problem, problem_at) '
-        'VALUES (?1, ?2, ?3, ?4) ON CONFLICT (account_id) DO UPDATE SET '
+        '(account_id, last_checked_at, problem, problem_at, download_problem) '
+        'VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (account_id) DO UPDATE SET '
         'last_checked_at = COALESCE(excluded.last_checked_at, '
         'sync_statuses.last_checked_at), problem = excluded.problem, '
-        'problem_at = excluded.problem_at',
+        'problem_at = excluded.problem_at, download_problem = excluded.download_problem',
         variables: [
           Variable.withString(accountId),
           Variable<int>(completed ? now : null),
           Variable<String>(problem),
           Variable<int>(problem == null ? null : now),
+          Variable<String>(completed ? null : problem),
         ],
         updates: {syncStatuses},
       );
@@ -764,6 +782,7 @@ class NotesDatabase extends _$NotesDatabase {
         continue;
       }
       final values = LocalNotesCompanion(
+        uploadProblem: const Value(null),
         remotePath: Value(record.internalPath),
         unreadable: const Value(false),
         missingSince: const Value(null),

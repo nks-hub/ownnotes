@@ -37,9 +37,14 @@ extension _NoteWrite on SyncCoordinator {
     final blocked = current.readonly && fields.keys.any((k) => k != 'favorite');
     if (!allowSending && !blocked) return null;
     if (fields.isEmpty) {
-      await (database.update(database.localNotes)
-            ..where((n) => n.id.equals(current.id)))
-          .write(const LocalNotesCompanion(syncState: Value('clean')));
+      await (database.update(
+        database.localNotes,
+      )..where((n) => n.id.equals(current.id))).write(
+        const LocalNotesCompanion(
+          syncState: Value('clean'),
+          uploadProblem: Value(null),
+        ),
+      );
       return null;
     }
     final state = blocked ? 'needsDecision' : 'sending';
@@ -67,9 +72,14 @@ extension _NoteWrite on SyncCoordinator {
             errorCode: Value(blocked ? 'remote_readonly' : null),
           ),
         );
-    await (database.update(database.localNotes)
-          ..where((n) => n.id.equals(current.id)))
-        .write(LocalNotesCompanion(syncState: Value(state)));
+    await (database.update(
+      database.localNotes,
+    )..where((n) => n.id.equals(current.id))).write(
+      LocalNotesCompanion(
+        syncState: Value(state),
+        uploadProblem: blocked ? const Value(null) : const Value.absent(),
+      ),
+    );
     if (blocked) return null;
     return (database.select(
       database.operations,
