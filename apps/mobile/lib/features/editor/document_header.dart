@@ -135,6 +135,7 @@ class DocumentHeader extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: OwnShape.editorMeasure),
           child: Semantics(
+            container: true,
             header: true,
             button: true,
             label: '${l.title}: $heading${favorite ? ', ${l.favorite}' : ''}',
