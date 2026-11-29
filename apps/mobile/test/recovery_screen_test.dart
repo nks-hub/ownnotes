@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:notes_protocol/notes_protocol.dart';
 import 'package:notes_store/notes_store.dart';
 import 'package:nextcloudnotes/data/runtime.dart';
+import 'package:nextcloudnotes/features/collection/status_area.dart';
 import 'package:nextcloudnotes/features/recovery.dart';
 import 'package:nextcloudnotes/l10n/app_localizations.dart';
 
@@ -42,6 +43,7 @@ void main() {
   Future<void> start(
     WidgetTester tester, {
     String reason = 'remote_conflict',
+    VoidCallback? onSync,
   }) async {
     serverEtag = 'e1';
     serverContent = 'one\nserver two\nthree';
@@ -94,7 +96,8 @@ void main() {
               baseTitle: const Value('Plan'),
               baseCategory: const Value(''),
               baseFavorite: const Value(false),
-              syncState: const Value('needsDecision'),
+              syncState: Value(onSync == null ? 'needsDecision' : 'draft'),
+              uploadProblem: Value(onSync == null ? null : 'locked_repeated'),
               updatedAt: 1,
             ),
           );
@@ -108,10 +111,13 @@ void main() {
               revision: 1,
               kind: 'update',
               payload: '{}',
-              state: const Value('needsDecision'),
+              state: Value(onSync == null ? 'needsDecision' : 'dismissed'),
               errorCode: Value(reason),
             ),
           );
+      if (onSync != null) {
+        await db.recordSyncResult(account, completed: true, problem: 'locked');
+      }
       return (await db.note(account, 'n1'))!;
     }))!;
     await tester.pumpWidget(
@@ -125,12 +131,82 @@ void main() {
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
-          home: RecoveryScreen(note: note),
+          home: onSync == null
+              ? RecoveryScreen(note: note)
+              : Builder(
+                  builder: (context) => Scaffold(
+                    body: TextButton(
+                      child: const Text('Details'),
+                      onPressed: () => showSyncDetails(
+                        context,
+                        accountId: note.accountId,
+                        onSyncNow: onSync,
+                        onOpenAttention: () {},
+                      ),
+                    ),
+                  ),
+                ),
         ),
       ),
     );
     await settle(tester);
   }
+
+  testWidgets(
+    'locked upload shows the affected note and waits for confirmation',
+    (tester) async {
+      var syncs = 0;
+      await start(tester, onSync: () => syncs++);
+      await tester.tap(find.text('Details'));
+      await settle(tester);
+      final reason = find.textContaining('original note locked');
+      expect(reason, findsOneWidget);
+      expect(find.text('Plan'), findsOneWidget);
+      expect(
+        tester.getTopLeft(reason).dy,
+        greaterThan(tester.getTopLeft(find.text('Uploads')).dy),
+      );
+      expect(
+        tester.getTopLeft(reason).dy,
+        lessThan(tester.getTopLeft(find.text('Downloads')).dy),
+      );
+      final save = find.text('Save as new note');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await settle(tester);
+      expect(find.text('one\ndevice two\nthree'), findsOneWidget);
+      await tester.tap(save);
+      await settle(tester);
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+      expect(syncs, 0);
+      await tester.runAsync(() async {
+        expect(
+          await runtime.database.watchNotes(note.accountId).first,
+          hasLength(1),
+        );
+      });
+      await tester.tap(save);
+      await settle(tester);
+      await tester.tap(find.text('Confirm'));
+      await settle(tester);
+      expect(syncs, 1);
+      expect(find.text('Details'), findsOneWidget);
+      await tester.runAsync(() async {
+        final rows = await runtime.database.watchNotes(note.accountId).first;
+        expect(
+          rows.singleWhere((n) => n.syncState == 'draft').content,
+          note.content,
+        );
+        expect(
+          rows.singleWhere((n) => n.syncState == 'clean').content,
+          note.baseContent,
+        );
+      });
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets('Device, Server and an editable Result; stale server blocks', (
     tester,

@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:notes_store/notes_store.dart';
+import '../../data/runtime.dart';
 import '../../design/design.dart';
 import '../../l10n/app_localizations.dart';
+import '../recovery.dart';
 import 'providers.dart';
 
 /// Localized reason of a stored sync problem code.
@@ -12,6 +14,7 @@ String syncReason(String problem, AppLocalizations l) => switch (problem) {
   'offline' => l.reasonOffline,
   'auth' => l.reasonAuth,
   'locked' => l.reasonLocked,
+  'locked_repeated' => l.reasonRepeatedLock,
   'storage_full' => l.reasonStorageFull,
   _ => l.reasonServer,
 };
@@ -331,6 +334,14 @@ Future<void> showSyncDetails(
     title: l.syncDetails,
     builder: (sheet) => _SyncDetails(
       accountId: accountId,
+      onRecover: (note) {
+        Navigator.of(sheet).pop();
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => RecoveryScreen(note: note, onCopied: onSyncNow),
+          ),
+        );
+      },
       onSyncNow: () {
         Navigator.of(sheet).pop();
         onSyncNow();
@@ -346,10 +357,12 @@ Future<void> showSyncDetails(
 class _SyncDetails extends ConsumerWidget {
   const _SyncDetails({
     required this.accountId,
+    required this.onRecover,
     required this.onSyncNow,
     required this.onOpenAttention,
   });
   final String accountId;
+  final ValueChanged<LocalNote> onRecover;
   final VoidCallback onSyncNow;
   final VoidCallback onOpenAttention;
 
@@ -357,9 +370,11 @@ class _SyncDetails extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
     final s = ref.watch(syncStatusProvider(accountId)).valueOrNull;
+    final notes =
+        ref.watch(notesProvider(accountId)).valueOrNull ?? const <LocalNote>[];
     if (s == null) return const SizedBox(height: OwnShape.target);
     final checked = s.lastCheckedAt;
-    final problem = s.problem;
+    final problem = s.downloadProblem;
     final downloads = [
       if (problem != null)
         syncReason(problem, l)
@@ -387,6 +402,29 @@ class _SyncDetails extends ConsumerWidget {
               l.syncSavedWaiting(s.pendingUploads)
             else
               l.uploadsNone,
+          ],
+          children: [
+            for (final note in notes)
+              if ((note.syncState == 'draft' || note.syncState == 'sending') &&
+                  note.uploadProblem != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: OwnSpace.s),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        note.title.isEmpty ? l.untitled : note.title,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      Text(syncReason(note.uploadProblem!, l)),
+                      if (note.canCopyLockedUpload)
+                        TextButton(
+                          onPressed: () => onRecover(note),
+                          child: Text(l.recSaveAsNew),
+                        ),
+                    ],
+                  ),
+                ),
           ],
         ),
         _Section(
@@ -435,10 +473,12 @@ class _Section extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.lines,
+    this.children = const [],
   });
   final IconData icon;
   final String title;
   final List<String> lines;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
@@ -466,6 +506,7 @@ class _Section extends StatelessWidget {
                       color: colors.textSecondary,
                     ),
                   ),
+                ...children,
               ],
             ),
           ),

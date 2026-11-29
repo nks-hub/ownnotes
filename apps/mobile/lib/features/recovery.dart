@@ -11,8 +11,9 @@ import '../l10n/app_localizations.dart';
 /// and an editable Result. Nothing is lost by looking: both versions are
 /// stored as recovery copies as soon as the server version is known.
 class RecoveryScreen extends ConsumerStatefulWidget {
-  const RecoveryScreen({required this.note, super.key});
+  const RecoveryScreen({required this.note, this.onCopied, super.key});
   final LocalNote note;
+  final VoidCallback? onCopied;
   @override
   ConsumerState<RecoveryScreen> createState() => _RecoveryScreenState();
 }
@@ -42,7 +43,11 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
   void initState() {
     super.initState();
     _result.text = _note.content;
-    unawaited(_open());
+    if (_note.canCopyLockedUpload) {
+      _busy = false;
+    } else {
+      unawaited(_open());
+    }
   }
 
   late ScaffoldMessengerState _messenger;
@@ -203,7 +208,11 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
               context: context,
               builder: (context) => AlertDialog(
                 title: Text(l.newCopy),
-                content: Text(l.copyWarning),
+                content: Text(
+                  _note.canCopyLockedUpload
+                      ? l.reasonRepeatedLock
+                      : l.copyWarning,
+                ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(context, false),
@@ -221,6 +230,7 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
     final text = _result.text;
     await _apply((r) async {
       await r.copyAsNew(_note, content: text == _note.content ? null : text);
+      widget.onCopied?.call();
     });
   }
 
@@ -275,6 +285,32 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    if (_note.canCopyLockedUpload) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l.recTitle)),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(_note.title, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text(l.reasonRepeatedLock),
+              if (_failed) Text(l.decisionFailed),
+              const SizedBox(height: 12),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilledButton(
+                  onPressed: _busy ? null : _separate,
+                  child: Text(l.recSaveAsNew),
+                ),
+              ),
+              const Divider(),
+              SelectableText(_note.content),
+            ],
+          ),
+        ),
+      );
+    }
     final wide =
         MediaQuery.sizeOf(context).width >= 840 &&
         MediaQuery.textScalerOf(context).scale(16) <= 24;
