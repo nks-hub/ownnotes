@@ -39,6 +39,12 @@ references: [docs/research/review-2026-10-20.md](docs/research/review-2026-10-20
 - [ ] Verify an installed Windows client upgrades and relaunches, and exercise the editor on Galaxy S9+ and S21.
 - [ ] Publish the five platform builds and check the public downloads and store channels.
 
+### Release 0.3.5 (16)
+
+- [x] Keep diagonal drags in the scrolling list and require a deliberate horizontal swipe for row actions. Android and iOS gesture tests cover a sideways start, a short flick and a deliberate swipe.
+- [ ] Keep the active paragraph visible with the keyboard open on a landscape phone and verify typing and scrolling on the test phones.
+- [ ] Publish the five platform builds and verify the desktop downloads and mobile store channels.
+
 ### Earlier checks
 
 - [x] Match the OwnTalk sign-in layout, icons and Czech and English text, with German translations. Commit `d324696` implements server-only, app-password and one-time QR codes, server validation, return from the browser, cancellation, per-account TLS certificate pinning, certificate subject alternative name (SAN) checks and accessible errors. Store distribution was pending at that revision.

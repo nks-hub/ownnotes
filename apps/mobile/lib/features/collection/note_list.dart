@@ -5,6 +5,7 @@ import '../../design/panel_scrollbar.dart';
 import '../../l10n/app_localizations.dart';
 import '../note_rows.dart';
 import '../note_tile.dart';
+import 'note_swipe.dart';
 import 'notebook_actions.dart';
 
 /// Callbacks of the note list; each has a visible alternative to the gesture
@@ -106,36 +107,20 @@ class NoteListView extends StatelessWidget {
           final favoriteSwipe = canFavorite(note);
           final moreSwipe = canMove(row) || canDelete(note);
           if (selecting || !favoriteSwipe && !moreSwipe) return tile;
-          return Dismissible(
+          return NoteSwipe(
             key: ValueKey('swipe-${note.id}'),
-            direction: !favoriteSwipe
-                ? DismissDirection.startToEnd
-                : !moreSwipe
-                ? DismissDirection.endToStart
-                : DismissDirection.horizontal,
-            dismissThresholds: const {
-              DismissDirection.startToEnd: 0.3,
-              DismissDirection.endToStart: 0.3,
-            },
-            background: _SwipeBackground(
+            onLeading: moreSwipe ? () => actions.onMoreSwipe(row) : null,
+            onTrailing: favoriteSwipe ? () => actions.onFavorite(row) : null,
+            leading: _SwipeBackground(
               alignment: AlignmentDirectional.centerStart,
               icon: Icons.drive_file_move_outlined,
               label: '${l.moveNote} · ${l.delete}',
             ),
-            secondaryBackground: _SwipeBackground(
+            trailing: _SwipeBackground(
               alignment: AlignmentDirectional.centerEnd,
               icon: note.favorite ? Icons.star : Icons.star_outline,
               label: note.favorite ? l.rowFavoriteOff : l.rowFavoriteOn,
             ),
-            // The row always snaps back; the data change moves it, if at all.
-            confirmDismiss: (direction) async {
-              if (direction == DismissDirection.endToStart) {
-                if (canFavorite(note)) actions.onFavorite(row);
-              } else {
-                actions.onMoreSwipe(row);
-              }
-              return false;
-            },
             child: tile,
           );
         },

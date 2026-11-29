@@ -37,6 +37,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 
 part 'notebook_panels.dart';
 part 'notebook_desktop_inputs.dart';
+part 'notebook_swipe.dart';
 
 class _Vault implements CredentialVault {
   final entries = <String, String>{};
@@ -146,6 +147,7 @@ void appTest(
 }, variant: variant);
 
 void main() {
+  _registerSwipeScrollTest();
   setUpAll(() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
