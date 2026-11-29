@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OwnNotes
+Comment=Edit and synchronize notes with Nextcloud
+Exec=ownnotes
+Icon=com.nkshub.nextcloudnotes
+Categories=Office;Utility;
+StartupWMClass=com.nkshub.nextcloudnotes
+Terminal=false
