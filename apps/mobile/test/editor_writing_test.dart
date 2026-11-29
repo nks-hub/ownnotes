@@ -338,6 +338,56 @@ void main() {
   });
 
   group('top bar and header', () {
+    testWidgets(
+      'desktop keeps the title and save status beside their controls when resized',
+      (tester) async {
+        final (runtime, note) = await _setup(
+          tester,
+          title: 'Planning',
+          category: 'Work/Team',
+          content: 'Agenda',
+        );
+        await _open(tester, runtime, note, size: const Size(1000, 700));
+        final writing = tester.getRect(_source);
+        expect(writing.width, OwnShape.editorMeasure);
+        expect(writing.height, greaterThan(590));
+        expect(
+          tester.getCenter(find.text('Planning')).dy,
+          lessThan(writing.top),
+        );
+        expect(
+          tester.getCenter(find.text('Work / Team')).dy,
+          lessThan(writing.top),
+        );
+        expect(
+          tester.getCenter(find.text('Saved locally')).dy,
+          closeTo(tester.getCenter(find.byTooltip('Undo')).dy, 4),
+        );
+        await tester.tap(find.byTooltip('More options'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Find in note'));
+        await tester.pumpAndSettle();
+        expect(tester.getRect(_source).top, writing.top);
+        await tester.tap(find.byTooltip('Cancel'));
+        await tester.pumpAndSettle();
+        final controller = _controller(tester);
+        controller.selection = const TextSelection.collapsed(offset: 3);
+        final scale = tester.platformDispatcher;
+        scale.textScaleFactorTestValue = 2;
+        addTearDown(scale.clearTextScaleFactorTestValue);
+        tester.view.physicalSize = const Size(400, 550);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(_controller(tester), same(controller));
+        expect(controller.selection.extentOffset, 3);
+        expect(tester.getSize(_source).width, 376);
+        await tester.tap(find.byTooltip('Category: Work / Team'));
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(TextField, 'Work/Team'), findsOneWidget);
+        await _close(tester);
+      },
+      variant: TargetPlatformVariant({TargetPlatform.windows}),
+    );
     testWidgets('three icon actions, overflow rows all have icons', (
       tester,
     ) async {
@@ -711,6 +761,49 @@ void main() {
       await tester.tap(find.text('Open checklist'));
       await tester.pumpAndSettle();
     }
+
+    testWidgets(
+      'checklist rows keep touch targets and grow for wrapped text',
+      (tester) async {
+        const longItem =
+            'Review tomorrow’s checklist with everyone on the project team';
+        final (runtime, note) = await _setup(
+          tester,
+          content: '- [ ] Milk\n- [ ] $longItem',
+        );
+        await _open(tester, runtime, note, size: const Size(400, 700));
+        await openChecklist(tester);
+        double rowHeight(String label) => tester
+            .getSize(
+              find
+                  .ancestor(
+                    of: find.text(label),
+                    matching: find.byType(InkWell),
+                  )
+                  .first,
+            )
+            .height;
+        final desktop =
+            Theme.of(tester.element(find.text('Milk'))).platform ==
+            TargetPlatform.windows;
+        if (desktop) {
+          expect(rowHeight('Milk'), lessThanOrEqualTo(40));
+        } else {
+          expect(rowHeight('Milk'), greaterThanOrEqualTo(48));
+        }
+        final initial = rowHeight(longItem);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpAndSettle();
+        expect(rowHeight(longItem), greaterThan(initial));
+        expect(tester.takeException(), isNull);
+        await _close(tester);
+      },
+      variant: TargetPlatformVariant({
+        TargetPlatform.windows,
+        TargetPlatform.android,
+      }),
+    );
 
     testWidgets('tick, quick add and clear completed keep the prose', (
       tester,

@@ -88,6 +88,21 @@ extension _EditorView on _EditorScreenState {
   }
 
   Widget _appBarTitle(AppLocalizations l, {required bool keyboardOpen}) {
+    if (isDesktopApp) {
+      return ListenableBuilder(
+        listenable: Listenable.merge([_title, _category]),
+        builder: (context, _) => DesktopDocumentTitle(
+          title: _title.text.trim(),
+          category: _category.text
+              .split('/')
+              .where((part) => part.trim().isNotEmpty)
+              .join(' / '),
+          favorite: _favorite,
+          onTitle: () => _openDetails(_Details.title),
+          onCategory: () => _openDetails(_Details.category),
+        ),
+      );
+    }
     final showTitle = keyboardOpen && !_preview;
     final controller = showTitle ? _title : _category;
     return ListenableBuilder(
@@ -211,7 +226,7 @@ extension _EditorView on _EditorScreenState {
         ),
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: EdgeInsets.symmetric(horizontal: isDesktopApp ? 12 : 16),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: OwnShape.editorMeasure),
@@ -244,13 +259,52 @@ extension _EditorView on _EditorScreenState {
     );
   }
 
-  Widget _buildEditor(BuildContext context) {
+  Widget _saveStatus(AppLocalizations l) {
+    final color = _failed ? context.own.error : context.own.textSecondary;
+    final label = _failed
+        ? l.saveFailedTitle
+        : _dirty
+        ? l.saving
+        : l.saved;
+    return Semantics(
+      liveRegion: true,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            _failed
+                ? Icons.error_outline
+                : _dirty
+                ? Icons.edit_outlined
+                : Icons.check_circle_outline,
+            size: 14,
+            color: color,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: color),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEditor(
+    BuildContext context,
+    BoxConstraints pane,
+    AppSettings settings,
+  ) {
     final l = AppLocalizations.of(context)!;
-    final settings = ref.watch(settingsProvider);
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    _text.monospace = settings.monospace;
     final narrow = MediaQuery.sizeOf(context).width < 600;
-    final showEditButton = _preview && !_readonly && narrow;
+    final showEditButton = _preview && !_readonly && narrow && !isDesktopApp;
+    final statusInDock = isDesktopApp && !_preview && !_readonly;
     return PopScope(
       canPop: _allowPop,
       onPopInvokedWithResult: (didPop, _) {
@@ -294,6 +348,14 @@ extension _EditorView on _EditorScreenState {
                   query: _find,
                   sourceFocus: _textFocus,
                   onClose: _toggleFind,
+                  toolbarHeight:
+                      Theme.of(context).appBarTheme.toolbarHeight ??
+                      kToolbarHeight,
+                  inline:
+                      isDesktopApp &&
+                      pane.maxWidth >=
+                          440 *
+                              (MediaQuery.textScalerOf(context).scale(16) / 16),
                   leading: (ModalRoute.of(context)?.canPop ?? false)
                       ? BackButton(onPressed: _leave)
                       : null,
@@ -322,18 +384,19 @@ extension _EditorView on _EditorScreenState {
                       key: const ValueKey('banners'),
                       child: _banners(l),
                     ),
-                    KeyedSubtree(
-                      key: const ValueKey('header'),
-                      child: ListenableBuilder(
-                        listenable: _title,
-                        builder: (context, _) => DocumentHeader(
-                          title: _title.text.trim(),
-                          favorite: _favorite,
-                          collapsed: lowSpace && !_preview,
-                          onTitle: () => _openDetails(_Details.title),
+                    if (!isDesktopApp)
+                      KeyedSubtree(
+                        key: const ValueKey('header'),
+                        child: ListenableBuilder(
+                          listenable: _title,
+                          builder: (context, _) => DocumentHeader(
+                            title: _title.text.trim(),
+                            favorite: _favorite,
+                            collapsed: lowSpace && !_preview,
+                            onTitle: () => _openDetails(_Details.title),
+                          ),
                         ),
                       ),
-                    ),
                     Expanded(
                       key: const ValueKey('body'),
                       child: Stack(
@@ -362,7 +425,8 @@ extension _EditorView on _EditorScreenState {
                         ],
                       ),
                     ),
-                    if (keyboardOpen && !_failed && !showEditButton)
+                    if (statusInDock ||
+                        keyboardOpen && !_failed && !showEditButton)
                       const SizedBox.shrink(key: ValueKey('status'))
                     else
                       Padding(
@@ -373,45 +437,7 @@ extension _EditorView on _EditorScreenState {
                         ),
                         child: Row(
                           children: [
-                            Expanded(
-                              child: Semantics(
-                                liveRegion: true,
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: [
-                                    Icon(
-                                      _failed
-                                          ? Icons.error_outline
-                                          : _dirty
-                                          ? Icons.edit_outlined
-                                          : Icons.check_circle_outline,
-                                      size: 14,
-                                      color: _failed
-                                          ? context.own.error
-                                          : context.own.textSecondary,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Flexible(
-                                      child: Text(
-                                        _failed
-                                            ? l.saveFailedTitle
-                                            : _dirty
-                                            ? l.saving
-                                            : l.saved,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(
-                                              color: _failed
-                                                  ? context.own.error
-                                                  : context.own.textSecondary,
-                                            ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
+                            Expanded(child: _saveStatus(l)),
                             if (showEditButton) ...[
                               const SizedBox(width: OwnSpace.l),
                               Padding(
@@ -435,6 +461,7 @@ extension _EditorView on _EditorScreenState {
                           history: _history,
                           onCommand: _runCommand,
                           onAttach: widget.onAttach == null ? null : _attach,
+                          status: statusInDock ? _saveStatus(l) : null,
                         ),
                       )
                     else

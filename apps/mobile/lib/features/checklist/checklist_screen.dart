@@ -1,6 +1,8 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/markdown/markdown_document.dart';
+import '../../core/platforms.dart';
 import '../../design/design.dart';
 import '../../l10n/app_localizations.dart';
 import '../editor/edit_history.dart';
@@ -141,25 +143,49 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scale = MediaQuery.textScalerOf(context);
+    final titleStyle = theme.textTheme.titleLarge!;
+    final countStyle = theme.textTheme.bodySmall!;
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: isDesktopApp
+            ? null
+            : math.max(
+                kToolbarHeight,
+                scale.scale(titleStyle.fontSize!) * (titleStyle.height ?? 1.4) +
+                    scale.scale(countStyle.fontSize!) *
+                        (countStyle.height ?? 1.4) +
+                    4,
+              ),
         title: ListenableBuilder(
           listenable: widget.text,
           builder: (context, _) {
             final cl = Checklist.parse(widget.text.text);
+            final title = Text(
+              widget.title.isEmpty ? l.untitled : widget.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            );
+            final count = Text(
+              l.tasksDone(cl.completed, cl.total),
+              style: countStyle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            );
+            if (isDesktopApp) {
+              return Row(
+                children: [
+                  Flexible(flex: 2, child: title),
+                  const SizedBox(width: 12),
+                  Flexible(child: count),
+                ],
+              );
+            }
             return Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.title.isEmpty ? l.untitled : widget.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  l.tasksDone(cl.completed, cl.total),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
+              children: [title, count],
             );
           },
         ),
@@ -311,7 +337,9 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       shape: Border(top: BorderSide(color: context.own.divider)),
       color: context.own.document,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        padding: isDesktopApp
+            ? const EdgeInsets.fromLTRB(12, 4, 8, 4)
+            : const EdgeInsets.fromLTRB(16, 8, 8, 8),
         child: Row(
           children: [
             Expanded(
@@ -349,9 +377,14 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     return InkWell(
       onTap: () => widget.onEditAt(block.range.start),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: OwnShape.target),
+        constraints: BoxConstraints(
+          minHeight: isDesktopApp ? 36 : OwnShape.target,
+        ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: isDesktopApp ? 4 : 8,
+          ),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
@@ -398,7 +431,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
             child: InkWell(
               onTap: widget.readonly ? null : () => _toggle(cl, item),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 56),
+                constraints: BoxConstraints(minHeight: isDesktopApp ? 36 : 56),
                 child: Padding(
                   padding: EdgeInsetsDirectional.only(
                     start: 8.0 + 12.0 * item.depth.clamp(0, 4),
@@ -406,6 +439,12 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                   child: Row(
                     children: [
                       Checkbox(
+                        visualDensity: isDesktopApp
+                            ? VisualDensity.compact
+                            : null,
+                        materialTapTargetSize: isDesktopApp
+                            ? MaterialTapTargetSize.shrinkWrap
+                            : null,
                         value: item.checked,
                         onChanged: widget.readonly
                             ? null
@@ -413,7 +452,9 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                       ),
                       Expanded(
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          padding: EdgeInsets.symmetric(
+                            vertical: isDesktopApp ? 4 : 8,
+                          ),
                           child: Text(
                             label,
                             style: Theme.of(context).textTheme.bodyLarge
@@ -472,7 +513,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           ReorderableDragStartListener(
             index: dragIndex,
             child: SizedBox.square(
-              dimension: OwnShape.target,
+              dimension: isDesktopApp ? 36 : OwnShape.target,
               child: Icon(Icons.drag_indicator, color: colors.textSecondary),
             ),
           ),

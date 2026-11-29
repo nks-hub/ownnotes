@@ -930,5 +930,11 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   }
 
   @override
-  Widget build(BuildContext context) => _buildEditor(context);
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+    _text.monospace = settings.monospace;
+    return LayoutBuilder(
+      builder: (context, pane) => _buildEditor(context, pane, settings),
+    );
+  }
 }

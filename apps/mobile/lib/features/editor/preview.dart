@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import '../../core/platforms.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:markdown/markdown.dart' as md;
@@ -215,7 +216,12 @@ class _MarkdownPreviewState extends State<MarkdownPreview> {
       onPointerUp: _pointerUp,
       onPointerCancel: (_) => _down = null,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, widget.bottomPadding),
+        padding: EdgeInsets.fromLTRB(
+          isDesktopApp ? 12 : 16,
+          isDesktopApp ? 8 : 16,
+          isDesktopApp ? 12 : 16,
+          widget.bottomPadding,
+        ),
         children: [
           Center(
             child: ConstrainedBox(

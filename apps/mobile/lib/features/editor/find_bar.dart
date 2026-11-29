@@ -8,6 +8,8 @@ class NoteFindBar extends StatefulWidget implements PreferredSizeWidget {
     required this.sourceFocus,
     required this.onClose,
     this.leading,
+    this.inline = false,
+    this.toolbarHeight = kToolbarHeight,
     super.key,
   });
 
@@ -16,9 +18,11 @@ class NoteFindBar extends StatefulWidget implements PreferredSizeWidget {
   final FocusNode sourceFocus;
   final VoidCallback onClose;
   final Widget? leading;
+  final bool inline;
+  final double toolbarHeight;
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 48);
+  Size get preferredSize => Size.fromHeight(toolbarHeight + (inline ? 0 : 48));
 
   @override
   State<NoteFindBar> createState() => _NoteFindBarState();
@@ -99,7 +103,28 @@ class _NoteFindBarState extends State<NoteFindBar> {
     final current = _matches.indexWhere(
       (m) => m.start == selection.start && m.end == selection.end,
     );
+    final count = Semantics(
+      liveRegion: true,
+      child: Text(
+        _query!.isEmpty ? '' : l.findCount(current + 1, _matches.length),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+    final arrows = [
+      IconButton(
+        tooltip: l.findPrevious,
+        onPressed: _matches.isEmpty ? null : () => _step(-1),
+        icon: const Icon(Icons.arrow_upward),
+      ),
+      IconButton(
+        tooltip: l.findNext,
+        onPressed: _matches.isEmpty ? null : () => _step(1),
+        icon: const Icon(Icons.arrow_downward),
+      ),
+    ];
     return AppBar(
+      toolbarHeight: widget.toolbarHeight,
       automaticallyImplyLeading: false,
       leading: widget.leading,
       title: TextField(
@@ -113,42 +138,31 @@ class _NoteFindBarState extends State<NoteFindBar> {
         onSubmitted: (_) => _step(1),
       ),
       actions: [
+        if (widget.inline) ...[
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 120),
+            child: count,
+          ),
+          ...arrows,
+        ],
         IconButton(
           tooltip: l.cancel,
           onPressed: widget.onClose,
           icon: const Icon(Icons.close),
         ),
       ],
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(48),
-        child: Row(
-          children: [
-            const SizedBox(width: 16),
-            Expanded(
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  _query!.isEmpty
-                      ? ''
-                      : l.findCount(current + 1, _matches.length),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+      bottom: widget.inline
+          ? null
+          : PreferredSize(
+              preferredSize: const Size.fromHeight(48),
+              child: Row(
+                children: [
+                  const SizedBox(width: 16),
+                  Expanded(child: count),
+                  ...arrows,
+                ],
               ),
             ),
-            IconButton(
-              tooltip: l.findPrevious,
-              onPressed: _matches.isEmpty ? null : () => _step(-1),
-              icon: const Icon(Icons.arrow_upward),
-            ),
-            IconButton(
-              tooltip: l.findNext,
-              onPressed: _matches.isEmpty ? null : () => _step(1),
-              icon: const Icon(Icons.arrow_downward),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
