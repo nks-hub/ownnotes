@@ -21,18 +21,21 @@ namespace {
 constexpr const wchar_t kWindowClassName[] = L"OwnNotesMainWindow";
 
 constexpr wchar_t kPlacementKey[] = L"Software\\NKS Hub\\OwnNotes";
-constexpr int kMinimumWidth = 600;
+constexpr int kMinimumWidth = 440;
 constexpr int kMinimumHeight = 400;
 
 bool RestoreBounds(HWND window) {
   RECT rect{};
   DWORD length = sizeof(rect);
-  if (RegGetValueW(HKEY_CURRENT_USER, kPlacementKey, L"WindowBounds",
-                   RRF_RT_REG_BINARY, nullptr, &rect, &length) != ERROR_SUCCESS ||
-      length != sizeof(rect)) {
-    return false;
+  const bool saved = RegGetValueW(HKEY_CURRENT_USER, kPlacementKey, L"WindowBounds",
+      RRF_RT_REG_BINARY, nullptr, &rect, &length) == ERROR_SUCCESS &&
+      length == sizeof(rect);
+  HMONITOR monitor = saved ? MonitorFromRect(&rect, MONITOR_DEFAULTTONULL) : nullptr;
+  const bool restored = monitor != nullptr;
+  if (!restored) {
+    if (!GetWindowRect(window, &rect)) return false;
+    monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
   }
-  const HMONITOR monitor = MonitorFromRect(&rect, MONITOR_DEFAULTTONULL);
   MONITORINFO info{sizeof(MONITORINFO)};
   if (!monitor || !GetMonitorInfoW(monitor, &info)) return false;
   const RECT& work = info.rcWork;
@@ -45,6 +48,7 @@ bool RestoreBounds(HWND window) {
   const LONG top = std::clamp(rect.top, work.top, work.bottom - height);
   SetWindowPos(window, nullptr, left, top, width, height,
                SWP_NOZORDER | SWP_NOACTIVATE);
+  if (!restored) return false;
   DWORD maximized = 0;
   length = sizeof(maximized);
   RegGetValueW(HKEY_CURRENT_USER, kPlacementKey, L"Maximized",
