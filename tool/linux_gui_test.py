@@ -11,6 +11,10 @@ import sys
 import time
 from pathlib import Path
 
+import gi
+gi.require_version("Atspi", "2.0")
+from gi.repository import Atspi, GLib
+
 from linux_notes_fixture import serve
 
 
@@ -62,10 +66,16 @@ class Window:
                 self.process.kill()
                 self.process.wait()
 
-    def read(self):
+    def read(self, light_text=False):
         self.check()
-        run("import", "-window", self.id, str(self.screenshot))
-        tsv = run("tesseract", str(self.screenshot), "stdout", "--psm", "11", "tsv",
+        frame = self.screenshot
+        if light_text:
+            frame = self.screenshot.with_name("light-labels.png")
+            run("convert", str(self.screenshot), "-colorspace", "Gray", "-threshold", "98.5%",
+                "-negate", str(frame))
+        else:
+            run("import", "-window", self.id, str(frame))
+        tsv = run("tesseract", str(frame), "stdout", "--psm", "11", "tsv",
                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
         self.words = []
         for cell in csv.DictReader(io.StringIO(tsv), delimiter="\t", quoting=csv.QUOTE_NONE):
@@ -81,18 +91,52 @@ class Window:
             if [w[0] for w in self.words[i:i + len(query)]] == query:
                 return self.words[i][1:]
 
+    def accessible(self, phrase, click):
+        desktop = Atspi.get_desktop(0)
+        pending = [desktop]
+        while pending:
+            node = pending.pop()
+            try:
+                label = (node.get_name() or "").lower()
+                if phrase.lower() in label and node.get_state_set().contains(Atspi.StateType.SHOWING):
+                    if not click:
+                        return True
+                    if "Action" in node.get_interfaces():
+                        for index in range(Atspi.Action.get_n_actions(node)):
+                            if Atspi.Action.get_action_name(node, index).lower() == "tap":
+                                if Atspi.Action.do_action(node, index):
+                                    return True
+                for index in range(node.get_child_count()):
+                    child = node.get_child_at_index(index)
+                    if child is not None:
+                        pending.append(child)
+            except GLib.Error:
+                # A route transition can dispose a node during traversal.
+                continue
+        return False
+
     def expect(self, phrase, click=False, y_offset=0):
         def locate():
+            self.check()
+            if self.accessible(phrase, click):
+                return True
             self.read()
-            return self.find(phrase)
+            point = self.find(phrase)
+            if not point:
+                normal_words = self.words
+                self.read(light_text=True)
+                point = self.find(phrase)
+                self.words = normal_words + self.words
+            if point and click:
+                x, y = point
+                run("xdotool", "mousemove", "--window", self.id, str(x), str(y + y_offset), "click", "1")
+            return point
 
         try:
-            x, y = wait_for(f'visible text "{phrase}"', locate)
+            wait_for(f'visible text "{phrase}"', locate)
         except RuntimeError:
             print("Visible words:", " ".join(w[0] for w in self.words), file=sys.stderr)
             raise
-        if click:
-            run("xdotool", "mousemove", "--window", self.id, str(x), str(y + y_offset), "click", "1")
 
     def key(self, value):
         run("xdotool", "key", "--clearmodifiers", value)
@@ -132,6 +176,11 @@ def exercise(directory, screenshot):
     assert (data / "icons/hicolor/512x512/apps" / (app_id + ".png")).is_file()
     run("gnome-keyring-daemon", "--unlock", "--components=secrets",
         input="ephemeral-test-key", stdout=subprocess.DEVNULL)
+    run("gsettings", "set", "org.gnome.desktop.interface", "toolkit-accessibility", "true")
+    run("gdbus", "call", "--session", "--dest", "org.a11y.Bus", "--object-path",
+        "/org/a11y/bus", "--method", "org.freedesktop.DBus.Properties.Set",
+        "org.a11y.Status", "IsEnabled", "<true>", stdout=subprocess.DEVNULL)
+    Atspi.init()
     server, base = serve(directory)
     register_browser(directory)
     with (directory / "app.log").open("w+") as log:
@@ -167,9 +216,16 @@ def exercise(directory, screenshot):
             app.expect("edited")
             if not server.restored_auth.wait(25):
                 raise RuntimeError("Account credentials were not restored on restart")
+            log.seek(0)
+            for line in log:
+                if ("Unhandled Exception" in line and "NetworkManager" in line or
+                        "crashpad_handler" in line and "Permission denied" in line):
+                    raise RuntimeError("Runtime integration failed: " + line.strip())
             print("GTK note creation, edit, SQLite persistence and offline restart passed.", flush=True)
         finally:
             if app:
+                if app.process.poll() is None and screenshot:
+                    run("import", "-window", app.id, str(app.screenshot))
                 if screenshot and app.screenshot.is_file():
                     shutil.copyfile(app.screenshot, screenshot)
                 app.stop()
