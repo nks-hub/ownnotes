@@ -1,6 +1,77 @@
 part of 'notebook_test.dart';
 
 void _panelTests(Future<_Env> Function(WidgetTester, List<_Seed>) open) {
+  appTest('landscape keyboard leaves the current paragraph and caret visible', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 2.625;
+    tester.view.physicalSize = const Size(2220, 1080);
+    tester.view.padding = const FakeViewPadding(top: 63);
+    await open(tester, [
+      const _Seed(
+        'Project',
+        content: '# Report\n\nWrite here today\n\nKeep this',
+      ),
+    ]);
+    await tester.tap(find.text('Project'));
+    await settle(tester);
+    await tester.tap(_renderedBody('Write here today'));
+    await settle(tester);
+    final widget = tester.widget<TextField>(
+      find.widgetWithText(TextField, 'Write here today'),
+    );
+    final controller = widget.controller!;
+    final field = find.byWidgetPredicate(
+      (w) => w is TextField && identical(w.controller, controller),
+    );
+    final selection = controller.selection;
+    final focus = widget.focusNode!;
+    expect(
+      tester.getSemantics(field).rect.height,
+      closeTo(tester.getSize(field).height, 1),
+    );
+    final preview = find.descendant(
+      of: find.byType(EditorScreen),
+      matching: find.byType(ListView),
+    );
+    final input = find.descendant(
+      of: field,
+      matching: find.byType(EditableText),
+    );
+    final editable = tester.state<EditableTextState>(input).renderEditable;
+    void expectCaretVisible() {
+      final visible = tester.getRect(preview);
+      final caret = editable
+          .getLocalRectForCaret(controller.selection.extent)
+          .shift(editable.localToGlobal(Offset.zero));
+      expect(visible.height, greaterThanOrEqualTo(48));
+      expect(caret.top, greaterThanOrEqualTo(visible.top - 1));
+      expect(caret.bottom, lessThanOrEqualTo(visible.bottom + 1));
+    }
+
+    // The Samsung keyboard left 501 physical pixels and Gboard left 394.
+    for (final inset in [579.0, 686.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset);
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expectCaretVisible();
+      expect(find.byTooltip('Format').hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Preview').hitTestable(), findsOneWidget);
+    }
+    expect(focus.hasFocus, isTrue);
+    expect(widget.controller!.selection, selection);
+    final updated = widget.controller!.value.replaced(selection, 'X');
+    tester.testTextInput.updateEditingValue(updated);
+    await settle(tester);
+    expect(tester.widget<TextField>(field).focusNode, same(focus));
+    expectCaretVisible();
+    tester.view.resetViewInsets();
+    await settle(tester);
+    expect(widget.controller!.value, updated);
+    expect(focus.hasFocus, isTrue);
+    expect(find.byTooltip('Edit source').hitTestable(), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   appTest('categories can be hidden and restored without losing the note', (
     tester,
   ) async {

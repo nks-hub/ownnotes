@@ -75,6 +75,17 @@ extension _NotebookView on _HomeScreenState {
     final selecting = _selected.isNotEmpty;
     final dockable = _layout == NotebookLayout.threePane;
     final inlineNav = dockable && _widths.showCategories;
+    final editorOnly = _layout == NotebookLayout.phone && _pane.isOpen;
+    final keyboardSpace =
+        media.size.height - media.viewInsets.bottom - media.padding.vertical;
+    // Two stacked app bars otherwise leave no space to type above a phone IME.
+    final compactKeyboard =
+        !isDesktopApp &&
+        _layout == NotebookLayout.twoPane &&
+        _pane.isOpen &&
+        tabletop == null &&
+        media.viewInsets.bottom > 0 &&
+        keyboardSpace < 5 * kMinInteractiveDimension;
 
     final panel = index == null
         ? null
@@ -229,7 +240,6 @@ extension _NotebookView on _HomeScreenState {
         ],
       );
     }
-    final editorOnly = _layout == NotebookLayout.phone && _pane.isOpen;
     final listEnd = widths?.listEnd;
     final drawerDivider = NotebookWidths.dividerWidth(isDesktopApp);
     final drawerWidth = NotebookWidths.drawer(
@@ -290,7 +300,7 @@ extension _NotebookView on _HomeScreenState {
                       ],
                     ),
                   ),
-            appBar: editorOnly
+            appBar: editorOnly || compactKeyboard
                 ? null
                 : _appBar(
                     account,
@@ -315,7 +325,13 @@ extension _NotebookView on _HomeScreenState {
                     onPressed: () => _newMenu(account.id),
                     child: const Icon(Icons.add),
                   ),
-            body: body,
+            body: SafeArea(
+              top: compactKeyboard,
+              left: false,
+              right: false,
+              bottom: false,
+              child: body,
+            ),
           ),
         ),
       ),

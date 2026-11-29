@@ -44,10 +44,12 @@ class FormattingDock extends StatelessWidget {
     required this.onCommand,
     required this.onAttach,
     this.status,
+    this.onPreview,
     super.key,
   });
 
   final Widget? status;
+  final VoidCallback? onPreview;
   final EditHistory history;
   final ValueChanged<EditorCommand> onCommand;
   final FutureOr<void> Function(AttachKind kind)? onAttach;
@@ -62,6 +64,12 @@ class FormattingDock extends StatelessWidget {
         listenable: history,
         builder: (context, _) => Row(
           children: [
+            if (onPreview != null)
+              IconButton(
+                tooltip: l.preview,
+                icon: const Icon(Icons.check),
+                onPressed: onPreview,
+              ),
             IconButton(
               tooltip: l.undo,
               icon: const Icon(Icons.undo),

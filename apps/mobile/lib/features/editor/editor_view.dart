@@ -267,7 +267,7 @@ extension _EditorView on _EditorScreenState {
         ),
       },
       child: inline
-          ? field(null)
+          ? Semantics(container: true, child: field(null))
           : Padding(
               padding: EdgeInsets.symmetric(horizontal: isDesktopApp ? 12 : 16),
               child: Center(
@@ -328,8 +328,21 @@ extension _EditorView on _EditorScreenState {
     AppSettings settings,
   ) {
     final l = AppLocalizations.of(context)!;
-    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final narrow = MediaQuery.sizeOf(context).width < 600;
+    // The notebook scaffold already removed the keyboard inset from its body.
+    final keyboardOpen = View.of(context).viewInsets.bottom > 0;
+    final localMedia = MediaQuery.of(context);
+    final writingHeight =
+        pane.maxHeight -
+        localMedia.viewInsets.bottom -
+        localMedia.padding.vertical;
+    final hideToolbar =
+        !isDesktopApp &&
+        keyboardOpen &&
+        _writing &&
+        !_finding &&
+        !_readonly &&
+        writingHeight < 3 * kMinInteractiveDimension;
+    final narrow = localMedia.size.width < 600;
     final showEditButton = !_writing && !_readonly && narrow && !isDesktopApp;
     final statusInDock = isDesktopApp && _writing && !_readonly;
     return PopScope(
@@ -375,7 +388,9 @@ extension _EditorView on _EditorScreenState {
         },
         child: Scaffold(
           backgroundColor: context.own.document,
-          appBar: _finding
+          appBar: hideToolbar
+              ? null
+              : _finding
               ? NoteFindBar(
                   source: _text,
                   query: _find,
@@ -506,6 +521,9 @@ extension _EditorView on _EditorScreenState {
                         key: const ValueKey('dock'),
                         child: FormattingDock(
                           history: _history,
+                          onPreview: hideToolbar
+                              ? () => _setPreview(true)
+                              : null,
                           onCommand: _runCommand,
                           onAttach: widget.onAttach == null ? null : _attach,
                           status: statusInDock ? _saveStatus(l) : null,
