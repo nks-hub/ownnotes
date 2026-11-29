@@ -1,6 +1,57 @@
 part of 'notebook_test.dart';
 
 void _panelTests(Future<_Env> Function(WidgetTester, List<_Seed>) open) {
+  appTest('categories can be hidden and restored without losing the note', (
+    tester,
+  ) async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    addTearDown(() {
+      SharedPreferencesAsyncPlatform.instance =
+          InMemorySharedPreferencesAsync.empty();
+    });
+    tester.view.physicalSize = const Size(1440, 820);
+    final env = await open(tester, [
+      const _Seed('Project', content: 'Saved text'),
+    ]);
+    await tester.tap(find.text('Project'));
+    await settle(tester);
+    final editor = find.byType(EditorScreen);
+    final initial = tester.getRect(editor);
+    await tester.tap(find.byTooltip('Hide categories'));
+    await settle(tester);
+    expect(find.byType(CategoryPanel), findsNothing);
+    expect(tester.getRect(editor).width, greaterThan(initial.width));
+    expect(find.text('Saved text'), findsWidgets);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await settle(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [runtimeProvider.overrideWithValue(env.runtime)],
+        child: const OwnNotesApp(),
+      ),
+    );
+    await settle(tester);
+    expect(find.byTooltip('Show categories'), findsOneWidget);
+    tester.view.physicalSize = const Size(369, 905);
+    await settle(tester);
+    await tester.tap(find.byTooltip('Categories'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Hide categories'));
+    await settle(tester);
+    expect(find.byType(CategoryPanel), findsNothing);
+    tester.view.physicalSize = const Size(1440, 820);
+    await settle(tester);
+    await tester.tap(find.byTooltip('Show categories'));
+    await settle(tester);
+    expect(find.byType(CategoryPanel), findsOneWidget);
+    expect(
+      tester.getRect(find.byType(EditorPane)).left,
+      closeTo(initial.left, 1),
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
   appTest('an open foldable splits list and editor at the fold', (
     tester,
   ) async {

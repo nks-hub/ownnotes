@@ -1009,6 +1009,8 @@
   "serverUnavailable": "The server could not be reached. Check the address and your connection.",
   "serverUpgrade": "The server must finish its database upgrade first.",
   "unexpectedError": "Something went wrong. No account data was changed.",
+  "hideCategoriesPanel": "Hide categories",
+  "showCategoriesPanel": "Show categories",
   "resizeCategories": "Resize categories panel",
   "resizeNoteList": "Resize note list",
   "updateAutomatic": "Check for updates automatically",

@@ -793,6 +793,8 @@
       }
     }
   },
+  "hideCategoriesPanel": "Kategorien ausblenden",
+  "showCategoriesPanel": "Kategorien einblenden",
   "resizeCategories": "Breite der Kategorien ändern",
   "resizeNoteList": "Breite der Notizliste ändern",
   "updateAutomatic": "Automatisch nach Updates suchen",

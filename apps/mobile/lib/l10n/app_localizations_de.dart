@@ -2119,6 +2119,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Ein Fehler ist aufgetreten. Es wurden keine Kontodaten geändert.';
 
   @override
+  String get hideCategoriesPanel => 'Kategorien ausblenden';
+
+  @override
+  String get showCategoriesPanel => 'Kategorien einblenden';
+
+  @override
   String get resizeCategories => 'Breite der Kategorien ändern';
 
   @override

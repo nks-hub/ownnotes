@@ -2121,6 +2121,12 @@ class AppLocalizationsCs extends AppLocalizations {
   String get unexpectedError => 'Něco se nepodařilo. Data účtu nebyla změněna.';
 
   @override
+  String get hideCategoriesPanel => 'Skrýt kategorie';
+
+  @override
+  String get showCategoriesPanel => 'Zobrazit kategorie';
+
+  @override
   String get resizeCategories => 'Změnit šířku kategorií';
 
   @override

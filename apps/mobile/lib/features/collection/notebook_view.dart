@@ -73,7 +73,8 @@ extension _NotebookView on _HomeScreenState {
         ? const <NoteRow>[]
         : _visibleRows(index, scope, l);
     final selecting = _selected.isNotEmpty;
-    final inlineNav = _layout == NotebookLayout.threePane;
+    final dockable = _layout == NotebookLayout.threePane;
+    final inlineNav = dockable && _widths.showCategories;
 
     final panel = index == null
         ? null
@@ -101,6 +102,9 @@ extension _NotebookView on _HomeScreenState {
               query: v.query,
             ),
             onDeleteView: _deleteView,
+            onCloseDrawer: dockable
+                ? null
+                : () => _scaffold.currentState?.closeDrawer(),
             onSettings: () {
               _scaffold.currentState?.closeDrawer();
               _openSettings(account);
@@ -188,7 +192,11 @@ extension _NotebookView on _HomeScreenState {
       body = Row(
         children: [
           if (inlineNav && panel != null) ...[
-            SizedBox(width: panes.categories.value, child: panel),
+            SizedBox(
+              key: const ValueKey('categories-pane'),
+              width: panes.categories.value,
+              child: panel,
+            ),
             NotebookDivider(
               key: const ValueKey('resize-categories'),
               label: l.resizeCategories,
@@ -198,7 +206,11 @@ extension _NotebookView on _HomeScreenState {
               onFinished: () => _widths.save(true),
             ),
           ],
-          SizedBox(width: panes.list.value, child: list),
+          SizedBox(
+            key: const ValueKey('notes-pane'),
+            width: panes.list.value,
+            child: list,
+          ),
           if (fixedHinge)
             SizedBox(width: panes.editorStart - panes.listEnd)
           else
@@ -210,7 +222,10 @@ extension _NotebookView on _HomeScreenState {
               onChanged: (width) => _widths.resize(false, width),
               onFinished: () => _widths.save(false),
             ),
-          Expanded(child: EditorPane(controller: _pane)),
+          Expanded(
+            key: const ValueKey('document-pane'),
+            child: EditorPane(controller: _pane),
+          ),
         ],
       );
     }
@@ -255,7 +270,7 @@ extension _NotebookView on _HomeScreenState {
           autofocus: true,
           child: Scaffold(
             key: _scaffold,
-            drawer: inlineNav || panel == null || editorOnly
+            drawer: dockable || panel == null || editorOnly
                 ? null
                 : _layout == NotebookLayout.phone
                 ? Drawer(child: panel)
@@ -550,9 +565,15 @@ extension _NotebookView on _HomeScreenState {
               64.0,
               double.infinity,
             ),
-      titleSpacing: inlineNav ? OwnSpace.l : 0,
-      leading: inlineNav
-          ? null
+      titleSpacing: 0,
+      leading: _layout == NotebookLayout.threePane
+          ? IconButton(
+              tooltip: inlineNav
+                  ? l.hideCategoriesPanel
+                  : l.showCategoriesPanel,
+              icon: Icon(inlineNav ? Icons.menu_open : Icons.menu),
+              onPressed: _widths.toggleCategories,
+            )
           : IconButton(
               tooltip: l.categoriesMenu,
               onPressed: () => _scaffold.currentState?.openDrawer(),

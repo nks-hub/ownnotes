@@ -33,6 +33,7 @@ class CategoryPanel extends StatelessWidget {
     this.subtree = '',
     this.onSubtree,
     this.onSettings,
+    this.onCloseDrawer,
   });
 
   final List<CategoryNode> tree;
@@ -55,6 +56,7 @@ class CategoryPanel extends StatelessWidget {
   final String subtree;
   final ValueChanged<String>? onSubtree;
   final VoidCallback? onSettings;
+  final VoidCallback? onCloseDrawer;
 
   static CategoryNode? find(List<CategoryNode> nodes, String path) {
     for (final n in nodes) {
@@ -78,6 +80,13 @@ class CategoryPanel extends StatelessWidget {
         count: total,
         selected: on(NoteScope.all),
         onTap: () => onSelect(NoteScope.all, ''),
+        trailing: onCloseDrawer == null
+            ? null
+            : IconButton(
+                tooltip: l.hideCategoriesPanel,
+                onPressed: onCloseDrawer,
+                icon: const Icon(Icons.menu_open),
+              ),
       ),
       _NavRow(
         icon: Icons.star_outline,

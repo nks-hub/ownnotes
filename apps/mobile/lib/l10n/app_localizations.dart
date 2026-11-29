@@ -3544,6 +3544,18 @@ abstract class AppLocalizations {
   /// **'Something went wrong. No account data was changed.'**
   String get unexpectedError;
 
+  /// No description provided for @hideCategoriesPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide categories'**
+  String get hideCategoriesPanel;
+
+  /// No description provided for @showCategoriesPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Show categories'**
+  String get showCategoriesPanel;
+
   /// No description provided for @resizeCategories.
   ///
   /// In en, this message translates to:

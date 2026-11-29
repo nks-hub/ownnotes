@@ -796,6 +796,8 @@
   "serverUnavailable": "Server se nepodařilo kontaktovat. Zkontrolujte adresu a připojení.",
   "serverUpgrade": "Server musí nejdřív dokončit aktualizaci databáze.",
   "unexpectedError": "Něco se nepodařilo. Data účtu nebyla změněna.",
+  "hideCategoriesPanel": "Skrýt kategorie",
+  "showCategoriesPanel": "Zobrazit kategorie",
   "resizeCategories": "Změnit šířku kategorií",
   "resizeNoteList": "Změnit šířku seznamu poznámek",
   "updateAutomatic": "Automaticky kontrolovat aktualizace",

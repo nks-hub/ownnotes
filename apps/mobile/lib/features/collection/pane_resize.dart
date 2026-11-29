@@ -12,8 +12,11 @@ import 'editor_pane.dart';
 class NotebookPanePreferences extends ChangeNotifier {
   static const _navigationKey = 'notebook.navigationWidth';
   static const _listKey = 'notebook.listWidth';
+  static const _visibilityKey = 'notebook.showCategories';
   double? navigation;
   double? list;
+  bool? _showCategories;
+  bool get showCategories => _showCategories ?? true;
   bool _disposed = false;
   Future<void> _pending = Future.value();
 
@@ -28,12 +31,16 @@ class NotebookPanePreferences extends ChangeNotifier {
       final prefs = SharedPreferencesAsync();
       final savedNavigation = await prefs.getDouble(_navigationKey);
       final savedList = await prefs.getDouble(_listKey);
+      final savedVisibility = await prefs.getBool(_visibilityKey);
       if (_disposed) return;
       if (savedNavigation != null && savedNavigation.isFinite) {
         navigation ??= savedNavigation;
       }
       if (savedList != null && savedList.isFinite) list ??= savedList;
-      if (navigation != null || list != null) notifyListeners();
+      _showCategories ??= savedVisibility;
+      if (navigation != null || list != null || savedVisibility != null) {
+        notifyListeners();
+      }
     } catch (_) {
       // Native preferences may be unavailable. Keep the window defaults.
     }
@@ -52,11 +59,22 @@ class NotebookPanePreferences extends ChangeNotifier {
     final width = categories ? navigation : list;
     if (width == null) return;
     final key = categories ? _navigationKey : _listKey;
+    _write((prefs) => prefs.setDouble(key, width));
+  }
+
+  void toggleCategories() {
+    final visible = !showCategories;
+    _showCategories = visible;
+    notifyListeners();
+    _write((prefs) => prefs.setBool(_visibilityKey, visible));
+  }
+
+  void _write(Future<void> Function(SharedPreferencesAsync) persist) {
     _pending = _pending.then((_) async {
       try {
-        await SharedPreferencesAsync().setDouble(key, width);
+        await persist(SharedPreferencesAsync());
       } catch (_) {
-        // The current window can still use the selected width.
+        // The current window keeps its layout if preferences cannot be saved.
       }
     });
   }

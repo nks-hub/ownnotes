@@ -2092,6 +2092,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Something went wrong. No account data was changed.';
 
   @override
+  String get hideCategoriesPanel => 'Hide categories';
+
+  @override
+  String get showCategoriesPanel => 'Show categories';
+
+  @override
   String get resizeCategories => 'Resize categories panel';
 
   @override
