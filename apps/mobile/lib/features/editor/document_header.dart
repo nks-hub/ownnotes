@@ -90,10 +90,17 @@ class DesktopDocumentTitle extends StatelessWidget {
                 ),
               ),
             ] else if (constraints.maxWidth >= 104)
-              IconButton(
-                tooltip: '${l.category}: $path',
-                onPressed: onCategory,
-                icon: const Icon(Icons.folder_outlined, size: 16),
+              Semantics(
+                container: true,
+                button: true,
+                label: '${l.category}: $path',
+                onTap: onCategory,
+                excludeSemantics: true,
+                child: IconButton(
+                  tooltip: '${l.category}: $path',
+                  onPressed: onCategory,
+                  icon: const Icon(Icons.folder_outlined, size: 16),
+                ),
               ),
           ],
         );

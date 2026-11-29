@@ -348,6 +348,20 @@ void main() {
           content: 'Agenda',
         );
         await _open(tester, runtime, note, size: const Size(1000, 700));
+        final heading = find.semantics
+            .byLabel(RegExp('Title: Planning'))
+            .evaluate()
+            .single;
+        for (var node = heading.parent; node != null; node = node.parent) {
+          expect(
+            node.flagsCollection.isTextField,
+            isFalse,
+            reason: 'Native text fields hide descendant toolbar actions',
+          );
+        }
+        final field = find.semantics.byValue('Agenda').evaluate().single;
+        expect(field.flagsCollection.isTextField, isTrue);
+        expect(field.flagsCollection.isLiveRegion, isFalse);
         final writing = tester.getRect(_source);
         expect(writing.width, OwnShape.editorMeasure);
         expect(writing.height, greaterThan(590));
@@ -381,6 +395,13 @@ void main() {
         expect(_controller(tester), same(controller));
         expect(controller.selection.extentOffset, 3);
         expect(tester.getSize(_source).width, 376);
+        expect(
+          MediaQuery.textScalerOf(
+            tester.element(find.text('Planning')),
+          ).scale(16),
+          32,
+        );
+        expect(find.semantics.byLabel('Category: Work / Team'), findsOne);
         await tester.tap(find.byTooltip('Category: Work / Team'));
         await tester.pumpAndSettle();
         expect(find.widgetWithText(TextField, 'Work/Team'), findsOneWidget);

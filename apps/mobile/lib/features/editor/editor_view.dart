@@ -89,17 +89,20 @@ extension _EditorView on _EditorScreenState {
 
   Widget _appBarTitle(AppLocalizations l, {required bool keyboardOpen}) {
     if (isDesktopApp) {
-      return ListenableBuilder(
-        listenable: Listenable.merge([_title, _category]),
-        builder: (context, _) => DesktopDocumentTitle(
-          title: _title.text.trim(),
-          category: _category.text
-              .split('/')
-              .where((part) => part.trim().isNotEmpty)
-              .join(' / '),
-          favorite: _favorite,
-          onTitle: () => _openDetails(_Details.title),
-          onCategory: () => _openDetails(_Details.category),
+      return MediaQuery(
+        data: MediaQuery.of(context),
+        child: ListenableBuilder(
+          listenable: Listenable.merge([_title, _category]),
+          builder: (context, _) => DesktopDocumentTitle(
+            title: _title.text.trim(),
+            category: _category.text
+                .split('/')
+                .where((part) => part.trim().isNotEmpty)
+                .join(' / '),
+            favorite: _favorite,
+            onTitle: () => _openDetails(_Details.title),
+            onCategory: () => _openDetails(_Details.category),
+          ),
         ),
       );
     }
@@ -230,27 +233,30 @@ extension _EditorView on _EditorScreenState {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: OwnShape.editorMeasure),
-            child: TextField(
-              key: _fieldKey,
-              controller: _text,
-              focusNode: _textFocus,
-              readOnly: _readonly,
-              expands: true,
-              maxLines: null,
-              textAlignVertical: TextAlignVertical.top,
-              keyboardType: TextInputType.multiline,
-              inputFormatters: const [ListContinuationFormatter()],
-              style: style,
-              strutStyle: LiveMarkdownMetrics.strut(settings.fontSize),
-              decoration: InputDecoration(
-                hintText: l.content,
-                filled: false,
-                isCollapsed: false,
-                contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
+            child: Semantics(
+              container: true,
+              child: TextField(
+                key: _fieldKey,
+                controller: _text,
+                focusNode: _textFocus,
+                readOnly: _readonly,
+                expands: true,
+                maxLines: null,
+                textAlignVertical: TextAlignVertical.top,
+                keyboardType: TextInputType.multiline,
+                inputFormatters: const [ListContinuationFormatter()],
+                style: style,
+                strutStyle: LiveMarkdownMetrics.strut(settings.fontSize),
+                decoration: InputDecoration(
+                  hintText: l.content,
+                  filled: false,
+                  isCollapsed: false,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                ),
               ),
             ),
           ),
@@ -267,6 +273,7 @@ extension _EditorView on _EditorScreenState {
         ? l.saving
         : l.saved;
     return Semantics(
+      container: true,
       liveRegion: true,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
