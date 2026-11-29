@@ -36,7 +36,7 @@ references: [docs/research/review-2026-10-20.md](docs/research/review-2026-10-20
 
 - [x] Open notes as formatted Markdown, edit a paragraph in place and keep the source view. Tests cover caret placement, formatting, undo, code blocks, line endings and read-only notes.
 - [x] Enable automatic checks by default on desktop and remember an explicit opt-out. Fix the installer dialog dropping a completed, verified download.
-- [ ] Verify an installed Windows client upgrades and relaunches, and exercise the editor on Galaxy S9+ and S21.
+- [x] Reproduce the failed update on Windows 11. The repaired client installed the published build 14, relaunched and kept the test note. Physical Galaxy S9+ and S21 tests verified formatted editing, the saved Markdown and reopening the note.
 - [ ] Publish the five platform builds and check the public downloads and store channels.
 
 ### Release 0.3.5 (16)

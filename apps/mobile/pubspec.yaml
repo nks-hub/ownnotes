@@ -1,7 +1,7 @@
 name: nextcloudnotes
 description: Independent Nextcloud Notes client.
 publish_to: none
-version: 0.3.4+15
+version: 0.3.5+16
 environment:
   sdk: '>=3.12.2 <4.0.0'
 dependencies:
