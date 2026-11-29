@@ -1,1 +1,1 @@
-Bibliothek, Editor und Einstellungen verwenden das helle und dunkle Design von OwnTalk. Suche und Schnellfilter stehen direkt über der Notizliste. Wenn Sie einen Kategoriefilter entfernen, bleibt der Suchtext erhalten.
+Im breiten Layout bleiben Notizliste und Suche für Screenreader erreichbar, auch wenn eine Notiz im Editor geöffnet ist. Bibliothek, Editor und Einstellungen verwenden das helle und dunkle Design von OwnTalk.
