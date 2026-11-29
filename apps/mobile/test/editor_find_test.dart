@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nextcloudnotes/features/editor/find_bar.dart';
 import 'package:nextcloudnotes/l10n/app_localizations.dart';
@@ -10,6 +11,7 @@ Future<TextEditingController> _open(
   String text, {
   Locale locale = const Locale('en'),
   double textScale = 1,
+  bool inline = false,
 }) async {
   final source = TextEditingController(text: text);
   final query = TextEditingController();
@@ -40,6 +42,7 @@ Future<TextEditingController> _open(
                   source: source,
                   query: query,
                   sourceFocus: focus,
+                  inline: inline,
                   onClose: () => searching.value = false,
                 )
               : AppBar(
@@ -208,4 +211,31 @@ void main() {
       expect(size.height, greaterThanOrEqualTo(48));
     }
   });
+
+  testWidgets('desktop search shows the full count at double text size', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final source = await _open(
+      tester,
+      'x' * 456,
+      locale: const Locale('de'),
+      textScale: 2,
+      inline: true,
+    );
+    await _query(tester, 'x');
+    source.selection = const TextSelection(baseOffset: 122, extentOffset: 123);
+    await tester.pump();
+    final counter = find.text('123 von 456');
+    expect(counter, findsOneWidget);
+    expect(
+      tester.renderObject<RenderParagraph>(counter).didExceedMaxLines,
+      isFalse,
+    );
+    await tester.tap(find.widgetWithIcon(IconButton, Icons.arrow_downward));
+    await tester.pump();
+    expect(find.text('124 von 456'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 }

@@ -123,46 +123,48 @@ class _NoteFindBarState extends State<NoteFindBar> {
         icon: const Icon(Icons.arrow_downward),
       ),
     ];
-    return AppBar(
-      toolbarHeight: widget.toolbarHeight,
-      automaticallyImplyLeading: false,
-      leading: widget.leading,
-      title: TextField(
-        controller: widget.query,
-        autofocus: true,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(
-          hintText: l.findInNote,
-          border: InputBorder.none,
-        ),
-        onSubmitted: (_) => _step(1),
-      ),
-      actions: [
-        if (widget.inline) ...[
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 120),
-            child: count,
+    return LayoutBuilder(
+      builder: (context, pane) => AppBar(
+        toolbarHeight: widget.toolbarHeight,
+        automaticallyImplyLeading: false,
+        leading: widget.leading,
+        title: TextField(
+          controller: widget.query,
+          autofocus: true,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: l.findInNote,
+            border: InputBorder.none,
           ),
-          ...arrows,
-        ],
-        IconButton(
-          tooltip: l.cancel,
-          onPressed: widget.onClose,
-          icon: const Icon(Icons.close),
+          onSubmitted: (_) => _step(1),
         ),
-      ],
-      bottom: widget.inline
-          ? null
-          : PreferredSize(
-              preferredSize: const Size.fromHeight(48),
-              child: Row(
-                children: [
-                  const SizedBox(width: 16),
-                  Expanded(child: count),
-                  ...arrows,
-                ],
-              ),
+        actions: [
+          if (widget.inline) ...[
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: pane.maxWidth * 0.4),
+              child: count,
             ),
+            ...arrows,
+          ],
+          IconButton(
+            tooltip: l.cancel,
+            onPressed: widget.onClose,
+            icon: const Icon(Icons.close),
+          ),
+        ],
+        bottom: widget.inline
+            ? null
+            : PreferredSize(
+                preferredSize: const Size.fromHeight(48),
+                child: Row(
+                  children: [
+                    const SizedBox(width: 16),
+                    Expanded(child: count),
+                    ...arrows,
+                  ],
+                ),
+              ),
+      ),
     );
   }
 }
