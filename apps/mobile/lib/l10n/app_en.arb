@@ -529,7 +529,25 @@
       }
     }
   },
-  "checkingForUpdates": "Checking for updates",
+  "pinNote": "Pin to top",
+  "unpinNote": "Unpin",
+  "pinnedNote": "Pinned",
+  "fileLockTitle": "File lock",
+  "fileLockFree": "The file is unlocked.",
+  "fileLockMine": "You locked this file.",
+  "fileLockUser": "Locked by another user.",
+  "fileLockApp": "Locked by an application.",
+  "fileLockClient": "Locked by a WebDAV client.",
+  "fileLockUnknown": "The server reported an unrecognized lock.",
+  "fileLockAcquire": "Lock file",
+  "fileLockRelease": "Unlock file",
+  "fileLockUnsupported": "This server does not support file locking.",
+  "fileLockOffline": "Connect to the server to check the lock.",
+  "fileLockChanged": "The file or its lock changed. Check the current state before continuing.",
+  "fileLockFailed": "Could not check or change the file lock.",
+  "fileLockRefresh": "Refresh lock status",
+  "reasonRepeatedLock": "The server still has the original note locked. OwnNotes will keep trying. You can also upload your changes as a new note and keep the original on the server.",
+  "checkingForUpdates": "Checking for note changes",
   "syncSavedWaiting": "{count, plural, one{Saved on device · 1 waiting} other{Saved on device · {count} waiting}}",
   "@syncSavedWaiting": {
     "placeholders": {
@@ -606,6 +624,7 @@
     }
   },
   "reviewItems": "Review",
+  "rowUploadLocked": "Saved on device · Locked on server",
   "rowSavedWaiting": "Saved on device · Waiting to upload",
   "rowUploading": "Uploading changes",
   "rowNeedsDecision": "Needs your decision",

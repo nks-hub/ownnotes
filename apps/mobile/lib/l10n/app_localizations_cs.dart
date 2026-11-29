@@ -1143,7 +1143,65 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get checkingForUpdates => 'Kontrola aktualizací';
+  String get pinNote => 'Připnout nahoru';
+
+  @override
+  String get unpinNote => 'Odepnout';
+
+  @override
+  String get pinnedNote => 'Připnuto';
+
+  @override
+  String get fileLockTitle => 'Zámek souboru';
+
+  @override
+  String get fileLockFree => 'Soubor je odemčený.';
+
+  @override
+  String get fileLockMine => 'Tento soubor máš zamčený.';
+
+  @override
+  String get fileLockUser => 'Soubor zamkl jiný uživatel.';
+
+  @override
+  String get fileLockApp => 'Soubor zamkla aplikace.';
+
+  @override
+  String get fileLockClient => 'Soubor zamkl klient WebDAV.';
+
+  @override
+  String get fileLockUnknown => 'Server hlásí neznámý typ zámku.';
+
+  @override
+  String get fileLockAcquire => 'Zamknout soubor';
+
+  @override
+  String get fileLockRelease => 'Odemknout soubor';
+
+  @override
+  String get fileLockUnsupported =>
+      'Tento server nepodporuje zamykání souborů.';
+
+  @override
+  String get fileLockOffline => 'Pro kontrolu zámku se připoj k serveru.';
+
+  @override
+  String get fileLockChanged =>
+      'Soubor nebo jeho zámek se změnil. Než budeš pokračovat, zkontroluj aktuální stav.';
+
+  @override
+  String get fileLockFailed =>
+      'Zámek souboru se nepodařilo ověřit nebo změnit.';
+
+  @override
+  String get fileLockRefresh => 'Aktualizovat stav zámku';
+
+  @override
+  String get reasonRepeatedLock =>
+      'Server stále zamyká původní poznámku. OwnNotes bude odeslání opakovat. Své změny můžeš také uložit jako novou poznámku. Původní poznámka zůstane na serveru.';
+
+  @override
+  String get checkingForUpdates => 'Kontrola změn poznámek';
 
   @override
   String syncSavedWaiting(int count) {
@@ -1281,6 +1339,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get reviewItems => 'Zkontrolovat';
+
+  @override
+  String get rowUploadLocked => 'Uloženo v zařízení · Server poznámku zamkl';
 
   @override
   String get rowSavedWaiting => 'Uloženo v zařízení · Čeká na odeslání';

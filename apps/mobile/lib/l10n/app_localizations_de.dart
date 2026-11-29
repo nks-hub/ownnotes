@@ -1141,7 +1141,67 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get checkingForUpdates => 'Nach Aktualisierungen suchen';
+  String get pinNote => 'Oben anheften';
+
+  @override
+  String get unpinNote => 'Lösen';
+
+  @override
+  String get pinnedNote => 'Angeheftet';
+
+  @override
+  String get fileLockTitle => 'Dateisperre';
+
+  @override
+  String get fileLockFree => 'Die Datei ist nicht gesperrt.';
+
+  @override
+  String get fileLockMine => 'Du hast diese Datei gesperrt.';
+
+  @override
+  String get fileLockUser => 'Ein anderer Benutzer hat die Datei gesperrt.';
+
+  @override
+  String get fileLockApp => 'Eine Anwendung hat die Datei gesperrt.';
+
+  @override
+  String get fileLockClient => 'Ein WebDAV-Client hat die Datei gesperrt.';
+
+  @override
+  String get fileLockUnknown =>
+      'Der Server meldet eine unbekannte Art von Sperre.';
+
+  @override
+  String get fileLockAcquire => 'Datei sperren';
+
+  @override
+  String get fileLockRelease => 'Datei entsperren';
+
+  @override
+  String get fileLockUnsupported =>
+      'Dieser Server unterstützt keine Dateisperren.';
+
+  @override
+  String get fileLockOffline =>
+      'Verbinde dich mit dem Server, um die Sperre zu prüfen.';
+
+  @override
+  String get fileLockChanged =>
+      'Die Datei oder ihre Sperre hat sich geändert. Prüfe zuerst den aktuellen Status.';
+
+  @override
+  String get fileLockFailed =>
+      'Die Dateisperre konnte nicht geprüft oder geändert werden.';
+
+  @override
+  String get fileLockRefresh => 'Sperrstatus aktualisieren';
+
+  @override
+  String get reasonRepeatedLock =>
+      'Der Server hält die ursprüngliche Notiz weiterhin gesperrt. OwnNotes versucht es erneut. Du kannst deine Änderungen auch als neue Notiz hochladen. Das Original bleibt auf dem Server.';
+
+  @override
+  String get checkingForUpdates => 'Nach geänderten Notizen suchen';
 
   @override
   String syncSavedWaiting(int count) {
@@ -1274,6 +1334,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get reviewItems => 'Prüfen';
+
+  @override
+  String get rowUploadLocked =>
+      'Auf dem Gerät gespeichert · Auf dem Server gesperrt';
 
   @override
   String get rowSavedWaiting =>

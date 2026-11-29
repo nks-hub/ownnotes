@@ -1130,7 +1130,64 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get checkingForUpdates => 'Checking for updates';
+  String get pinNote => 'Pin to top';
+
+  @override
+  String get unpinNote => 'Unpin';
+
+  @override
+  String get pinnedNote => 'Pinned';
+
+  @override
+  String get fileLockTitle => 'File lock';
+
+  @override
+  String get fileLockFree => 'The file is unlocked.';
+
+  @override
+  String get fileLockMine => 'You locked this file.';
+
+  @override
+  String get fileLockUser => 'Locked by another user.';
+
+  @override
+  String get fileLockApp => 'Locked by an application.';
+
+  @override
+  String get fileLockClient => 'Locked by a WebDAV client.';
+
+  @override
+  String get fileLockUnknown => 'The server reported an unrecognized lock.';
+
+  @override
+  String get fileLockAcquire => 'Lock file';
+
+  @override
+  String get fileLockRelease => 'Unlock file';
+
+  @override
+  String get fileLockUnsupported =>
+      'This server does not support file locking.';
+
+  @override
+  String get fileLockOffline => 'Connect to the server to check the lock.';
+
+  @override
+  String get fileLockChanged =>
+      'The file or its lock changed. Check the current state before continuing.';
+
+  @override
+  String get fileLockFailed => 'Could not check or change the file lock.';
+
+  @override
+  String get fileLockRefresh => 'Refresh lock status';
+
+  @override
+  String get reasonRepeatedLock =>
+      'The server still has the original note locked. OwnNotes will keep trying. You can also upload your changes as a new note and keep the original on the server.';
+
+  @override
+  String get checkingForUpdates => 'Checking for note changes';
 
   @override
   String syncSavedWaiting(int count) {
@@ -1262,6 +1319,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewItems => 'Review';
+
+  @override
+  String get rowUploadLocked => 'Saved on device · Locked on server';
 
   @override
   String get rowSavedWaiting => 'Saved on device · Waiting to upload';

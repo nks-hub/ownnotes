@@ -360,7 +360,25 @@
       }
     }
   },
-  "checkingForUpdates": "Kontrola aktualizací",
+  "pinNote": "Připnout nahoru",
+  "unpinNote": "Odepnout",
+  "pinnedNote": "Připnuto",
+  "fileLockTitle": "Zámek souboru",
+  "fileLockFree": "Soubor je odemčený.",
+  "fileLockMine": "Tento soubor máš zamčený.",
+  "fileLockUser": "Soubor zamkl jiný uživatel.",
+  "fileLockApp": "Soubor zamkla aplikace.",
+  "fileLockClient": "Soubor zamkl klient WebDAV.",
+  "fileLockUnknown": "Server hlásí neznámý typ zámku.",
+  "fileLockAcquire": "Zamknout soubor",
+  "fileLockRelease": "Odemknout soubor",
+  "fileLockUnsupported": "Tento server nepodporuje zamykání souborů.",
+  "fileLockOffline": "Pro kontrolu zámku se připoj k serveru.",
+  "fileLockChanged": "Soubor nebo jeho zámek se změnil. Než budeš pokračovat, zkontroluj aktuální stav.",
+  "fileLockFailed": "Zámek souboru se nepodařilo ověřit nebo změnit.",
+  "fileLockRefresh": "Aktualizovat stav zámku",
+  "reasonRepeatedLock": "Server stále zamyká původní poznámku. OwnNotes bude odeslání opakovat. Své změny můžeš také uložit jako novou poznámku. Původní poznámka zůstane na serveru.",
+  "checkingForUpdates": "Kontrola změn poznámek",
   "syncSavedWaiting": "{count, plural, one{Uloženo v zařízení · čeká 1} few{Uloženo v zařízení · čekají {count}} other{Uloženo v zařízení · čeká {count}}}",
   "@syncSavedWaiting": {
     "placeholders": {
@@ -437,6 +455,7 @@
     }
   },
   "reviewItems": "Zkontrolovat",
+  "rowUploadLocked": "Uloženo v zařízení · Server poznámku zamkl",
   "rowSavedWaiting": "Uloženo v zařízení · Čeká na odeslání",
   "rowUploading": "Odesílají se změny",
   "rowNeedsDecision": "Čeká na tvé rozhodnutí",

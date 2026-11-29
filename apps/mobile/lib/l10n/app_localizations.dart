@@ -2014,10 +2014,118 @@ abstract class AppLocalizations {
   /// **'Sync details for {account}'**
   String accountSyncHint(String account);
 
+  /// No description provided for @pinNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to top'**
+  String get pinNote;
+
+  /// No description provided for @unpinNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get unpinNote;
+
+  /// No description provided for @pinnedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get pinnedNote;
+
+  /// No description provided for @fileLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'File lock'**
+  String get fileLockTitle;
+
+  /// No description provided for @fileLockFree.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is unlocked.'**
+  String get fileLockFree;
+
+  /// No description provided for @fileLockMine.
+  ///
+  /// In en, this message translates to:
+  /// **'You locked this file.'**
+  String get fileLockMine;
+
+  /// No description provided for @fileLockUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked by another user.'**
+  String get fileLockUser;
+
+  /// No description provided for @fileLockApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked by an application.'**
+  String get fileLockApp;
+
+  /// No description provided for @fileLockClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked by a WebDAV client.'**
+  String get fileLockClient;
+
+  /// No description provided for @fileLockUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The server reported an unrecognized lock.'**
+  String get fileLockUnknown;
+
+  /// No description provided for @fileLockAcquire.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock file'**
+  String get fileLockAcquire;
+
+  /// No description provided for @fileLockRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock file'**
+  String get fileLockRelease;
+
+  /// No description provided for @fileLockUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not support file locking.'**
+  String get fileLockUnsupported;
+
+  /// No description provided for @fileLockOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the server to check the lock.'**
+  String get fileLockOffline;
+
+  /// No description provided for @fileLockChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The file or its lock changed. Check the current state before continuing.'**
+  String get fileLockChanged;
+
+  /// No description provided for @fileLockFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check or change the file lock.'**
+  String get fileLockFailed;
+
+  /// No description provided for @fileLockRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh lock status'**
+  String get fileLockRefresh;
+
+  /// No description provided for @reasonRepeatedLock.
+  ///
+  /// In en, this message translates to:
+  /// **'The server still has the original note locked. OwnNotes will keep trying. You can also upload your changes as a new note and keep the original on the server.'**
+  String get reasonRepeatedLock;
+
   /// No description provided for @checkingForUpdates.
   ///
   /// In en, this message translates to:
-  /// **'Checking for updates'**
+  /// **'Checking for note changes'**
   String get checkingForUpdates;
 
   /// No description provided for @syncSavedWaiting.
@@ -2181,6 +2289,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Review'**
   String get reviewItems;
+
+  /// No description provided for @rowUploadLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on device · Locked on server'**
+  String get rowUploadLocked;
 
   /// No description provided for @rowSavedWaiting.
   ///
