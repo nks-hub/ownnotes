@@ -788,10 +788,12 @@ void main() {
         const _Seed('Beta', content: 'second text'),
       ]);
       expect(find.text('Select a note'), findsOneWidget);
+      expect(find.semantics.byLabel(RegExp('Beta')), findsOne);
       await tester.tap(find.text('Alpha'));
       await settle(tester);
       expect(find.byType(EditorScreen), findsOneWidget);
       expect(find.text('Beta'), findsOneWidget);
+      expect(find.semantics.byLabel(RegExp('Beta')), findsOne);
       expect(find.widgetWithText(TextField, 'first text'), findsOneWidget);
 
       await tester.tap(find.text('Beta'));

@@ -248,12 +248,18 @@ class EditorPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) => NavigatorPopHandler(
     onPopWithResult: (_) => controller.navigatorKey.currentState?.maybePop(),
-    child: Navigator(
-      key: controller.navigatorKey,
-      observers: [controller._observer],
-      onGenerateRoute: (_) => PageRouteBuilder<void>(
-        settings: const RouteSettings(name: '/pane'),
-        pageBuilder: (context, _, _) => const _PanePlaceholder(),
+    // A route blocks earlier semantics inside its navigator. Bound that
+    // effect to the editor so the adjacent notebook stays reachable.
+    child: Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: Navigator(
+        key: controller.navigatorKey,
+        observers: [controller._observer],
+        onGenerateRoute: (_) => PageRouteBuilder<void>(
+          settings: const RouteSettings(name: '/pane'),
+          pageBuilder: (context, _, _) => const _PanePlaceholder(),
+        ),
       ),
     ),
   );
