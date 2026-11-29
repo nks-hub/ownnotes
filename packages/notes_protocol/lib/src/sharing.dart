@@ -10,6 +10,7 @@ import 'models.dart';
 import 'server_base.dart';
 
 part 'shared_folders.dart';
+part 'file_locks.dart';
 
 /// A user a note can be shared with (`shareType` 0).
 final class Sharee {
