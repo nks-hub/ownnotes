@@ -749,7 +749,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });
-  phoneTest('unsent notes show the offline row and a waiting line', (
+  phoneTest('unsent notes distinguish a server lock and an offline wait', (
     tester,
   ) async {
     final runtime = (await tester.runAsync(
@@ -793,6 +793,25 @@ void main() {
     expect(find.text('Offline · changes saved on device'), findsOneWidget);
     expect(find.text('Saved on device · Waiting to upload'), findsOneWidget);
     expect(find.text('Written offline'), findsOneWidget);
+
+    final db = runtime.database;
+    for (final problem in ['locked', 'locked_repeated', null]) {
+      await tester.runAsync(
+        () =>
+            (db.update(db.localNotes)
+                  ..where((n) => n.accountId.equals(accountId)))
+                .write(LocalNotesCompanion(uploadProblem: Value(problem))),
+      );
+      await settle();
+      expect(
+        find.text('Saved on device · Locked on server'),
+        problem == null ? findsNothing : findsOneWidget,
+      );
+      expect(
+        find.text('Saved on device · Waiting to upload'),
+        problem == null ? findsOneWidget : findsNothing,
+      );
+    }
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });

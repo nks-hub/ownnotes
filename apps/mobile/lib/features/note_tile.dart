@@ -50,7 +50,11 @@ List<NoteStateLine> noteStateLines(AppLocalizations l, NoteRow row) {
         tone: OwnTone.error,
       ),
     if (note.syncState == 'draft')
-      NoteStateLine(text: l.rowSavedWaiting, icon: Icons.schedule),
+      if (note.uploadProblem == 'locked' ||
+          note.uploadProblem == 'locked_repeated')
+        NoteStateLine(text: l.rowUploadLocked, icon: Icons.lock_outline)
+      else
+        NoteStateLine(text: l.rowSavedWaiting, icon: Icons.schedule),
     if (note.syncState == 'sending')
       NoteStateLine(text: l.rowUploading, icon: Icons.cloud_upload_outlined),
     if (row.isIncoming)
