@@ -16,6 +16,17 @@ references: [docs/research/review-2026-10-20.md](docs/research/review-2026-10-20
 
 ## Now
 
+### Kompaktní rozhraní a příští vydání
+
+- [x] Zmenšit seznam a editor, obnovit ikonu a ověřit škálování na Windows, macOS a Linuxu. Sestavení `c0da48e` prošlo kontrolami na všech třech systémech.
+- [x] Zkontrolovat zapojení Sentry a Rybbit. Obě služby používá vydání 0.3.1+12.
+- [ ] Dokončit opravu synchronizace při psaní a ověřit ji na fyzickém Foldu. Během porovnání zachovat obě verze skutečné poznámky.
+- [ ] Ověřit obnovu starších nepotvrzených zápisů přímo po aktualizaci aplikace.
+- [ ] Přidat posuvníky dlouhých seznamů a změnu šířky postranních panelů na desktopu a na širokém displeji telefonu.
+- [ ] Doplnit kontrolu nových verzí a instalaci aktualizací na Windows, macOS a Linuxu podle OwnTalku.
+- [ ] Dokončit funkční revizi, prověřit výkon, opravit zjištěné chyby a spustit testy aplikace, úložiště a protokolu.
+- [ ] Vydat Android, iOS, Windows, macOS a Linux. Ověřit stažení balíčků a aktualizaci na Foldu při zachování dat.
+
 - [x] Login sjednocený s OwnTalkem včetně rozložení, ikon, CS/EN textů a odpovídajících DE překladů; QR server-only/app-password/one-time, kontrola serveru, browser návrat, cancel, účtový TLS pin, SAN a přístupné chyby jsou implementované v `d324696` (nevydáno do obchodů).
 - [x] Login ověření: 54 cílených mobilních testů a analyzátor prošly na `d324696`; 135 protokolových a 116 databázových testů prošlo na `52b63bd`, příslušné package stromy se nezměnily. Osm live testů bez přístupů bylo přeskočeno. Testy běžely na pozadí v oddělených neměnných worktrees.
 - [ ] S9+ login průchod zatím neověřený: candidate `d324696` se aktualizoval původním signerem bez mazání dat, ale ovladač nenašel přepínač účtu označený ve stromu jen iniciálami. Browser/QR/persistovaný pin na telefonu nejsou potvrzené; žádný fixture účet nevznikl. Lokální HTTPS fixture byl ukončen a jeho ADB reverse odstraněn.
