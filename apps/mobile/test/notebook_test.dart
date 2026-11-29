@@ -11,6 +11,8 @@ import 'package:http/testing.dart';
 import 'package:nextcloudnotes/data/runtime.dart';
 import 'package:nextcloudnotes/design/design.dart';
 import 'package:nextcloudnotes/features/category_panel.dart';
+import 'package:nextcloudnotes/features/collection/editor_pane.dart';
+import 'package:nextcloudnotes/features/collection/note_list.dart';
 import 'package:nextcloudnotes/features/collection/saved_views.dart';
 import 'package:nextcloudnotes/features/collection/status_area.dart';
 import 'package:nextcloudnotes/features/editor.dart';
@@ -117,15 +119,18 @@ class _Env {
 /// An app test that also lets drift's stream clean-up timers run out, as
 /// the other widget tests of this project do. It runs at phone size unless
 /// the test sets its own; the default 800 x 600 window shows two panes.
-void appTest(String name, Future<void> Function(WidgetTester tester) body) =>
-    testWidgets(name, (tester) async {
-      tester.view.physicalSize = const Size(411, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await body(tester);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpAndSettle();
-    });
+void appTest(
+  String name,
+  Future<void> Function(WidgetTester tester) body, {
+  TestVariant<Object?> variant = const DefaultTestVariant(),
+}) => testWidgets(name, (tester) async {
+  tester.view.physicalSize = const Size(411, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await body(tester);
+  await tester.pumpWidget(const SizedBox());
+  await tester.pumpAndSettle();
+}, variant: variant);
 
 void main() {
   setUpAll(() {
@@ -272,6 +277,49 @@ void main() {
   });
 
   group('note rows', () {
+    testWidgets(
+      'desktop rows leave room for the next note and keep their actions',
+      (tester) async {
+        final note = NoteRow.of(
+          _note(
+            title: 'Review',
+            content:
+                'Decisions, next steps and upcoming reviews for the whole team.',
+          ),
+        );
+        Widget row(double scale) => _wrap(
+          SizedBox(
+            width: 300,
+            child: ListView(
+              children: [
+                NoteTile(
+                  row: note,
+                  showCategory: true,
+                  onTap: () {},
+                  onMenu: () {},
+                ),
+              ],
+            ),
+          ),
+          scale: scale,
+        );
+        await tester.pumpWidget(row(1));
+        final tile = find.byType(NoteTile);
+        expect(tester.getSize(tile).width, 300);
+        final height = tester.getSize(tile).height;
+        expect(height, inInclusiveRange(48, 78));
+        expect(
+          find.semantics.byLabel(RegExp('Decisions, next steps')),
+          findsOne,
+        );
+        expect(find.byTooltip('Actions for Review'), findsOneWidget);
+        await tester.pumpWidget(row(2));
+        expect(tester.getSize(tile).height, greaterThan(height));
+        expect(tester.takeException(), isNull);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.windows),
+    );
+
     testWidgets('state lines wrap at 200% text in a narrow window', (
       tester,
     ) async {
@@ -776,6 +824,69 @@ void main() {
       await settle(tester);
       expect(find.byType(TextField), findsNothing);
     });
+
+    appTest(
+      'desktop resizing preserves the editor and its notebook navigation',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        const category = 'Quarterly meeting records and decisions';
+        await open(tester, [
+          const _Seed(
+            'Minutes',
+            content: 'Agreed actions',
+            category: 'Work/$category',
+          ),
+        ]);
+        final navigation = find.byType(CategoryPanel);
+        final list = find.byType(NoteListView);
+        final editor = find.byType(EditorPane);
+        final addNote = find.byTooltip('New note');
+        expect(tester.getSize(navigation).width, closeTo(218, 1));
+        expect(tester.getSize(list).width, closeTo(282, 1));
+        expect(tester.getTopLeft(editor).dx, closeTo(501, 1));
+        expect(
+          tester.getRect(addNote).right,
+          lessThan(tester.getRect(list).right),
+        );
+        final allNotes = find.descendant(
+          of: navigation,
+          matching: find.text('All notes'),
+        );
+        final row = find
+            .ancestor(of: allNotes, matching: find.byType(InkWell))
+            .first;
+        expect(tester.getSize(row).height, 36);
+
+        await tester.tap(find.byTooltip('Expand Work'));
+        await settle(tester);
+        final leaf = find.descendant(
+          of: navigation,
+          matching: find.text(category),
+        );
+        expect(
+          tester.getSize(leaf).height,
+          greaterThan(tester.getSize(allNotes).height),
+        );
+        await tester.tap(leaf);
+        await settle(tester);
+        await tester.tap(find.text('Minutes'));
+        await settle(tester);
+        tester.view.physicalSize = const Size(1024, 800);
+        await settle(tester);
+        expect(navigation, findsNothing);
+        expect(tester.getSize(list).width, closeTo(297, 1));
+        expect(
+          tester.getRect(addNote).right,
+          lessThan(tester.getRect(list).right),
+        );
+        expect(
+          find.widgetWithText(TextField, 'Agreed actions'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.windows),
+    );
 
     appTest('on a wide window list and editor sit side by side', (
       tester,

@@ -22,10 +22,21 @@ NotebookLayout notebookLayout(
   return NotebookLayout.twoPane;
 }
 
-/// The list takes its full width from 840 dp, below that a share that still
-/// leaves the editor more room than the list.
-double listWidthFor(double width) =>
-    width >= 840 ? listPaneWidth : (width * 0.45).clamp(270.0, listPaneWidth);
+double listWidthFor(
+  double width, {
+  bool desktop = false,
+  bool withNavigation = false,
+  double textScale = 1,
+}) {
+  if (!desktop) return (width * 0.45).clamp(270.0, 340.0);
+  final scale = textScale.clamp(1.0, 1.5);
+  // Three panes share the window. Keep two-pane windows usable for writing.
+  final share = withNavigation ? 0.22 : 0.29;
+  return (width * share).clamp(252.0 * scale, 352.0 * scale);
+}
+
+double navigationWidthFor(double width, {required bool desktop}) =>
+    desktop ? (width * 0.17).clamp(216.0, 256.0) : 300.0;
 
 /// The fold or hinge that splits the window into a left and a right side, as
 /// the part of the window it covers; null when there is none or one side is
@@ -65,9 +76,6 @@ Rect? tabletopFold(MediaQueryData media) {
   }
   return null;
 }
-
-const navigationPaneWidth = 300.0;
-const listPaneWidth = 340.0;
 
 /// Keeps the floating button at the end of the list pane, off the editor.
 class PaneEndFloat extends FloatingActionButtonLocation {

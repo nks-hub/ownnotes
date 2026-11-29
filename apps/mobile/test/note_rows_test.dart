@@ -244,8 +244,24 @@ void main() {
     test('the list shares a narrow window with the editor', () {
       expect(listWidthFor(673), closeTo(302.85, 0.01));
       expect(listWidthFor(600), 270);
-      expect(listWidthFor(900), listPaneWidth);
+      expect(listWidthFor(900), 340);
     });
+
+    test(
+      'desktop panes give space back to the editor and widen for large text',
+      () {
+        expect(listWidthFor(600, desktop: true), 252);
+        expect(listWidthFor(1024, desktop: true), closeTo(297, 1));
+        expect(listWidthFor(1024, desktop: true, textScale: 1.5), 378);
+        expect(
+          listWidthFor(1440, desktop: true, withNavigation: true),
+          closeTo(317, 1),
+        );
+        expect(navigationWidthFor(1440, desktop: true), closeTo(245, 1));
+        expect(navigationWidthFor(1920, desktop: true), 256);
+        expect(listWidthFor(1920, desktop: true, withNavigation: true), 352);
+      },
+    );
   });
 
   testWidgets('rapid selections open only the last requested tablet editor', (

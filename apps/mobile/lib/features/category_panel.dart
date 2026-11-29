@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/platforms.dart';
 import '../design/design.dart';
 import '../l10n/app_localizations.dart';
 import 'collection/saved_views.dart';
@@ -9,7 +10,7 @@ const maxInlineLevels = 3;
 
 /// Destinations, saved views and the category tree, in a drawer on phones
 /// and as a side panel on wide screens. Selecting a label picks the category
-/// with its descendants; a separate 48 px target expands the children.
+/// with its descendants; a separate button expands the children.
 class CategoryPanel extends StatelessWidget {
   const CategoryPanel({
     super.key,
@@ -233,7 +234,9 @@ class CategoryPanel extends StatelessWidget {
         selected:
             !viewActive && scope == NoteScope.category && category == node.path,
         onTap: () => onSelect(NoteScope.category, node.path),
-        trailing: toggle ?? const SizedBox(width: OwnShape.target),
+        trailing:
+            toggle ??
+            (isDesktopApp ? null : const SizedBox(width: OwnShape.target)),
       );
       if (open && !deep) {
         yield* _branch(context, l, node.children, depth + 1, viewActive);
@@ -252,10 +255,10 @@ class _Header extends StatelessWidget {
     final theme = Theme.of(context).textTheme;
     final colors = context.own;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        OwnSpace.xl,
+      padding: EdgeInsets.fromLTRB(
+        isDesktopApp ? OwnSpace.l : OwnSpace.xl,
         OwnSpace.s,
-        OwnSpace.xl,
+        isDesktopApp ? OwnSpace.l : OwnSpace.xl,
         OwnSpace.xs,
       ),
       child: Semantics(
@@ -282,8 +285,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// One destination or category: a 24 px outlined icon, a wrapping label, the
-/// count and an optional trailing control. Selection shows an accent edge.
+/// A destination with a wrapping label, count and optional trailing control.
 class _NavRow extends StatelessWidget {
   const _NavRow({
     required this.icon,
@@ -310,8 +312,14 @@ class _NavRow extends StatelessWidget {
     final colors = context.own;
     final theme = Theme.of(context).textTheme;
     final fg = selected ? colors.onSelected : colors.text;
+    final desktop = isDesktopApp;
+    final inset = desktop ? OwnSpace.s : OwnSpace.m;
+    final labelStyle = desktop ? theme.bodyMedium : theme.bodyLarge;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: OwnSpace.m, vertical: 1),
+      padding: EdgeInsets.symmetric(
+        horizontal: inset,
+        vertical: desktop ? 0 : 1,
+      ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(OwnShape.navItemRadius),
         child: Material(
@@ -341,29 +349,29 @@ class _NavRow extends StatelessWidget {
                         ),
                       ),
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: OwnShape.target,
+                        constraints: BoxConstraints(
+                          minHeight: desktop ? 36 : OwnShape.target,
                         ),
                         child: Padding(
                           padding: EdgeInsetsDirectional.only(
-                            start: OwnSpace.m + depth * 12.0,
-                            top: OwnSpace.s,
-                            bottom: OwnSpace.s,
+                            start: inset * (depth + 1),
+                            top: desktop ? OwnSpace.xs : OwnSpace.s,
+                            bottom: desktop ? OwnSpace.xs : OwnSpace.s,
                           ),
                           child: Row(
                             children: [
                               Icon(
                                 icon,
-                                size: 21,
+                                size: desktop ? 18 : 21,
                                 color: selected
                                     ? colors.accent
                                     : colors.textSecondary,
                               ),
-                              const SizedBox(width: OwnSpace.m),
+                              SizedBox(width: inset),
                               Expanded(
                                 child: Text(
                                   label,
-                                  style: theme.bodyLarge?.copyWith(
+                                  style: labelStyle?.copyWith(
                                     color: fg,
                                     fontWeight: selected
                                         ? FontWeight.w600
@@ -373,8 +381,10 @@ class _NavRow extends StatelessWidget {
                               ),
                               if (count != null)
                                 Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: OwnSpace.s,
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: desktop
+                                        ? OwnSpace.xs
+                                        : OwnSpace.s,
                                   ),
                                   child: Container(
                                     constraints: const BoxConstraints(

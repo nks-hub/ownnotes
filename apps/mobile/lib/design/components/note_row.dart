@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/platforms.dart';
 import '../tokens.dart';
 
 /// One labeled state of a note row ("Needs your decision", "Saved on device ·
@@ -87,7 +88,11 @@ class OwnNoteRowFrame extends StatelessWidget {
     final theme = Theme.of(context).textTheme;
     final edge = decision ? colors.decision : colors.accent;
     final supportingColor = selected ? colors.onSelected : colors.textSecondary;
+    final compact =
+        isDesktopApp && MediaQuery.textScalerOf(context).scale(16) < 16 * 1.3;
+    final titleStyle = compact ? theme.titleSmall : theme.titleMedium;
     final summary = Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
@@ -98,7 +103,7 @@ class OwnNoteRowFrame extends StatelessWidget {
                 padding: const EdgeInsetsDirectional.only(end: OwnSpace.xs),
                 child: Icon(
                   Icons.star_rounded,
-                  size: 18,
+                  size: compact ? 15 : 18,
                   color: colors.accent,
                   semanticLabel: favoriteLabel,
                 ),
@@ -106,9 +111,9 @@ class OwnNoteRowFrame extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                maxLines: 2,
+                maxLines: compact ? 1 : 2,
                 overflow: TextOverflow.ellipsis,
-                style: theme.titleMedium?.copyWith(
+                style: titleStyle?.copyWith(
                   color: selected ? colors.onSelected : colors.text,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                 ),
@@ -121,14 +126,14 @@ class OwnNoteRowFrame extends StatelessWidget {
             padding: const EdgeInsets.only(top: 2),
             child: Text(
               excerpt!,
-              maxLines: 2,
+              maxLines: compact ? 1 : 2,
               overflow: TextOverflow.ellipsis,
               style: theme.bodyMedium?.copyWith(color: supportingColor),
             ),
           ),
         if (meta.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: OwnSpace.xs),
+            padding: EdgeInsets.only(top: compact ? 0 : OwnSpace.xs),
             child: Wrap(
               spacing: OwnSpace.s,
               children: [
@@ -144,12 +149,15 @@ class OwnNoteRowFrame extends StatelessWidget {
       ],
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: OwnSpace.m, vertical: 1),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? OwnSpace.s : OwnSpace.m,
+        vertical: compact ? 0 : 1,
+      ),
       child: LayoutBuilder(
         builder: (context, box) {
           final showIcon =
               checked ||
-              (box.maxWidth >= 280 &&
+              (box.maxWidth >= (compact ? 230 : 280) &&
                   MediaQuery.textScalerOf(context).scale(16) <= 24);
           final radius = BorderRadius.circular(selected ? 10 : 0);
           return Material(
@@ -188,32 +196,38 @@ class OwnNoteRowFrame extends StatelessWidget {
                             constraints: const BoxConstraints(
                               minHeight: OwnShape.target,
                             ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: OwnSpace.s,
-                              vertical: OwnSpace.m,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: compact ? OwnSpace.xs : OwnSpace.s,
+                              vertical: compact ? OwnSpace.xs : OwnSpace.m,
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 if (showIcon) ...[
                                   Container(
-                                    width: 36,
-                                    height: 36,
+                                    width: compact ? 22 : 36,
+                                    height: compact ? 22 : 36,
                                     decoration: BoxDecoration(
                                       color: checked
                                           ? colors.accent
+                                          : compact
+                                          ? Colors.transparent
                                           : colors.raised,
-                                      borderRadius: BorderRadius.circular(10),
+                                      borderRadius: BorderRadius.circular(
+                                        compact ? 5 : 10,
+                                      ),
                                     ),
                                     child: Icon(
                                       checked ? Icons.check_rounded : icon,
-                                      size: 21,
+                                      size: compact ? 17 : 21,
                                       color: checked
                                           ? colors.onAccent
                                           : colors.accent,
                                     ),
                                   ),
-                                  const SizedBox(width: OwnSpace.m),
+                                  SizedBox(
+                                    width: compact ? OwnSpace.s : OwnSpace.m,
+                                  ),
                                 ],
                                 Expanded(child: summary),
                               ],

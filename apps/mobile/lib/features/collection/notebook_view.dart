@@ -50,9 +50,10 @@ extension _NotebookView on _HomeScreenState {
     final media = MediaQuery.of(context);
     final fold = verticalFold(media);
     final tabletop = fold == null ? tabletopFold(media) : null;
+    final textScale = media.textScaler.scale(16) / 16;
     _layout = notebookLayout(
       media.size.width,
-      media.textScaler.scale(16) / 16,
+      textScale,
       fold: fold != null || tabletop != null,
     );
     var scope = _scope;
@@ -99,6 +100,16 @@ extension _NotebookView on _HomeScreenState {
               _openSettings(account);
             },
           );
+
+    final navWidth = inlineNav && panel != null
+        ? navigationWidthFor(media.size.width, desktop: isDesktopApp)
+        : 0.0;
+    final listWidth = listWidthFor(
+      media.size.width,
+      desktop: isDesktopApp,
+      withNavigation: inlineNav,
+      textScale: textScale,
+    );
 
     final content = _content(
       account,
@@ -180,10 +191,10 @@ extension _NotebookView on _HomeScreenState {
       body = Row(
         children: [
           if (inlineNav && panel != null) ...[
-            SizedBox(width: navigationPaneWidth, child: panel),
+            SizedBox(width: navWidth, child: panel),
             const VerticalDivider(width: 1),
           ],
-          SizedBox(width: listWidthFor(media.size.width), child: list),
+          SizedBox(width: listWidth, child: list),
           const VerticalDivider(width: 1),
           Expanded(child: EditorPane(controller: _pane)),
         ],
@@ -195,9 +206,7 @@ extension _NotebookView on _HomeScreenState {
       NotebookLayout.phone => null,
       _ when tabletop != null && !inlineNav => null,
       _ when fold != null && !inlineNav => fold.left,
-      _ =>
-        (inlineNav ? navigationPaneWidth + 1 : 0) +
-            listWidthFor(media.size.width),
+      _ => (navWidth > 0 ? navWidth + 1 : 0) + listWidth,
     };
 
     final primary =
@@ -474,10 +483,34 @@ extension _NotebookView on _HomeScreenState {
     final title = view?.name ?? _scopeTitle(scope, l);
     final name = _accountLabel(account, accounts);
     final offline = status?.problem == 'offline' && status!.pendingUploads == 0;
+    final media = MediaQuery.of(context);
+    final inlineAccount =
+        isDesktopApp &&
+        media.size.width >= 720 &&
+        media.textScaler.scale(16) < 16 * 1.3;
+    final heading = Text(title, maxLines: 1, overflow: TextOverflow.ellipsis);
+    final subtitle = AccountSubtitle(
+      name: name,
+      busy: _busy,
+      offline: offline,
+      attention:
+          status != null &&
+          (status.needsAttention > 0 || account.state == 'reauthRequired'),
+      onTap: () => showSyncDetails(
+        context,
+        accountId: account.id,
+        onSyncNow: () => _sync(account.id),
+        onOpenAttention: () => _go(NoteScope.attention),
+      ),
+    );
     return AppBar(
       automaticallyImplyLeading: false,
-      toolbarHeight: (MediaQuery.textScalerOf(context).scale(38) * 1.45 + 8)
-          .clamp(64.0, double.infinity),
+      toolbarHeight: inlineAccount
+          ? null
+          : (media.textScaler.scale(38) * 1.45 + 8).clamp(
+              64.0,
+              double.infinity,
+            ),
       titleSpacing: inlineNav ? OwnSpace.l : 0,
       leading: inlineNav
           ? null
@@ -486,28 +519,24 @@ extension _NotebookView on _HomeScreenState {
               onPressed: () => _scaffold.currentState?.openDrawer(),
               icon: const Icon(Icons.menu),
             ),
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          AccountSubtitle(
-            name: name,
-            busy: _busy,
-            offline: offline,
-            attention:
-                status != null &&
-                (status.needsAttention > 0 ||
-                    account.state == 'reauthRequired'),
-            onTap: () => showSyncDetails(
-              context,
-              accountId: account.id,
-              onSyncNow: () => _sync(account.id),
-              onOpenAttention: () => _go(NoteScope.attention),
+      title: inlineAccount
+          ? Row(
+              children: [
+                Flexible(child: heading),
+                const SizedBox(width: OwnSpace.m),
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 36),
+                    child: subtitle,
+                  ),
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [heading, subtitle],
             ),
-          ),
-        ],
-      ),
       actions: [
         _accountButton(account, l),
         PopupMenuButton<String>(
@@ -547,7 +576,11 @@ extension _NotebookView on _HomeScreenState {
 
   Widget _searchHeader(AppLocalizations l) {
     final colors = context.own;
-    final radius = BorderRadius.circular(14);
+    final desktop = isDesktopApp;
+    final radius = BorderRadius.circular(desktop ? OwnShape.compactRadius : 14);
+    final iconConstraints = desktop
+        ? const BoxConstraints(minWidth: 36, minHeight: 36)
+        : null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         OwnSpace.m,
@@ -570,6 +603,8 @@ extension _NotebookView on _HomeScreenState {
                       fillColor: colors.raised,
                       hintText: l.search,
                       hintMaxLines: 1,
+                      prefixIconConstraints: iconConstraints,
+                      suffixIconConstraints: iconConstraints,
                       prefixIcon: IconButton(
                         tooltip: MaterialLocalizations.of(
                           context,
@@ -605,8 +640,8 @@ extension _NotebookView on _HomeScreenState {
                         borderRadius: radius,
                         onTap: _openSearch,
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minHeight: OwnShape.target,
+                          constraints: BoxConstraints(
+                            minHeight: desktop ? 36 : OwnShape.target,
                           ),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
