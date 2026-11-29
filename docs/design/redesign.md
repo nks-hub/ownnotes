@@ -52,11 +52,11 @@ The redesign does not require completing a restorable full-backup format, server
 
 ### 3.1 Visual direction and identity
 
-Use warm paper surfaces, dark ink, and an ochre interaction accent.
+Use OwnTalk’s neutral surfaces and violet accent for navigation, links, and actions.
 
 The list is a continuous document index. The editor is a continuous writing surface. Avoid enclosing every row in a card, decorative textures, gradients, and oversized headings.
 
-Keep the existing published OwnNotes app icon and its blue document mark. Use that artwork consistently in onboarding, About, and the launcher. Ochre is the interface accent, not a replacement launcher identity.
+Keep the existing published OwnNotes app icon and its blue document mark. Use that artwork consistently in onboarding, About, and the launcher.
 
 OwnTalk family resemblance comes from account presentation, form structure, control geometry, and navigation behavior.
 
@@ -79,16 +79,16 @@ All values are opaque.
 
 | Role | Light | Dark |
 |---|---|---|
-| Canvas | `#FAF8F3` | `#171714` |
-| Document | `#FFFEFA` | `#20201C` |
-| Raised surface / toolbar | `#F0EDE6` | `#2A2A24` |
-| Primary text | `#25251F` | `#EEEDE5` |
-| Secondary text / Markdown markers | `#5C5C52` | `#C1C1B4` |
-| Control outline | `#78786C` | `#8F9082` |
-| Accent / links / favorite | `#805400` | `#E9BE74` |
-| On accent | `#FFFFFF` | `#322100` |
-| Selected container | `#FFDEA6` | `#493715` |
-| On selected container | `#392800` | `#FFDEA6` |
+| Canvas | `#FAF9FC` | `#121216` |
+| Document | `#FFFFFF` | `#1B1B20` |
+| Raised surface / toolbar | `#EDEBF1` | `#29292F` |
+| Primary text | `#1C1A21` | `#F5F3F7` |
+| Secondary text / Markdown markers | `#514D58` | `#C4C0CB` |
+| Control outline | `#706D77` | `#89858F` |
+| Accent / links / favorite | `#694798` | `#BCA3F5` |
+| On accent | `#FFFFFF` | `#20142F` |
+| Selected container | `#EBDCFF` | `#49355F` |
+| On selected container | `#27123F` | `#EBDCFF` |
 | Error foreground | `#B12C2C` | `#FFB4AB` |
 | Error container | `#FCE8E6` | `#4D2323` |
 | Success foreground | `#24634D` | `#91D5B3` |
@@ -131,7 +131,7 @@ Ship the Noto Sans Mono OFL notice in app licenses.
 | Role | Default size / line height | Weight |
 |---|---:|---:|
 | Welcome title | 30 / 38 | 600 |
-| Screen title | 22 / 28 | 600 |
+| Screen title | 22 / 28 | 700 |
 | Document title | 26 / 34 | 600 |
 | Section heading | 18 / 26 | 600 |
 | Note-row title | 17 / 24 | 600 |
@@ -184,7 +184,7 @@ Weight-only headings are not the default fallback. If a device exposes a renderi
 | Tablet pane inset | 24 |
 | Editor maximum measure | 720 logical pixels |
 | Compact radius | 8 |
-| Fields / buttons | 14 |
+| Fields / buttons | 16 |
 | Selected navigation item | 12 |
 | Sheets / dialogs | 24 |
 | Shared touch target | 48 logical pixels |
@@ -215,6 +215,7 @@ Decisions from Monday and the next steps…
 Work / Planning                    Yesterday
 ```
 
+- A leading icon identifies the note type. It gives way to the text at large font sizes.
 - Title: up to two lines.
 - Excerpt: up to two lines.
 - Category and modification time: wrapping metadata.
@@ -299,7 +300,7 @@ Critical failures appear immediately. Transient healthy states do not repeatedly
 
 Tapping the account subtitle opens sync details. The avatar opens the account switcher. Both have distinct accessible names.
 
-Search replaces the title area. Filters use a wrapping row. Sorting and advanced filters live in a sheet. There is no permanent search field or bottom navigation bar.
+The search field stays above the note list. During search, quick filters scroll horizontally. Sorting and advanced filters open in a sheet.
 
 ### 4.4 Sync vocabulary
 
@@ -1085,7 +1086,7 @@ Use generic accounts and content. Store screenshots contain no private server/ac
 | Note list | ☐ | ☐ | Healthy collapsed header; mixed rows |
 | List attention state | ☐ | ☐ | Offline queue, decision, unavailable note; 200% |
 | Categories/drawer | ☐ | ☐ | Three levels, long name, empty destinations; 200% |
-| Search/saved view | ☐ | ☐ | Wrapping filters and no-results state |
+| Search/saved view | ☐ | ☐ | Scrollable filters and no-results state |
 | Account switcher | ☐ | ☐ | Same username on two servers; long identity |
 | Source editor, keyboard closed | ☐ | ☐ | H1/H2/H3, title, breadcrumb |
 | Source editor, keyboard open | ☐ | ☐ | Collapsed metadata; all three top actions; S9 visible-line check |

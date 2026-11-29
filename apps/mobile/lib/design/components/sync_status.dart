@@ -180,10 +180,7 @@ class SyncStatusLine extends StatelessWidget {
               if (state.actions.isNotEmpty)
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
-                  child: OwnButton.text(
-                    label: state.actions.first.label,
-                    onPressed: state.actions.first.onPressed,
-                  ),
+                  child: OwnActionBar(actions: actions),
                 ),
             ],
           ),

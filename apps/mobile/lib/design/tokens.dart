@@ -26,17 +26,17 @@ class OwnColors extends ThemeExtension<OwnColors> {
   });
 
   static const light = OwnColors(
-    canvas: Color(0xFFFAF8F3),
-    document: Color(0xFFFFFEFA),
-    raised: Color(0xFFF0EDE6),
-    text: Color(0xFF25251F),
-    textSecondary: Color(0xFF5C5C52),
-    outline: Color(0xFF78786C),
-    divider: Color(0xFFD7D4CC),
-    accent: Color(0xFF805400),
+    canvas: Color(0xFFFAF9FC),
+    document: Color(0xFFFFFFFF),
+    raised: Color(0xFFEDEBF1),
+    text: Color(0xFF1C1A21),
+    textSecondary: Color(0xFF514D58),
+    outline: Color(0xFF706D77),
+    divider: Color(0xFF817C87),
+    accent: Color(0xFF694798),
     onAccent: Color(0xFFFFFFFF),
-    selected: Color(0xFFFFDEA6),
-    onSelected: Color(0xFF392800),
+    selected: Color(0xFFEBDCFF),
+    onSelected: Color(0xFF27123F),
     error: Color(0xFFB12C2C),
     errorContainer: Color(0xFFFCE8E6),
     success: Color(0xFF24634D),
@@ -48,17 +48,17 @@ class OwnColors extends ThemeExtension<OwnColors> {
   );
 
   static const dark = OwnColors(
-    canvas: Color(0xFF171714),
-    document: Color(0xFF20201C),
-    raised: Color(0xFF2A2A24),
-    text: Color(0xFFEEEDE5),
-    textSecondary: Color(0xFFC1C1B4),
-    outline: Color(0xFF8F9082),
-    divider: Color(0xFF3D3D36),
-    accent: Color(0xFFE9BE74),
-    onAccent: Color(0xFF322100),
-    selected: Color(0xFF493715),
-    onSelected: Color(0xFFFFDEA6),
+    canvas: Color(0xFF121216),
+    document: Color(0xFF1B1B20),
+    raised: Color(0xFF29292F),
+    text: Color(0xFFF5F3F7),
+    textSecondary: Color(0xFFC4C0CB),
+    outline: Color(0xFF89858F),
+    divider: Color(0xFF73717C),
+    accent: Color(0xFFBCA3F5),
+    onAccent: Color(0xFF20142F),
+    selected: Color(0xFF49355F),
+    onSelected: Color(0xFFEBDCFF),
     error: Color(0xFFFFB4AB),
     errorContainer: Color(0xFF4D2323),
     success: Color(0xFF91D5B3),
@@ -209,7 +209,7 @@ abstract final class OwnSpace {
 /// Corner radii and sizes (spec 3.6).
 abstract final class OwnShape {
   static const double compactRadius = 8;
-  static const double controlRadius = 14;
+  static const double controlRadius = 16;
   static const double navItemRadius = 12;
   static const double sheetRadius = 24;
 

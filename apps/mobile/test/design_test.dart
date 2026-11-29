@@ -21,11 +21,11 @@ void main() {
     const themes = {'light': OwnColors.light, 'dark': OwnColors.dark};
 
     test('roles are exactly the specified hex values and opaque', () {
-      expect(OwnColors.light.canvas, const Color(0xFFFAF8F3));
-      expect(OwnColors.light.accent, const Color(0xFF805400));
+      expect(OwnColors.light.canvas, const Color(0xFFFAF9FC));
+      expect(OwnColors.light.accent, const Color(0xFF694798));
       expect(OwnColors.light.infoContainer, const Color(0xFFE4EFF9));
-      expect(OwnColors.dark.document, const Color(0xFF20201C));
-      expect(OwnColors.dark.selected, const Color(0xFF493715));
+      expect(OwnColors.dark.document, const Color(0xFF1B1B20));
+      expect(OwnColors.dark.selected, const Color(0xFF49355F));
       expect(OwnColors.dark.decision, const Color(0xFFFFBE80));
       for (final c in themes.values) {
         for (final color in [
@@ -362,10 +362,14 @@ void main() {
                     actions: [SyncAction('Needs attention', () => pressed++)],
                   ),
                 ),
-                const SyncStatusLine(
+                SyncStatusLine(
                   SyncPresentation(
                     kind: SyncKind.upToDate,
                     text: 'Up to date · checked 10:42',
+                    actions: [
+                      SyncAction('Refresh', () => pressed++),
+                      SyncAction('Details', () => pressed++),
+                    ],
                   ),
                 ),
               ],
@@ -377,6 +381,9 @@ void main() {
       await tester.tap(find.text('Needs attention'));
       expect(pressed, 1);
       expect(find.text('Up to date · checked 10:42'), findsOneWidget);
+      await tester.tap(find.text('Refresh'));
+      await tester.tap(find.text('Details'));
+      expect(pressed, 3);
     });
   });
 

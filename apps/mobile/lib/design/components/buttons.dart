@@ -166,6 +166,7 @@ class OwnActionBar extends StatelessWidget {
     }
     return Wrap(
       alignment: alignment,
+      crossAxisAlignment: WrapCrossAlignment.center,
       spacing: OwnSpace.s,
       runSpacing: OwnSpace.s,
       children: actions,

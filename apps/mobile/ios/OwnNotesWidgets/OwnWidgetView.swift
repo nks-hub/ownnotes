@@ -20,6 +20,7 @@ struct OwnWidgetView: View {
     let kind: OwnKind
     let entry: OwnEntry
     @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var colorScheme
 
     private var isAccessory: Bool {
         if #available(iOS 16.0, *) {
@@ -30,6 +31,9 @@ struct OwnWidgetView: View {
 
     var body: some View {
         content
+            .accentColor(colorScheme == .dark
+                ? Color(red: 188/255, green: 163/255, blue: 245/255)
+                : Color(red: 105/255, green: 71/255, blue: 152/255))
             .redacted(reason: entry.isPlaceholder ? .placeholder : [])
             .ownBackground(accessory: isAccessory)
     }
@@ -124,7 +128,7 @@ private struct ListView: View {
                 Link(destination: DeepLink.note(account: account, note: note.id)) {
                     HStack(spacing: 4) {
                         if note.favorite == true {
-                            Image(systemName: "star.fill").font(.caption2).foregroundColor(.orange)
+                            Image(systemName: "star.fill").font(.caption2).foregroundColor(.accentColor)
                         }
                         Text(note.title).font(.subheadline).lineLimit(1)
                         Spacer(minLength: 0)

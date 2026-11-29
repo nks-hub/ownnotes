@@ -65,10 +65,25 @@ class OwnStateView extends StatelessWidget {
                   children: [
                     if (icon != null) ...[
                       ExcludeSemantics(
-                        child: Icon(
-                          icon,
-                          size: 48,
-                          color: colors.foreground(tone),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: tone == OwnTone.neutral
+                                ? colors.selected
+                                : colors.container(tone),
+                            borderRadius: BorderRadius.circular(
+                              OwnShape.sheetRadius,
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(OwnSpace.l),
+                            child: Icon(
+                              icon,
+                              size: 32,
+                              color: tone == OwnTone.neutral
+                                  ? colors.accent
+                                  : colors.foreground(tone),
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(height: OwnSpace.l),

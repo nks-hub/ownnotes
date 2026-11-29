@@ -15,7 +15,11 @@ abstract final class OwnType {
       );
 
   static final welcomeTitle = _role(30, 38, FontWeight.w600);
-  static final screenTitle = _role(22, 28, FontWeight.w600);
+  static final screenTitle = _role(
+    22,
+    28,
+    FontWeight.w700,
+  ).copyWith(letterSpacing: -0.4);
   static final documentTitle = _role(26, 34, FontWeight.w600);
   static final sectionHeading = _role(18, 26, FontWeight.w600);
   static final noteRowTitle = _role(17, 24, FontWeight.w600);

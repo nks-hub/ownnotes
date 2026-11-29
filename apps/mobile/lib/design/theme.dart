@@ -54,7 +54,7 @@ abstract final class OwnTheme {
 
   static ThemeData _build(OwnColors c, Brightness brightness) {
     final scheme = OwnTheme.scheme(c, brightness);
-    final base = ThemeData(brightness: brightness, useMaterial3: true);
+    final base = ThemeData(colorScheme: scheme, useMaterial3: true);
     final text = OwnType.textTheme(
       base.textTheme,
     ).apply(bodyColor: c.text, displayColor: c.text);
@@ -67,7 +67,7 @@ abstract final class OwnTheme {
         s.contains(WidgetState.focused)
         ? BorderSide(color: c.accent, width: OwnShape.focusRing)
         : rest;
-    final outlineSide = BorderSide(color: c.outline);
+    final outlineSide = BorderSide(color: c.outline, width: 2);
 
     return base.copyWith(
       colorScheme: scheme,
@@ -83,13 +83,14 @@ abstract final class OwnTheme {
         foregroundColor: c.text,
         elevation: 0,
         scrolledUnderElevation: 0,
+        shape: Border(bottom: BorderSide(color: c.divider)),
         surfaceTintColor: Colors.transparent,
         titleTextStyle: text.titleLarge,
         iconTheme: IconThemeData(color: c.text, size: OwnShape.icon),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: buttonSize,
+          minimumSize: const Size(64, 52),
           padding: buttonPadding,
           shape: control,
           textStyle: OwnType.button,
@@ -135,12 +136,14 @@ abstract final class OwnTheme {
         shape: control,
       ),
       inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: c.document,
         labelStyle: TextStyle(color: c.textSecondary),
         helperStyle: OwnType.metadata.copyWith(color: c.textSecondary),
         errorStyle: OwnType.metadata.copyWith(color: c.error),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: OwnSpace.l,
-          vertical: OwnSpace.m,
+          vertical: OwnSpace.l,
         ),
         enabledBorder: _field(outlineSide),
         disabledBorder: _field(BorderSide(color: c.divider)),
@@ -155,7 +158,7 @@ abstract final class OwnTheme {
         margin: EdgeInsets.zero,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(OwnShape.navItemRadius),
+          borderRadius: BorderRadius.circular(OwnShape.sheetRadius),
           side: BorderSide(color: c.divider),
         ),
       ),
@@ -207,13 +210,12 @@ abstract final class OwnTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: c.canvas,
+        backgroundColor: c.raised,
         selectedColor: c.selected,
-        side: outlineSide,
+        checkmarkColor: c.onSelected,
+        side: BorderSide(color: c.divider),
         labelStyle: OwnType.metadata.copyWith(color: c.text),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(OwnShape.compactRadius),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith(

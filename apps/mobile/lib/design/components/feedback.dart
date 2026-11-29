@@ -12,8 +12,7 @@ IconData ownToneIcon(OwnTone tone) => switch (tone) {
 };
 
 /// A persistent, actionable failure or decision (spec 6.3). Never depends on a
-/// timer. The text wraps, actions go below it, and a decision or error gets a
-/// 4 px leading edge in addition to the icon and the text.
+/// timer. The text wraps and actions appear below it.
 class OwnBanner extends StatelessWidget {
   const OwnBanner({
     required this.tone,
@@ -49,7 +48,8 @@ class OwnBanner extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.container(tone),
-          border: Border(left: BorderSide(color: fg, width: 4)),
+          borderRadius: BorderRadius.circular(OwnShape.controlRadius),
+          border: Border.all(color: fg),
         ),
         child: Padding(
           padding: const EdgeInsets.all(OwnSpace.l),
