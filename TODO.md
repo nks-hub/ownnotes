@@ -16,27 +16,24 @@ references: [docs/research/review-2026-10-20.md](docs/research/review-2026-10-20
 
 ## Now
 
-### Kompaktní rozhraní a příští vydání
+### Compact interface and next release
 
-- [x] Zmenšit seznam a editor, obnovit ikonu a ověřit škálování na Windows, macOS a Linuxu. Sestavení `c0da48e` prošlo kontrolami na všech třech systémech.
-- [x] Zkontrolovat zapojení Sentry a Rybbit. Obě služby používá vydání 0.3.1+12.
-- [ ] Dokončit opravu synchronizace při psaní a ověřit ji na fyzickém Foldu. Během porovnání zachovat obě verze skutečné poznámky.
-- [ ] Ověřit obnovu starších nepotvrzených zápisů přímo po aktualizaci aplikace.
-- [ ] Přidat posuvníky dlouhých seznamů a změnu šířky postranních panelů na desktopu a na širokém displeji telefonu.
-- [ ] Doplnit kontrolu nových verzí a instalaci aktualizací na Windows, macOS a Linuxu podle OwnTalku.
-- [ ] Dokončit funkční revizi, prověřit výkon, opravit zjištěné chyby a spustit testy aplikace, úložiště a protokolu.
-- [ ] Vydat Android, iOS, Windows, macOS a Linux. Ověřit stažení balíčků a aktualizaci na Foldu při zachování dat.
+- [x] Reduce the space taken by the note list and editor, update the icon and check display scaling. Build `c0da48e` passed the Windows, macOS and Linux checks.
+- [x] Check the Sentry and Rybbit integrations. Release 0.3.1+12 uses both services.
+- [ ] Finish the fix for syncing while typing. The production editor and store at `600eb11` passed on a physical Galaxy Z Fold6 with a synthetic note and a simulated server. Edits made during the PUT and the subsequent GET survived a lost response, the server's favorite flag was kept, and no decision was needed. Keep both versions of the user's actual note when comparing them.
+- [ ] Verify recovery of an earlier unconfirmed write after upgrading the installed app.
+- [ ] Add scrollbars to long lists and allow users to resize the side panes on desktop and on a phone with a wide display.
+- [ ] Add checks for new versions and install updates on Windows, macOS and Linux using the OwnTalk implementation.
+- [ ] Finish the feature and performance review, fix confirmed issues and run the app, storage and protocol tests.
+- [ ] Release Android, iOS, Windows, macOS and Linux builds. Verify the downloads and confirm the Fold keeps its data through the upgrade.
 
-- [x] Login sjednocený s OwnTalkem včetně rozložení, ikon, CS/EN textů a odpovídajících DE překladů; QR server-only/app-password/one-time, kontrola serveru, browser návrat, cancel, účtový TLS pin, SAN a přístupné chyby jsou implementované v `d324696` (nevydáno do obchodů).
-- [x] Login ověření: 54 cílených mobilních testů a analyzátor prošly na `d324696`; 135 protokolových a 116 databázových testů prošlo na `52b63bd`, příslušné package stromy se nezměnily. Osm live testů bez přístupů bylo přeskočeno. Testy běžely na pozadí v oddělených neměnných worktrees.
-- [ ] S9+ login průchod zatím neověřený: candidate `d324696` se aktualizoval původním signerem bez mazání dat, ale ovladač nenašel přepínač účtu označený ve stromu jen iniciálami. Browser/QR/persistovaný pin na telefonu nejsou potvrzené; žádný fixture účet nevznikl. Lokální HTTPS fixture byl ukončen a jeho ADB reverse odstraněn.
-- [x] Windows souběh `AttachmentCache` opraven sdílenou frontou a souborovým zámkem mezi izoláty; zápisy, čtení a promazávání stejné cache se nepřekrývají. Původní AccessDenied při `File.rename` reprodukován na `39c0a72` příkazem `flutter test test/attachment_cache_test.dart --plain-name "independent cache instances never share a temporary write file"` z `apps/mobile`; nešlo o regresi loginu.
-- [x] Ověření cache na Windows: všech 402 mobilních testů a analyzátor prošly na `773f941` v odděleném neměnném worktree. Sada zahrnuje 12 cache testů, souběh dvou instancí i tří izolátů, promazávání a nedostupné úložiště; test editoru před smazáním fixture počká na dokončení práce cache. Nové vydání do obchodů neproběhlo.
+- [x] Match the OwnTalk sign-in layout, icons and Czech and English text, with German translations. Commit `d324696` implements server-only, app-password and one-time QR codes, server validation, return from the browser, cancellation, per-account TLS certificate pinning, certificate subject alternative name (SAN) checks and accessible errors. Store distribution was pending at that revision.
+- [x] Sign-in verification passed on `d324696` with 54 targeted mobile tests and static analysis. On `52b63bd`, 135 protocol and 116 database tests passed. The two revisions had the same package sources. Eight live tests were skipped because credentials were unavailable. The suites ran in the background in separate worktrees pinned to those commits.
+- [ ] Complete the sign-in check on the Galaxy S9+. The `d324696` candidate upgraded with the original signing key and kept its data. The test driver could not find the account switcher, which the accessibility tree identified only by initials. Browser sign-in, QR sign-in and persistence of the certificate pin still need verification on the phone. The run created no test account. The local HTTPS test server was stopped and its ADB reverse port mapping was removed.
+- [x] Fix concurrent Windows access to `AttachmentCache`. A shared queue and a file lock between isolates serialize reads, writes and cleanup of the same cache. On `39c0a72`, the original `File.rename` access-denied error was reproducible from `apps/mobile` with `flutter test test/attachment_cache_test.dart --plain-name "independent cache instances never share a temporary write file"`. The failure predated the sign-in changes.
+- [x] Verify the Windows cache fix. All 402 mobile tests and static analysis passed on `773f941` in a separate worktree pinned to that commit. The 12 cache tests cover two concurrent instances, three isolates, cleanup and unavailable storage. The editor test waits for cache work to finish before deleting its fixture. That revision did not ship to stores.
 
-- [ ] Real Galaxy Fold: open flat, half open like a book and like a laptop
-      (Flex mode), folded to the cover screen with a note open. The
-      emulator reports the laptop posture as flat, so that layout was only
-      seen with the posture check bypassed.
+- [ ] Test the real Galaxy Fold fully open, half open like a book and half open like a laptop (Flex mode). On a physical Fold6, the editor, formatting actions and preview worked with a note open on the cover display at its native 968 × 2376 pixels and 420 dpi. Folding the phone while editing remains to be checked. The emulator reports the laptop posture as flat, so that layout was only seen with its posture check bypassed.
 - [ ] iOS on a real iPhone (TestFlight build 8): add each widget, tap it
       with the app closed and open, tick a task in the checklist widget,
       quick actions on the app icon, share text from another app. The
