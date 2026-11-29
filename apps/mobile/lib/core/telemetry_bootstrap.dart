@@ -1,9 +1,17 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
+import 'package:hive/hive.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:rybbit_flutter_sdk/rybbit_flutter_sdk.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 // ignore: implementation_imports
 import 'package:rybbit_flutter_sdk/src/services/http_client.dart';
+// The SDK accepts a custom store but does not export its implementation.
+// ignore: implementation_imports
+import 'package:rybbit_flutter_sdk/src/services/offline_store.dart';
 
+import 'platforms.dart';
 import 'telemetry.dart';
 import 'telemetry_preferences.dart';
 import 'telemetry_transport.dart';
@@ -44,6 +52,7 @@ Future<void> runWithTelemetry({
           telemetryPreferences,
         ),
         anonymousId: installation?.value,
+        offlineStore: isDesktopApp ? await _desktopAnalyticsStore() : null,
         // Errors belong to Sentry, which scrubs them first. Rybbit's own
         // handler would ship the raw message and claim FlutterError.onError
         // from under the Sentry integration.
@@ -78,6 +87,17 @@ Future<void> runWithTelemetry({
       stackTrace: StackTrace.current,
     );
   }
+}
+
+Future<HiveOfflineStore> _desktopAnalyticsStore() async {
+  // Documents is shared by all desktop apps. Opening the SDK's default
+  // boxes there can reuse another app's identity or collide with its lock.
+  final support = await getApplicationSupportDirectory();
+  final directory = await Directory(
+    '${support.path}/analytics',
+  ).create(recursive: true);
+  Hive.init(directory.path);
+  return HiveOfflineStore();
 }
 
 final class TelemetryReleaseGateError implements Exception {

@@ -27,6 +27,7 @@ dependencies:
   sentry_flutter: ^9.7.0
   # Anonymous screen usage for our own builds only, same gate as Sentry.
   rybbit_flutter_sdk: ^0.4.1
+  hive: ^2.2.3
   notes_protocol:
     path: ../../packages/notes_protocol
   notes_store:
