@@ -24,6 +24,7 @@ Future<void> pump(
   WidgetTester tester, {
   required List<WidgetAccountChoice> accounts,
   required Future<void> Function(WidgetConfig) onSave,
+  Future<List<LocalNote>> Function(String id)? loadNotes,
   WidgetConfig? initial,
   Locale locale = const Locale('en'),
   double scale = 1,
@@ -52,7 +53,7 @@ Future<void> pump(
       home: WidgetConfigScreen(
         instanceId: '5',
         accounts: accounts,
-        notesOf: (id) async => notes[id] ?? const [],
+        notesOf: loadNotes ?? (id) async => notes[id] ?? const [],
         onSave: onSave,
         onCancel: () {},
         initial: initial,
@@ -151,6 +152,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(saved!.accountId, 'b');
     expect(saved!.noteId, 'n3');
+  });
+
+  testWidgets('an ordinary note cannot be saved as a checklist widget', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      accounts: two,
+      onSave: (_) async {},
+      initial: const WidgetConfig(
+        instanceId: '5',
+        type: WidgetType.singleNote,
+        accountId: 'a',
+        noteId: 'n2',
+      ),
+    );
+    final add = find.widgetWithText(FilledButton, 'Add widget');
+    expect(tester.widget<FilledButton>(add).onPressed, isNotNull);
+    await tester.tap(find.text('Checklist'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(add).onPressed, isNull);
+    expect(find.text('Prose only'), findsNothing);
+  });
+
+  testWidgets('failed note loading offers retry and clears a missing note', (
+    tester,
+  ) async {
+    var reads = 0;
+    await pump(
+      tester,
+      accounts: two,
+      onSave: (_) async {},
+      initial: const WidgetConfig(
+        instanceId: '5',
+        type: WidgetType.singleNote,
+        accountId: 'a',
+        noteId: 'gone',
+      ),
+      loadNotes: (_) async {
+        if (++reads == 1) throw StateError('read');
+        return [note('n1', 'a', 'Found', 'text')];
+      },
+    );
+    final add = find.widgetWithText(FilledButton, 'Add widget');
+    expect(tester.widget<FilledButton>(add).onPressed, isNull);
+    await tester.ensureVisible(find.byTooltip('Retry'));
+    await tester.tap(find.byTooltip('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Found'), findsOneWidget);
+    expect(tester.widget<FilledButton>(add).onPressed, isNull);
+    await tester.tap(find.text('Found'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(add).onPressed, isNotNull);
   });
 
   testWidgets('a failed save stays on the screen with a message', (

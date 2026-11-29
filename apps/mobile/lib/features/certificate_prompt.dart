@@ -14,6 +14,10 @@ Future<bool> confirmServerCertificate(
         context: context,
         builder: (context) => AlertDialog(
           key: const Key('certificate-trust-dialog'),
+          icon: Icon(
+            changed ? Icons.gpp_bad_outlined : Icons.gpp_maybe_outlined,
+            color: Theme.of(context).colorScheme.error,
+          ),
           scrollable: true,
           title: Text(
             changed

@@ -30,6 +30,7 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
   bool _lost = false;
   bool _stale = false;
   bool _done = false;
+  String? _initialResult;
   final _deviceKeys = <int, GlobalKey>{};
   final _serverKeys = <int, GlobalKey>{};
 
@@ -60,13 +61,27 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
   }
 
   Future<void> _open() async {
-    final saved = await _recovery.savedResult(_note);
-    final reason = await _recovery.reason(_note);
-    if (!mounted) return;
-    setState(() {
-      if (saved != null) _result.text = saved;
-      _reason = reason;
-    });
+    final recovery = _recovery;
+    final note = _note;
+    try {
+      final saved = await recovery.savedResult(note);
+      final reason = await recovery.reason(note);
+      if (!mounted) return;
+      setState(() {
+        _initialResult = saved ?? note.content;
+        _result.text = _initialResult!;
+        _reason = reason;
+        _failed = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _failed = true;
+        });
+      }
+      return;
+    }
     if (_note.remoteId == null) {
       setState(() => _busy = false);
     } else {
@@ -276,7 +291,10 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         // Leaving keeps the unfinished Result for the next visit.
-        if (didPop && !_done) {
+        if (didPop &&
+            !_done &&
+            _initialResult != null &&
+            _initialResult != _result.text) {
           unawaited(_recovery.saveResult(_note, _result.text));
         }
       },
@@ -348,7 +366,10 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
     final scheme = Theme.of(context).colorScheme;
     Widget line(String text, {bool error = false}) => Container(
       width: double.infinity,
-      color: error ? scheme.errorContainer : scheme.tertiaryContainer,
+      decoration: BoxDecoration(
+        color: error ? scheme.errorContainer : scheme.tertiaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
       padding: const EdgeInsets.all(12),
       child: Text(
         text,
@@ -357,17 +378,23 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
         ),
       ),
     );
-    return Column(
-      children: [
-        line(_reasonText(l)),
-        if (_stale) line(l.recServerChanged),
-        if (_failed) line(l.decisionFailed, error: true),
-        if (_readFailed) line(l.recReadFailed, error: true),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Text(l.recKept, style: Theme.of(context).textTheme.bodySmall),
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      child: Column(
+        children: [
+          line(_reasonText(l)),
+          if (_stale) line(l.recServerChanged),
+          if (_failed) line(l.decisionFailed, error: true),
+          if (_readFailed) line(l.recReadFailed, error: true),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              l.recKept,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -466,7 +493,9 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
             runSpacing: 8,
             children: [
               OutlinedButton(
-                onPressed: () => _fill(_note.content),
+                onPressed: _initialResult == null
+                    ? null
+                    : () => _fill(_note.content),
                 child: Text(l.recFillDevice),
               ),
               if (server != null) ...[
@@ -488,6 +517,7 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
             padding: const EdgeInsets.all(16),
             child: TextField(
               controller: _result,
+              enabled: _initialResult != null,
               expands: true,
               maxLines: null,
               minLines: null,
@@ -506,6 +536,17 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
   }
 
   Widget _actions(AppLocalizations l) {
+    if (_initialResult == null) {
+      if (_busy) return const SizedBox.shrink();
+      return TextButton.icon(
+        icon: const Icon(Icons.refresh),
+        label: Text(l.retry),
+        onPressed: () {
+          setState(() => _busy = true);
+          unawaited(_open());
+        },
+      );
+    }
     final server = _server;
     final copy = OutlinedButton(
       onPressed: () => Clipboard.setData(ClipboardData(text: _result.text)),

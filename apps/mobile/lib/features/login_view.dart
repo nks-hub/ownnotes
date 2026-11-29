@@ -384,22 +384,17 @@ final class LoginBrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Semantics(
       label: 'OwnNotes',
       image: true,
       child: ExcludeSemantics(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: scheme.primary,
-            borderRadius: BorderRadius.circular(size * 0.31),
-          ),
-          child: Icon(
-            Icons.notes_rounded,
-            color: scheme.onPrimary,
-            size: size * 0.52,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(size * 0.22),
+          child: Image.asset(
+            'assets/brand/play-store-icon.png',
+            width: size,
+            height: size,
+            filterQuality: FilterQuality.medium,
           ),
         ),
       ),

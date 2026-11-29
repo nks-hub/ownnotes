@@ -36,6 +36,7 @@ class _AppLockState extends ConsumerState<AppLock> {
   /// the snapshot without asking for authentication.
   bool _covered = false;
   bool _checking = false;
+  bool _disabling = false;
   _Problem _problem = _Problem.none;
 
   SettingsController get _controller => ref.read(settingsProvider.notifier);
@@ -91,7 +92,7 @@ class _AppLockState extends ConsumerState<AppLock> {
   }
 
   Future<void> _unlock() async {
-    if (_checking) return;
+    if (_checking || _disabling) return;
     _checking = true;
     final reason = AppLocalizations.of(context)!.unlockReason;
     var problem = _Problem.none;
@@ -134,11 +135,14 @@ class _AppLockState extends ConsumerState<AppLock> {
   }
 
   Future<void> _disableLock() async {
+    if (_disabling || _checking) return;
+    _disabling = true;
     await _controller.update(ref.read(settingsProvider).copyWith(lock: false));
     if (mounted) {
       setState(() {
-        _locked = false;
-        _problem = _Problem.none;
+        _disabling = false;
+        _locked = _lockActive;
+        if (!_locked) _problem = _Problem.none;
       });
     }
   }
@@ -149,8 +153,9 @@ class _AppLockState extends ConsumerState<AppLock> {
       return ColoredBox(color: Theme.of(context).scaffoldBackgroundColor);
     }
     ref.watch(settingsProvider);
-    final covered = _lockActive && (_locked || _covered);
+    final covered = _locked || (_lockActive && _covered);
     return Stack(
+      fit: StackFit.expand,
       children: [
         // Not painted, not focusable and absent from the semantics tree while
         // covered, yet kept mounted so an open editor keeps its text.
@@ -203,8 +208,16 @@ class _Cover extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const ExcludeSemantics(
-                    child: Icon(Icons.lock_outline, size: 48),
+                  ExcludeSemantics(
+                    child: CircleAvatar(
+                      radius: 34,
+                      backgroundColor: theme.colorScheme.primaryContainer,
+                      child: Icon(
+                        Icons.lock_outline,
+                        size: 34,
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Semantics(
@@ -212,7 +225,7 @@ class _Cover extends StatelessWidget {
                     child: Text(
                       l.appLocked,
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.titleLarge,
+                      style: theme.textTheme.headlineSmall,
                     ),
                   ),
                   if (problem == _Problem.serviceUnavailable) ...[

@@ -43,7 +43,8 @@ base class UnreadablePrefs extends InMemorySharedPreferencesAsync {
 }
 
 base class UnwritablePrefs extends InMemorySharedPreferencesAsync {
-  UnwritablePrefs() : super.withData({'lock': false, 'secure': false});
+  UnwritablePrefs({bool locked = false})
+    : super.withData({'lock': locked, 'secure': false});
   @override
   Future<bool> setBool(
     String key,
@@ -65,7 +66,7 @@ Future<void> pumpLock(
       child: const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: AppLock(child: Text('notes')),
+        home: Scaffold(body: AppLock(child: Text('notes'))),
       ),
     ),
   );
@@ -113,6 +114,20 @@ void main() {
       ),
       isFalse,
     );
+  });
+
+  testWidgets('failed removal of the app lock keeps notes covered', (
+    tester,
+  ) async {
+    await pumpLock(
+      tester,
+      FakeAuth(supported: false),
+      prefs: UnwritablePrefs(locked: true),
+    );
+    await tester.tap(find.text('Turn off app lock and continue'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+    expect(find.text('notes'), findsNothing);
   });
 
   testWidgets('unreadable preferences keep the app locked', (tester) async {

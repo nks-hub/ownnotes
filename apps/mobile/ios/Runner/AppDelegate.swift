@@ -23,6 +23,21 @@ import UIKit
       binaryMessenger: registrar.messenger()
     )
     Self.channel = channel
+    let cameraSettings = FlutterMethodChannel(
+      name: "com.nkshub.nextcloudnotes/camera_permission",
+      binaryMessenger: registrar.messenger()
+    )
+    cameraSettings.setMethodCallHandler { call, result in
+      guard call.method == "openSettings" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard let settings = URL(string: UIApplication.openSettingsURLString) else {
+        result(false)
+        return
+      }
+      UIApplication.shared.open(settings, options: [:]) { opened in result(opened) }
+    }
     channel.setMethodCallHandler { call, result in
       if call.method == "takeShared" {
         result(ShareInbox.take())

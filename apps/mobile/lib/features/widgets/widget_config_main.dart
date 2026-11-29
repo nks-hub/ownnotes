@@ -105,7 +105,9 @@ class _WidgetConfigAppState extends State<WidgetConfigApp> {
     final snapshot = buildWidgetSnapshot(
       config,
       notes,
-      locked: false,
+      locked:
+          await storage.isLocked() ||
+          (await SharedPreferencesAsync().getBool('lock') ?? false),
       untitled: l.untitled,
       now: DateTime.now().millisecondsSinceEpoch,
       accountLabel: widgetAccountLabel(account),

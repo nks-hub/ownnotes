@@ -32,6 +32,7 @@ void main() {
     Future<QrLoginPayload?> Function(BuildContext)? scan,
     bool connect = true,
     bool reauth = false,
+    bool startWithQr = false,
     Future<bool> Function(Uri)? browser,
   }) async {
     // The branded entry is taller than the default 800x600 test surface.
@@ -71,6 +72,7 @@ void main() {
                     openBrowser: browser ?? (_) async => true,
                     scan: scan,
                     reauthenticate: existing,
+                    startWithQr: startWithQr,
                   ),
                 ),
               ),
@@ -139,6 +141,26 @@ void main() {
       });
     });
   }
+
+  testWidgets('QR shortcut opens once and cancellation leaves the form', (
+    tester,
+  ) async {
+    var scans = 0;
+    await open(
+      tester,
+      server(grant: false),
+      connect: false,
+      startWithQr: true,
+      scan: (_) async {
+        scans++;
+        return null;
+      },
+    );
+    expect(scans, 1);
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(scans, 1);
+  });
 
   for (final oneTime in [false, true]) {
     testWidgets(

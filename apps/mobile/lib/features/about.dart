@@ -8,7 +8,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/runtime.dart';
 import '../l10n/app_localizations.dart';
 import 'accounts.dart';
-import 'login.dart';
+import 'login_view.dart' show LoginBrandMark;
+import 'settings/settings_layout.dart';
 
 const _website = 'https://ownnotes.nks-hub.cz/';
 const _privacy = 'https://ownnotes.nks-hub.cz/p/soukromi';
@@ -68,12 +69,12 @@ class AboutScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l.settingsAbout)),
-      body: SafeArea(
+      body: SettingsColumn(
         child: ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             const SizedBox(height: 24),
-            const Center(child: BrandMark(size: 72)),
+            const Center(child: LoginBrandMark(size: 72)),
             const SizedBox(height: 12),
             Text(
               l.appTitle,
@@ -118,7 +119,7 @@ class AboutScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            const Divider(),
+            const Divider(height: 24),
             ListTile(
               leading: const Icon(Icons.public),
               title: Text(l.aboutWebsite),
@@ -152,7 +153,7 @@ class AboutScreen extends ConsumerWidget {
                 applicationVersion: version,
                 applicationIcon: const Padding(
                   padding: EdgeInsets.all(8),
-                  child: BrandMark(size: 64),
+                  child: LoginBrandMark(size: 64),
                 ),
               ),
             ),

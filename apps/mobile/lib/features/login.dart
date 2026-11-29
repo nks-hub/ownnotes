@@ -9,7 +9,6 @@ import 'package:notes_store/notes_store.dart' show Account;
 
 import '../data/account_api.dart';
 import '../data/runtime.dart';
-import '../design/login_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'accounts.dart';
 import 'certificate_prompt.dart';
@@ -18,46 +17,26 @@ import 'login_view.dart';
 import 'qr_login.dart';
 import 'server_address.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({
     super.key,
     this.transport,
     this.openBrowser,
     this.scan,
     this.reauthenticate,
+    this.startWithQr = false,
   });
   final http.Client? transport;
   final Future<bool> Function(Uri)? openBrowser;
   final Future<QrLoginPayload?> Function(BuildContext)? scan;
   final Account? reauthenticate;
+  final bool startWithQr;
+
   @override
-  Widget build(BuildContext context) => LoginTheme.scope(
-    context,
-    (_) => _LoginContent(
-      transport: transport,
-      openBrowser: openBrowser,
-      scan: scan,
-      reauthenticate: reauthenticate,
-    ),
-  );
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginContent extends ConsumerStatefulWidget {
-  const _LoginContent({
-    this.transport,
-    this.openBrowser,
-    this.scan,
-    this.reauthenticate,
-  });
-  final http.Client? transport;
-  final Future<bool> Function(Uri)? openBrowser;
-  final Future<QrLoginPayload?> Function(BuildContext)? scan;
-  final Account? reauthenticate;
-  @override
-  ConsumerState<_LoginContent> createState() => _LoginScreenState();
-}
-
-class _LoginScreenState extends ConsumerState<_LoginContent> {
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   late final _url = TextEditingController(
     text: widget.reauthenticate?.server ?? 'https://',
   );
@@ -86,6 +65,11 @@ class _LoginScreenState extends ConsumerState<_LoginContent> {
   void initState() {
     super.initState();
     _url.selection = TextSelection.collapsed(offset: _url.text.length);
+    if (widget.startWithQr && _canScan) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_scan());
+      });
+    }
   }
 
   @override
@@ -473,29 +457,6 @@ class _LoginScreenState extends ConsumerState<_LoginContent> {
                   onConnect: _connect,
                   onScan: _canScan ? _scan : null,
                 ),
-        ),
-      ),
-    ),
-  );
-}
-
-/// The app icon, shown on the login screen.
-class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.size = 56});
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'OwnNotes',
-    image: true,
-    child: ExcludeSemantics(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.22),
-        child: Image.asset(
-          'assets/brand/play-store-icon.png',
-          width: size,
-          height: size,
-          filterQuality: FilterQuality.medium,
         ),
       ),
     ),

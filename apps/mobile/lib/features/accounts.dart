@@ -10,6 +10,7 @@ import '../data/notes_widget.dart';
 import '../data/runtime.dart';
 import '../l10n/app_localizations.dart';
 import 'login.dart';
+import 'settings/settings_layout.dart';
 
 /// The account the note list shows; null means the first one. Set by
 /// [AccountsScreen] when the user switches.
@@ -128,9 +129,9 @@ Future<void> showAccountSwitcher(
                 constraints: const BoxConstraints(maxWidth: 360),
                 child: Material(
                   elevation: 3,
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(16),
                   clipBehavior: Clip.antiAlias,
-                  color: Theme.of(dialog).colorScheme.surfaceContainerHigh,
+                  color: Theme.of(dialog).colorScheme.surfaceContainerLowest,
                   child: body(dialog),
                 ),
               ),
@@ -356,7 +357,15 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
     final l = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     // Notes never uploaded exist only on this phone; say how many would go.
-    final notes = await ref.read(notesProvider(account.id).future);
+    final List<LocalNote> notes;
+    try {
+      notes = await ref.read(notesProvider(account.id).future);
+    } catch (_) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(l.loadFailed)));
+      }
+      return;
+    }
     final unsent = notes.where((n) => n.syncState != 'clean').toList();
     if (!mounted) return;
     final confirmed = await showDialog<bool>(
@@ -443,35 +452,33 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
           final current =
               accounts.where((a) => a.id == selected).firstOrNull ??
               accounts.firstOrNull;
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: ListView(
-                children: [
-                  if (accounts.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(l.noAccounts, textAlign: TextAlign.center),
-                    ),
-                  for (final account in accounts)
-                    _AccountTile(
-                      key: ValueKey(account.id),
-                      account: account,
-                      isCurrent: account.id == current?.id,
-                      removing: _removing.contains(account.id),
-                      onSwitch: () => _switch(account),
-                      onDetails: () => _details(account),
-                      onRemove: () => _remove(account),
-                      onSignInAgain: () => _signInAgain(account),
-                    ),
-                  const Divider(),
-                  ListTile(
-                    leading: const CircleAvatar(child: Icon(Icons.add)),
-                    title: Text(l.addAccount),
-                    onTap: _add,
+          return SettingsColumn(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              children: [
+                if (accounts.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(l.noAccounts, textAlign: TextAlign.center),
                   ),
-                ],
-              ),
+                for (final account in accounts)
+                  _AccountTile(
+                    key: ValueKey(account.id),
+                    account: account,
+                    isCurrent: account.id == current?.id,
+                    removing: _removing.contains(account.id),
+                    onSwitch: () => _switch(account),
+                    onDetails: () => _details(account),
+                    onRemove: () => _remove(account),
+                    onSignInAgain: () => _signInAgain(account),
+                  ),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.person_add_alt_1_outlined),
+                  title: Text(l.addAccount),
+                  onTap: _add,
+                ),
+              ],
             ),
           );
         },
@@ -607,7 +614,7 @@ class _AccountDetails extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const Divider(height: 24),
             fact(l.accountUserLabel, account.loginName),
             fact(l.accountServerLabel, account.server),
             fact(

@@ -9,7 +9,6 @@ import 'package:notes_protocol/notes_protocol.dart';
 import 'package:zxing2/qrcode.dart';
 
 import '../l10n/app_localizations.dart';
-import '../design/login_theme.dart';
 
 const _loginPrefix = 'nc://login/';
 const _oneTimePrefix = 'nc://onetime-login/';
@@ -343,15 +342,24 @@ final class _QrLoginScannerScreenState extends State<QrLoginScannerScreen> {
   QrScanFailure? _failure;
   bool _unreadable = false;
   bool _handled = false;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_failure != QrScanFailure.permissionDenied) return;
+        setState(() => _failure = null);
+        unawaited(_open());
+      },
+    );
     unawaited(_open());
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     unawaited(_subscription?.cancel());
     unawaited(_session?.close());
     super.dispose();
@@ -395,14 +403,12 @@ final class _QrLoginScannerScreenState extends State<QrLoginScannerScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => LoginTheme.scope(context, _build);
-
-  Widget _build(BuildContext context) {
+  Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
     final failure = _failure;
     final session = _session;
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: failure == null && session != null ? Colors.black : null,
       appBar: AppBar(title: Text(strings.scanLoginCode)),
       body: switch ((failure, session)) {
         (final QrScanFailure failure, _) => _ScannerMessage(
@@ -427,13 +433,16 @@ final class _QrLoginScannerScreenState extends State<QrLoginScannerScreen> {
               left: 16,
               right: 16,
               bottom: 24,
-              child: _ScannerBanner(
-                key: _unreadable
-                    ? const Key('qr-login-scanner-unreadable')
-                    : const Key('qr-login-scanner-hint'),
-                text: _unreadable
-                    ? strings.scanLoginCodeUnreadable
-                    : strings.scanLoginCodeHint,
+              child: SafeArea(
+                top: false,
+                child: _ScannerBanner(
+                  key: _unreadable
+                      ? const Key('qr-login-scanner-unreadable')
+                      : const Key('qr-login-scanner-hint'),
+                  text: _unreadable
+                      ? strings.scanLoginCodeUnreadable
+                      : strings.scanLoginCodeHint,
+                ),
               ),
             ),
           ],
@@ -459,17 +468,21 @@ final class _ScannerMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     final openSettings = onOpenSettings;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.no_photography_outlined, color: Colors.white70),
+            Icon(
+              Icons.no_photography_outlined,
+              size: 48,
+              color: Theme.of(context).colorScheme.tertiary,
+            ),
             const SizedBox(height: 16),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white),
+              style: Theme.of(context).textTheme.bodyLarge,
             ),
             if (openSettings != null) ...[
               const SizedBox(height: 16),

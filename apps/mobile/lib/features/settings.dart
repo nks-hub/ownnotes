@@ -13,6 +13,7 @@ import 'accounts.dart';
 import 'lock.dart' show localAuthProvider;
 import 'templates/templates_screen.dart';
 import 'settings/background_sync_controls.dart';
+import 'settings/settings_layout.dart';
 import 'settings/telemetry_controls.dart';
 
 /// Languages the user can pick; null follows the system. Each is shown in
@@ -41,182 +42,178 @@ class SettingsScreen extends ConsumerWidget {
       ThemeMode.dark: l.themeDark,
     };
     String languageName(String? code) {
-      final name = _languages.firstWhere((e) => e.$1 == code).$2;
-      return name.isEmpty ? l.languageSystem : name;
+      final name = _languages.where((e) => e.$1 == code).firstOrNull?.$2;
+      return name == null || name.isEmpty ? l.languageSystem : name;
     }
 
     return Scaffold(
       appBar: AppBar(title: Text(l.settings)),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 24),
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                child: Text(
-                  l.settingsDeviceOnly,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+      body: SettingsColumn(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: Text(
+                l.settingsDeviceOnly,
+                style: Theme.of(context).textTheme.bodySmall,
               ),
-              _Section(l.settingsAppearance),
-              ListTile(
-                leading: const Icon(Icons.palette_outlined),
-                title: Text(l.theme),
-                subtitle: Text(themeNames[settings.themeMode]!),
-                onTap: () async {
-                  final picked = await _pick<ThemeMode>(
-                    context,
-                    l.theme,
-                    themeNames.entries.map((e) => (e.key, e.value)).toList(),
-                    settings.themeMode,
-                  );
-                  if (picked != null) {
-                    await controller.update(
-                      ref.read(settingsProvider).copyWith(themeMode: picked.$1),
-                    );
-                  }
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.language_outlined),
-                title: Text(l.language),
-                subtitle: Text(languageName(settings.languageCode)),
-                onTap: () async {
-                  final picked = await _pick<String?>(context, l.language, [
-                    for (final e in _languages) (e.$1, languageName(e.$1)),
-                  ], settings.languageCode);
-                  if (picked != null) {
-                    await controller.update(
-                      ref
-                          .read(settingsProvider)
-                          .copyWith(
-                            languageCode: picked.$1,
-                            systemLanguage: picked.$1 == null,
-                          ),
-                    );
-                  }
-                },
-              ),
-              _Section(l.settingsWriting),
-              SwitchListTile(
-                secondary: const Icon(Icons.code_outlined),
-                title: Text(l.monospace),
-                value: settings.monospace,
-                onChanged: (v) =>
-                    controller.update(settings.copyWith(monospace: v)),
-              ),
-              ListTile(
-                leading: const Icon(Icons.format_size_outlined),
-                title: Text(l.textSize),
-                trailing: Text('${settings.fontSize.round()}'),
-              ),
-              Slider(
-                min: 12,
-                max: 28,
-                divisions: 8,
-                label: '${settings.fontSize.round()}',
-                semanticFormatterCallback: (v) => '${v.round()}',
-                value: settings.fontSize,
-                onChanged: (v) =>
-                    controller.update(settings.copyWith(fontSize: v)),
-              ),
-              ListTile(
-                leading: const Icon(Icons.description_outlined),
-                title: Text(l.templatesManage),
-                subtitle: Text(l.templatesDeviceOnly),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    settings: const RouteSettings(name: '/templates'),
-                    builder: (_) => const TemplatesScreen(),
-                  ),
-                ),
-              ),
-              _Section(l.settingsPrivacy),
-              const TelemetryControls(),
-              SwitchListTile(
-                secondary: const Icon(Icons.lock_outline),
-                title: Text(l.appLock),
-                subtitle: Text(l.appLockHint),
-                value: settings.lock,
-                onChanged: (v) async {
-                  final messenger = ScaffoldMessenger.of(context);
-                  if (v && !await _canLock(ref)) {
-                    messenger.showSnackBar(
-                      SnackBar(content: Text(l.appLockUnavailable)),
-                    );
-                    return;
-                  }
+            ),
+            SettingsSection(l.settingsAppearance),
+            ListTile(
+              leading: const Icon(Icons.palette_outlined),
+              title: Text(l.theme),
+              subtitle: Text(themeNames[settings.themeMode]!),
+              onTap: () async {
+                final picked = await _pick<ThemeMode>(
+                  context,
+                  l.theme,
+                  themeNames.entries.map((e) => (e.key, e.value)).toList(),
+                  settings.themeMode,
+                );
+                if (picked != null) {
                   await controller.update(
-                    ref.read(settingsProvider).copyWith(lock: v),
+                    ref.read(settingsProvider).copyWith(themeMode: picked.$1),
                   );
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.widgets_outlined),
-                title: Text(l.widgetPolicyTitle),
-                subtitle: Text(l.widgetPolicyBody),
-              ),
-              if (Platform.isAndroid)
-                SwitchListTile(
-                  secondary: const Icon(Icons.visibility_off_outlined),
-                  title: Text(l.blockScreenshots),
-                  value: settings.secure,
-                  onChanged: (v) =>
-                      controller.update(settings.copyWith(secure: v)),
-                ),
-              _Section(l.settingsSync),
-              const BackgroundSyncControls(),
-              ListTile(
-                leading: const Icon(Icons.storage_outlined),
-                title: Text(l.storageNotes(notes?.length ?? 0)),
-                subtitle: Text(
-                  hasAndroidBackgroundSync
-                      ? l.storageUnsent(unsent)
-                      : '${l.storageUnsent(unsent)}\n${l.syncHint}',
-                ),
-                isThreeLine: !hasAndroidBackgroundSync,
-              ),
-              _Section(l.settingsTransfer),
-              ListTile(
-                leading: const Icon(Icons.archive_outlined),
-                title: Text(l.exportMarkdown),
-                subtitle: Text(l.exportMarkdownHint),
-                onTap: () => _export(context, ref),
-              ),
-              _Section(l.accounts),
-              ListTile(
-                leading: const Icon(Icons.manage_accounts_outlined),
-                title: Text(l.accounts),
-                subtitle: Text(
-                  '${account.loginName} · ${Uri.parse(account.server).host}',
-                ),
-                onTap: () => _accounts(context, ref),
-              ),
-              _Section(l.settingsAbout),
-              ListTile(
-                leading: const Icon(Icons.info_outline),
-                title: Text(l.appTitle),
-                subtitle: Text(
-                  ref
-                          .watch(packageInfoProvider)
-                          .whenOrNull(
-                            data: (i) =>
-                                l.aboutVersion(i.version, i.buildNumber),
-                          ) ??
-                      l.settingsAbout,
-                ),
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    settings: const RouteSettings(name: '/about'),
-                    builder: (_) => AboutScreen(account: account),
-                  ),
+                }
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.language_outlined),
+              title: Text(l.language),
+              subtitle: Text(languageName(settings.languageCode)),
+              onTap: () async {
+                final picked = await _pick<String?>(context, l.language, [
+                  for (final e in _languages) (e.$1, languageName(e.$1)),
+                ], settings.languageCode);
+                if (picked != null) {
+                  await controller.update(
+                    ref
+                        .read(settingsProvider)
+                        .copyWith(
+                          languageCode: picked.$1,
+                          systemLanguage: picked.$1 == null,
+                        ),
+                  );
+                }
+              },
+            ),
+            SettingsSection(l.settingsWriting),
+            SwitchListTile(
+              secondary: const Icon(Icons.code_outlined),
+              title: Text(l.monospace),
+              value: settings.monospace,
+              onChanged: (v) =>
+                  controller.update(settings.copyWith(monospace: v)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.format_size_outlined),
+              title: Text(l.textSize),
+              trailing: Text('${settings.fontSize.round()}'),
+            ),
+            Slider(
+              min: 12,
+              max: 28,
+              divisions: 8,
+              label: '${settings.fontSize.round()}',
+              semanticFormatterCallback: (v) => '${v.round()}',
+              value: settings.fontSize,
+              onChanged: (v) =>
+                  controller.update(settings.copyWith(fontSize: v)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: Text(l.templatesManage),
+              subtitle: Text(l.templatesDeviceOnly),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  settings: const RouteSettings(name: '/templates'),
+                  builder: (_) => const TemplatesScreen(),
                 ),
               ),
-            ],
-          ),
+            ),
+            SettingsSection(l.settingsPrivacy),
+            const TelemetryControls(),
+            SwitchListTile(
+              secondary: const Icon(Icons.lock_outline),
+              title: Text(l.appLock),
+              subtitle: Text(l.appLockHint),
+              value: settings.lock,
+              onChanged: (v) async {
+                final messenger = ScaffoldMessenger.of(context);
+                if (v && !await _canLock(ref)) {
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(l.appLockUnavailable)),
+                  );
+                  return;
+                }
+                await controller.update(
+                  ref.read(settingsProvider).copyWith(lock: v),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.widgets_outlined),
+              title: Text(l.widgetPolicyTitle),
+              subtitle: Text(l.widgetPolicyBody),
+            ),
+            if (Platform.isAndroid)
+              SwitchListTile(
+                secondary: const Icon(Icons.visibility_off_outlined),
+                title: Text(l.blockScreenshots),
+                value: settings.secure,
+                onChanged: (v) =>
+                    controller.update(settings.copyWith(secure: v)),
+              ),
+            SettingsSection(l.settingsSync),
+            const BackgroundSyncControls(),
+            ListTile(
+              leading: const Icon(Icons.storage_outlined),
+              title: Text(l.storageNotes(notes?.length ?? 0)),
+              subtitle: Text(
+                hasAndroidBackgroundSync
+                    ? l.storageUnsent(unsent)
+                    : '${l.storageUnsent(unsent)}\n${l.syncHint}',
+              ),
+              isThreeLine: !hasAndroidBackgroundSync,
+            ),
+            SettingsSection(l.settingsTransfer),
+            ListTile(
+              leading: const Icon(Icons.archive_outlined),
+              title: Text(l.exportMarkdown),
+              subtitle: Text(l.exportMarkdownHint),
+              onTap: () => _export(context, ref),
+            ),
+            SettingsSection(l.accounts),
+            ListTile(
+              leading: const Icon(Icons.manage_accounts_outlined),
+              title: Text(l.accounts),
+              subtitle: Text(
+                '${account.loginName} · ${Uri.parse(account.server).host}',
+              ),
+              onTap: () => _accounts(context, ref),
+            ),
+            SettingsSection(l.settingsAbout),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: Text(l.appTitle),
+              subtitle: Text(
+                ref
+                        .watch(packageInfoProvider)
+                        .whenOrNull(
+                          data: (i) => l.aboutVersion(i.version, i.buildNumber),
+                        ) ??
+                    l.settingsAbout,
+              ),
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  settings: const RouteSettings(name: '/about'),
+                  builder: (_) => AboutScreen(account: account),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -286,6 +283,7 @@ class SettingsScreen extends ConsumerWidget {
   Future<void> _accounts(BuildContext context, WidgetRef ref) async {
     final navigator = Navigator.of(context);
     final picked = await openAccounts(context, currentId: account.id);
+    if (!context.mounted) return;
     final stillThere =
         await ref.read(runtimeProvider).database.account(account.id) != null;
     if (navigator.mounted &&
@@ -293,24 +291,4 @@ class SettingsScreen extends ConsumerWidget {
       navigator.pop();
     }
   }
-}
-
-class _Section extends StatelessWidget {
-  const _Section(this.title);
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    header: true,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          color: Theme.of(context).colorScheme.primary,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    ),
-  );
 }

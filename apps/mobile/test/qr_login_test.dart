@@ -1,10 +1,48 @@
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nextcloudnotes/features/qr_login.dart';
+import 'package:nextcloudnotes/l10n/app_localizations.dart';
 import 'package:zxing2/qrcode.dart';
 
 void main() {
+  testWidgets(
+    'the scanner reopens the camera after returning from system settings',
+    (tester) async {
+      var opens = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: QrLoginScannerScreen(
+            openSession: () async {
+              opens++;
+              throw QrScanException(
+                opens == 1
+                    ? QrScanFailure.permissionDenied
+                    : QrScanFailure.unavailable,
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('qr-login-scanner-open-settings')),
+        findsOneWidget,
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(opens, 2);
+      expect(
+        find.text('This device has no camera that can read a login code.'),
+        findsOneWidget,
+      );
+    },
+  );
+
   group('parseQrLoginPayload', () {
     test('reads credentials in any element order, URL-decoded', () {
       final payload = parseQrLoginPayload(
