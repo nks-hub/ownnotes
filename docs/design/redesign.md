@@ -1,6 +1,6 @@
 # OwnNotes redesign specification v2
 
-OwnNotes is a writing-first Nextcloud notebook with live Markdown styling, explicit preview, reliable local saves, and recoverable interrupted work.
+OwnNotes opens Nextcloud notes as formatted Markdown. The editor saves changes locally and keeps interrupted uploads available for recovery.
 
 **Status:** Final design specification for implementation. This document replaces v1 completely. No repository files were modified and no device tests were performed while preparing it.
 
@@ -27,7 +27,7 @@ The redesign includes:
 
 - Welcome, browser login, QR login, reauthentication, account switching, and account removal.
 - Collections, categories, search, saved views, and bulk actions.
-- Raw Markdown editing with live styling, suggestions, explicit preview, and checklist mode.
+- An editable formatted view, a full Markdown source editor, suggestions and a checklist mode.
 - Save and sync status, conflict comparison, pending deletions, and recovery.
 - Attachments, voice capture, incoming content, and outgoing sharing.
 - Settings, privacy, app lock, phone and tablet layouts.
@@ -36,7 +36,7 @@ The redesign includes:
 
 Retain these invariants:
 
-1. Opening a note normally opens raw Markdown. Content detection, previous visits, and server `noteMode` never select preview automatically.
+1. Open notes in the formatted view. Tapping or clicking a paragraph starts editing it. The user can switch to the full Markdown source.
 2. Notes remain ordinary Nextcloud-compatible Markdown. Categories remain folders. Attachments follow verified server conventions.
 3. “Saved on device” means local persistence completed. “Up to date” requires successful outgoing work and an incoming check.
 4. Navigation waits for local persistence, not network upload.
@@ -271,7 +271,7 @@ Creation destinations:
 | All notes | Uncategorized |
 | Ambiguous saved view | Ask for category |
 
-The create menu offers Note, Checklist, Template, and Daily note. Each creates ordinary Markdown and opens the source editor.
+The create menu offers Note, Checklist, Template, and Daily note. Each creates ordinary Markdown. An empty note opens ready for typing.
 
 ### 4.3 App bar and collapsing status
 
@@ -450,9 +450,9 @@ Use the current server’s autocomplete support. Inserting this text does not cl
 
 Smart-picker results become ordinary Markdown links. Show advertised, usable providers; do not leave inert provider entries. Recheck destination access when necessary.
 
-### 5.4 Explicit preview and Text-compatible rendering
+### 5.4 Editable preview and Text-compatible rendering
 
-Preview is entered only through an explicit control. Split source/preview is also explicit.
+Opening a note shows its formatted contents. Editing a paragraph brings up the formatting toolbar and keeps the surrounding paragraphs visible.
 
 | Construct | Required appearance and interaction |
 |---|---|
@@ -725,7 +725,7 @@ Resizing does not recreate the active document.
 
 | Interaction | Behavior | Visible alternative |
 |---|---|---|
-| Row tap | Open source editor | Open |
+| Row tap | Open the formatted note | Open |
 | Trailing swipe | Reveal Favorite | Row menu |
 | Leading swipe | Reveal Move/Delete; no destructive full-swipe | Row menu |
 | Long press | Multi-select | Select notes |
@@ -1154,13 +1154,11 @@ Check launcher masking, monochrome rendering, small-size legibility, iOS opacity
 
 These override the matching parts above.
 
-1. **Tap in preview edits.** The owner asked to edit straight from the
-   preview, and it is implemented and verified on the Galaxy S9: a short tap
-   on ordinary preview text opens the source editor at the parser-backed
-   range of that block; long press and drag select and scroll; links,
-   checkboxes and disclosure controls keep their own actions. The explicit
-   "Edit this section" action stays as the accessible alternative. Notes
-   still never open in preview on their own.
+1. **Tap in preview edits.** From version 0.3.4, each note opens formatted.
+   A tap places the cursor in the selected paragraph. Formatting, undo and
+   autosave use the same Markdown as the full source editor. Links, tasks and
+   disclosure controls keep their actions. Screen reader users can choose
+   “Edit this section.”
 2. **Strings.** Feature packages may append new keys to `app_en.arb` and
    `app_cs.arb` (CRLF line endings, appended at the end) and list them in
    their report; the integration owner resolves merges, regenerates the

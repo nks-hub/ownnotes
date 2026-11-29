@@ -76,7 +76,7 @@ references: [docs/research/review-2026-10-20.md](docs/research/review-2026-10-20
 - [ ] File versions and trash from Nextcloud (DAV), restore keeps the draft.
 - [ ] Instant updates through notify_push when the server has it, instead
       of asking every 4 s while a note is open.
-- [ ] Desktop builds: see the Desktop section below.
+- [x] Ship desktop builds for Windows, macOS and Linux. Follow-up desktop work is listed below.
 - [ ] Fast start: measure cold start to a cursor in a new note and keep it
       under 1 s on the S9.
 
@@ -94,9 +94,9 @@ Breakdown from the audit of OwnTalk's desktop mode (summary in OwnDeck `docs/des
 
 - [x] DN01 Desktop releases target Windows, macOS and Linux.
 - [x] DN02 Build and launch OwnNotes on Windows, macOS and Linux with its application name and icon.
-- [ ] DN03 Windows build workaround for `local_auth_windows` (`CL=/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`, as in OwnTalk CI) and Linux packages (gstreamer, libsecret, libcurl); proof: builds pass on windows-latest and ubuntu-latest.
+- [x] DN03 The release workflow builds on Windows with the coroutine warning workaround and on Ubuntu 24.04 with the native plugin dependencies.
 - [ ] DN04 Workmanager, home_widget, QR camera and `setSecure` never run on desktop; proof: first-start log on Windows and macOS without MissingPluginException.
-- [ ] DN05 Hide the Camera item where there is no camera (`format_dock.dart:153`, `attach_sources.dart:33`); proof: widget test for Windows, macOS and Linux, photo picking stays.
+- [x] DN05 The desktop attachment menu offers Photo and File and hides Camera. Widget tests cover Windows, macOS and Linux.
 - [ ] DN06 Check `pickMultiImage` and `FilePicker.pickFiles` on desktop; proof: an image and a PDF attached on each OS reach the server.
 - [ ] DN07 Check voice notes (`record`, `audioplayers`) on desktop, hide recording on Linux if `record` does not work there; proof: record and play a 10 s note on each supported OS.
 - [ ] DN08 Check `share_plus` on desktop, fall back to copying on Linux if needed; proof: sharing text and a file opens the system dialog on Windows and macOS.
