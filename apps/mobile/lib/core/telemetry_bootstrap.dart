@@ -72,8 +72,23 @@ Future<void> runWithTelemetry({
     return;
   }
 
+  String? nativeDatabasePath;
+  if (Platform.isWindows || Platform.isLinux) {
+    try {
+      final support = await getApplicationSupportDirectory();
+      final directory = await Directory(
+        '${support.path}/sentry',
+      ).create(recursive: true);
+      nativeDatabasePath = directory.path;
+    } on Exception {
+      // Failed diagnostics must not prevent the notes UI from opening.
+      runApp(appBuilder(observers));
+      return;
+    }
+  }
   observers.add(SentryNavigatorObserver());
   await SentryFlutter.init((options) {
+    options.nativeDatabasePath = nativeDatabasePath;
     configureSentryOptions(options, config: config);
   }, appRunner: () => runApp(appBuilder(observers)));
 
