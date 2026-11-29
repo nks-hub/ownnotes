@@ -112,7 +112,7 @@ void _panelTests(Future<_Env> Function(WidgetTester, List<_Seed>) open) {
     tester.view.physicalSize = const Size(380, 800);
     await settle(tester);
     expect(divider, findsNothing);
-    expect(find.widgetWithText(TextField, 'first text'), findsOneWidget);
+    expect(_renderedBody('first text'), findsOneWidget);
     expect(find.text('Select a note'), findsNothing);
     expect(tester.takeException(), isNull);
   });

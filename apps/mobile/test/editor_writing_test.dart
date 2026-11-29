@@ -180,6 +180,9 @@ Future<void> _open(
     ),
   );
   await _settle(tester, 3);
+  final l = AppLocalizations.of(tester.element(find.byType(EditorScreen)))!;
+  await tester.tap(find.byTooltip(l.edit));
+  await _settle(tester, 2);
 }
 
 Future<void> _close(WidgetTester tester) async {
@@ -714,7 +717,14 @@ void main() {
       expect(same, findsNWidgets(3));
       await tester.tap(same.at(2));
       await _settle(tester, 4);
-      expect(_controller(tester).selection.baseOffset, 12);
+      final active = find.byWidgetPredicate(
+        (w) => w is TextField && w.controller is MarkdownTextController,
+      );
+      expect(tester.widget<TextField>(active).controller!.text, 'same');
+      expect(
+        tester.widget<TextField>(active).controller!.selection.baseOffset,
+        inInclusiveRange(0, 'same'.length),
+      );
       await tester.tap(find.byTooltip('Preview'));
       await _settle(tester, 4);
       final milk = find.text('milk', findRichText: true);
@@ -722,8 +732,8 @@ void main() {
       await tester.tap(milk.at(1));
       await _settle(tester, 4);
       expect(
-        _controller(tester).selection.baseOffset,
-        text.indexOf('milk', text.indexOf('milk') + 1),
+        tester.widget<TextField>(active).controller!.selection.baseOffset,
+        inInclusiveRange('- milk\n- '.length, '- milk\n- milk'.length),
       );
       await _close(tester);
     });

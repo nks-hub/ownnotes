@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -9,6 +10,8 @@ import 'package:http/testing.dart';
 import 'package:notes_protocol/notes_protocol.dart';
 import 'package:notes_store/notes_store.dart';
 import 'package:nextcloudnotes/core/markdown/live_styling.dart';
+import 'package:nextcloudnotes/core/markdown/markdown_document.dart';
+import 'package:nextcloudnotes/features/editor/inline_block.dart';
 import 'package:nextcloudnotes/data/runtime.dart';
 import 'package:nextcloudnotes/features/editor.dart';
 import 'package:nextcloudnotes/main.dart';
@@ -38,14 +41,13 @@ const _content =
 
 Future<void> _openPreview(WidgetTester tester, {bool readonly = false}) async {
   await _openEditor(tester, readonly: readonly);
-  await tester.tap(find.byTooltip('Preview'));
-  await _settle(tester);
 }
 
-/// Opens the only note; it starts in the raw text.
+/// Opens the only note in its rendered view.
 Future<AppRuntime> _openEditor(
   WidgetTester tester, {
   bool readonly = false,
+  String content = _content,
 }) async {
   tester.view.physicalSize = const Size(400, 800);
   tester.view.devicePixelRatio = 1;
@@ -54,7 +56,7 @@ Future<AppRuntime> _openEditor(
     'id': 7,
     'etag': 'etag1',
     'title': 'Doc',
-    'content': _content,
+    'content': content,
     'category': '',
     'favorite': false,
     'readonly': readonly,
@@ -137,6 +139,37 @@ void main() {
     expect(span('**no**').style!.fontFamily, monoFontFamily);
   });
 
+  test(
+    'inline IME composition maps to the document and a stale field cannot overwrite a replacement',
+    () {
+      final document = MarkdownTextController(
+        text: 'before\n\nafterword\n\nend',
+      );
+      final block = InlineBlock(document);
+      addTearDown(document.dispose);
+      addTearDown(block.dispose);
+      block.open(const SourceRange(8, 17), 10);
+      block.field.value = const TextEditingValue(
+        text: 'fresh',
+        selection: TextSelection(baseOffset: 4, extentOffset: 1),
+        composing: TextRange(start: 1, end: 4),
+      );
+      expect(document.text, 'before\n\nfresh\n\nend');
+      expect(
+        document.selection,
+        const TextSelection(baseOffset: 12, extentOffset: 9),
+      );
+      expect(document.value.composing, const TextRange(start: 9, end: 12));
+      block.close();
+      expect(document.value.composing, TextRange.empty);
+      block.open(const SourceRange(8, 13), 10);
+      document.text = 'whole note replaced';
+      expect(block.range, isNull);
+      block.field.text = 'old keyboard event';
+      expect(document.text, 'whole note replaced');
+    },
+  );
+
   test('source offset follows the tapped word', () {
     expect(sourceOffsetFor(_content, 'banana', 'banana line'), 30);
     expect(sourceOffsetFor(_content, 'first', 'first line'), 9);
@@ -167,8 +200,10 @@ void main() {
     );
     await tester.tap(find.textContaining('first line', findRichText: true));
     await _settle(tester);
-    final field = tester.widget<TextField>(_sourceField);
-    expect(field.controller!.selection.baseOffset, inInclusiveRange(9, 19));
+    final field = tester.widget<TextField>(
+      find.widgetWithText(TextField, 'first line'),
+    );
+    expect(field.controller!.selection.baseOffset, inInclusiveRange(0, 10));
     expect(field.focusNode!.hasFocus, isTrue);
     expect(find.byTooltip('Preview'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
@@ -183,7 +218,7 @@ void main() {
     await _settle(tester);
     expect(find.byType(Checkbox), findsOneWidget);
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byTooltip('Edit source'));
     await _settle(tester);
     expect(_sourceField, findsOneWidget);
     expect(
@@ -194,10 +229,190 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets(
+    'tap places the caret inside the second formatted word and at line end',
+    (tester) async {
+      const raw = 'repeatable **repeatable**.';
+      const plain = 'repeatable repeatable.';
+      await _openEditor(tester, content: raw);
+      for (final (visible, expected) in [
+        (
+          plain.lastIndexOf('repeatable') + 5,
+          raw.lastIndexOf('repeatable') + 5,
+        ),
+        (plain.length, raw.length),
+      ]) {
+        final rendered = find.byWidgetPredicate(
+          (w) => w is EditableText && w.controller.text == plain,
+        );
+        final paragraph = tester
+            .state<EditableTextState>(rendered)
+            .renderEditable;
+        final caret = paragraph.getLocalRectForCaret(
+          TextPosition(offset: visible),
+        );
+        await tester.tapAt(
+          paragraph.localToGlobal(Offset(caret.left + .1, caret.center.dy)),
+        );
+        await tester.pumpAndSettle();
+        final field = tester.widget<TextField>(
+          find.widgetWithText(TextField, raw),
+        );
+        expect(
+          field.controller!.selection,
+          TextSelection.collapsed(offset: expected),
+        );
+        await tester.tap(find.byTooltip('Preview'));
+        await tester.pumpAndSettle();
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'edits only the tapped block, including tools, code, line endings and navigation',
+    (tester) async {
+      const initial =
+          '# Header\r\n\r\nkeep **markup**\r\n\r\nedit me\r\n\r\n```dart\r\n- [ ] literal\r\n```\r\n\r\n- [ ] actual';
+      final runtime = await _openEditor(tester, content: initial);
+      expect(_sourceField, findsNothing);
+      expect(find.text('Header', findRichText: true), findsOneWidget);
+      final paragraph = find.text('edit me', findRichText: true);
+      await tester.tap(paragraph);
+      await _settle(tester);
+      final field = find.widgetWithText(TextField, 'edit me');
+      final controller = tester.widget<TextField>(field).controller!;
+      final header = find.byWidgetPredicate(
+        (w) => w is MarkdownBody && w.data == '# Header',
+      );
+      final headerBeforeTyping = tester.widget(header);
+      controller.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 4,
+      );
+      await tester.tap(find.byTooltip('Format'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bold'));
+      await _settle(tester);
+      expect(controller.text, '**edit** me');
+      expect(tester.widget(header), same(headerBeforeTyping));
+      expect(find.text('Header', findRichText: true), findsOneWidget);
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pump();
+      expect(controller.text, 'edit me');
+      await tester.tap(find.byTooltip('Redo'));
+      await tester.pump();
+      expect(controller.text, '**edit** me');
+      final task = find.byType(Checkbox);
+      await tester.ensureVisible(task);
+      await tester.tap(task);
+      await _settle(tester);
+      expect(tester.widget<Checkbox>(task).value, isTrue);
+      expect(controller.text, '**edit** me');
+      await tester.tap(task);
+      await _settle(tester);
+      await tester.tap(find.byTooltip('Preview'));
+      await _settle(tester);
+      expect(find.byType(TextField), findsNothing);
+
+      final literal = find.textContaining('literal', findRichText: true);
+      await tester.ensureVisible(literal);
+      await tester.tap(literal);
+      await _settle(tester);
+      final code = find.byWidgetPredicate(
+        (w) => w is TextField && w.controller!.text.startsWith('```dart'),
+      );
+      expect(
+        tester.widget<TextField>(code).controller!.text,
+        '```dart\r\n- [ ] literal\r\n```',
+      );
+      await tester.enterText(code, '```dart\r\n- [x] still code\r\n```');
+      await tester.tap(find.byTooltip('Preview'));
+      await _settle(tester);
+      final checkbox = find.byType(Checkbox);
+      expect(checkbox, findsOneWidget);
+      await tester.ensureVisible(checkbox);
+      await tester.tap(checkbox);
+      await _settle(tester);
+      expect(tester.widget<Checkbox>(checkbox).value, isTrue);
+
+      await tester.ensureVisible(paragraph);
+      await tester.tap(paragraph);
+      await _settle(tester);
+      await tester.enterText(
+        find.widgetWithText(TextField, '**edit** me'),
+        'one\n\nnew paragraph',
+      );
+      await tester.pageBack();
+      await _settle(tester);
+      final row = (await tester.runAsync(() => currentRow(runtime)))!;
+      expect(
+        row.content,
+        initial
+            .replaceFirst('edit me', 'one\n\nnew paragraph')
+            .replaceFirst('[ ] literal', '[x] still code')
+            .replaceFirst('[ ] actual', '[x] actual'),
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'an inline edit follows a remote change before its block and stops on read-only',
+    (tester) async {
+      final runtime = await _openEditor(
+        tester,
+        content: 'before\n\nbody\n\nafter',
+      );
+      await tester.tap(find.text('body', findRichText: true));
+      await _settle(tester);
+      final field = find.widgetWithText(TextField, 'body');
+      await tester.enterText(field, 'local body');
+      await tester.runAsync(() async {
+        final db = runtime.database;
+        final row = await currentRow(runtime);
+        await (db.update(
+          db.localNotes,
+        )..where((n) => n.id.equals(row.id))).write(
+          LocalNotesCompanion(
+            content: const Value('remote prefix\n\nbody\n\nafter'),
+            revision: Value(row.revision + 1),
+          ),
+        );
+      });
+      await _settle(tester);
+      expect(find.widgetWithText(TextField, 'local body'), findsOneWidget);
+      expect(find.text('remote prefix', findRichText: true), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'local body'),
+        'typed again',
+      );
+      await _settle(tester);
+      final row = (await tester.runAsync(() => currentRow(runtime)))!;
+      expect(row.content, 'remote prefix\n\ntyped again\n\nafter');
+      await tester.runAsync(
+        () => runtime.database
+            .update(runtime.database.localNotes)
+            .write(const LocalNotesCompanion(readonly: Value(true))),
+      );
+      await _settle(tester);
+      expect(find.widgetWithText(TextField, 'typed again'), findsNothing);
+      await tester.tap(find.text('typed again', findRichText: true));
+      await _settle(tester);
+      expect(find.byType(TextField), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    },
+  );
+
   testWidgets('a pull overlapping unsaved typing becomes a decision', (
     tester,
   ) async {
     final runtime = await _openEditor(tester);
+    await tester.tap(find.byTooltip('Edit source'));
+    await _settle(tester);
     await tester.enterText(_sourceField, '# Title\n\nmine');
     await tester.runAsync(() async {
       final db = runtime.database;
@@ -226,6 +441,8 @@ void main() {
 
   testWidgets('a permission change reaches the open editor', (tester) async {
     final runtime = await _openEditor(tester);
+    await tester.tap(find.byTooltip('Edit source'));
+    await _settle(tester);
     expect(tester.widget<TextField>(_sourceField).readOnly, isFalse);
     await tester.runAsync(() async {
       final db = runtime.database;

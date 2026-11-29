@@ -152,11 +152,12 @@ void main() {
       const Duration(seconds: 5),
     );
 
+    await tester.tap(find.byTooltip('Edit source'));
+    await tester.pumpAndSettle();
     // Phone on its side with the keyboard up: no overflow, text still editable.
     await tester.binding.setSurfaceSize(const Size(800, 200));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    debugDumpApp();
     expect(find.text('# original'), findsOneWidget);
     await tester.binding.setSurfaceSize(null);
     await tester.pumpAndSettle();
@@ -239,6 +240,7 @@ void main() {
     await settle();
     await tester.tap(find.byTooltip('More options'));
     await settle();
+    await tester.ensureVisible(find.text('Delete'));
     await tester.tap(find.text('Delete'));
     await settle();
     await tester.tap(find.widgetWithText(TextButton, 'Delete'));
@@ -319,6 +321,8 @@ void main() {
     expect(requests, contains('GET /ocs/v2.php/cloud/user'));
 
     await tester.tap(find.text('From HTTP'));
+    await settle();
+    await tester.tap(find.byTooltip('Edit source'));
     await settle();
     final field = find.byWidgetPredicate((w) => w is TextField && w.expands);
     await tester.enterText(field, '# edited offline-first');
@@ -414,6 +418,8 @@ void main() {
     content = '# original\nfrom the other phone';
     etag = 'etag2';
     await tester.runAsync(() => runtime.sync.sync(accountId));
+    await settle();
+    await tester.tap(find.byTooltip('Edit source'));
     await settle();
     final field = find.byWidgetPredicate((w) => w is TextField && w.expands);
     expect(

@@ -1,5 +1,10 @@
 part of 'notebook_test.dart';
 
+Finder _renderedBody(String text) => find.descendant(
+  of: find.byType(EditorScreen),
+  matching: find.text(text, findRichText: true),
+);
+
 void _desktopInputTests(
   Future<_Env> Function(WidgetTester, List<_Seed>, {MockClient? transport})
   open,
@@ -39,6 +44,8 @@ void _desktopInputTests(
     await tester.tap(find.text('First'));
     await settle(tester);
     mounted = env;
+    await tester.tap(_renderedBody('original'));
+    await tester.pump();
     await tester.enterText(
       find.widgetWithText(TextField, 'original'),
       'saved in editor',
@@ -68,6 +75,8 @@ void _desktopInputTests(
     final env = await open(tester, [const _Seed('First', content: 'body')]);
     await tester.tap(find.text('First'));
     await settle(tester);
+    await tester.tap(_renderedBody('body'));
+    await tester.pump();
     await tester.enterText(find.widgetWithText(TextField, 'body'), 'written');
     await tester.tap(find.byTooltip('Search notes'));
     await tester.pump();
@@ -84,7 +93,8 @@ void _desktopInputTests(
     await settle(tester);
     await tester.tap(find.text('First'));
     await settle(tester);
-    await tester.tap(find.widgetWithText(TextField, 'written'));
+    await tester.tap(_renderedBody('written'));
+    await tester.pump();
     await shortcut(tester, LogicalKeyboardKey.keyW);
     await settle(tester);
     expect(find.byType(EditorScreen), findsNothing);
@@ -104,7 +114,8 @@ void _desktopInputTests(
       await settle(tester);
       await tester.tap(find.text('First'));
       await settle(tester);
-      await tester.tap(find.widgetWithText(TextField, 'body'));
+      await tester.tap(_renderedBody('body'));
+      await tester.pump();
       await shortcut(tester, LogicalKeyboardKey.comma);
       await settle(tester);
       expect(find.text('Appearance'), findsOneWidget);
@@ -223,6 +234,8 @@ void _desktopInputTests(
 
       await tester.tap(find.text('Second'));
       await settle(tester);
+      await tester.tap(_renderedBody('body'));
+      await tester.pump();
       await tester.enterText(
         find.widgetWithText(TextField, 'body'),
         'latest edit',

@@ -38,6 +38,12 @@ extension _EditorView on _EditorScreenState {
   List<Widget> _actions(AppLocalizations l) {
     final error = context.own.error;
     return [
+      if (_inline.range != null)
+        IconButton(
+          tooltip: l.preview,
+          icon: const Icon(Icons.check),
+          onPressed: () => _setPreview(true),
+        ),
       IconButton(
         tooltip: _preview ? l.edit : l.preview,
         onPressed: () => _setPreview(!_preview),
@@ -63,12 +69,7 @@ extension _EditorView on _EditorScreenState {
             _favorite ? Icons.star : Icons.star_border,
             _favorite ? l.unfavorite : l.favorite,
           ),
-          _menuItem(
-            _Overflow.find,
-            Icons.search,
-            l.findInNote,
-            enabled: !_preview,
-          ),
+          _menuItem(_Overflow.find, Icons.search, l.findInNote, enabled: true),
           _menuItem(_Overflow.checklist, Icons.checklist, l.openChecklist),
           _menuItem(_Overflow.attachments, Icons.attach_file, l.attachments),
           if (hasMobileIntegrations && _row.remoteId != null)
@@ -110,7 +111,7 @@ extension _EditorView on _EditorScreenState {
         ),
       );
     }
-    final showTitle = keyboardOpen && !_preview;
+    final showTitle = keyboardOpen && _writing;
     final controller = showTitle ? _title : _category;
     return ListenableBuilder(
       listenable: controller,
@@ -211,12 +212,45 @@ extension _EditorView on _EditorScreenState {
     return SingleActivator(key, control: !apple, meta: apple, shift: shift);
   }
 
-  Widget _sourceField(AppLocalizations l, AppSettings settings) {
+  Widget _sourceField(
+    AppLocalizations l,
+    AppSettings settings, {
+    bool inline = false,
+  }) {
     final style = LiveMarkdownMetrics.onGrid(
       settings.monospace
           ? monoTextStyle().copyWith(fontSize: settings.fontSize)
           : TextStyle(fontSize: settings.fontSize),
     );
+    final controller = inline ? _inline.field : _text;
+    controller.monospace = settings.monospace;
+
+    Widget field(ScrollController? scroll) => TextField(
+      key: _fieldKey,
+      controller: controller,
+      scrollController: scroll,
+      focusNode: _textFocus,
+      readOnly: _readonly,
+      expands: !inline,
+      minLines: inline ? 1 : null,
+      maxLines: null,
+      textAlignVertical: TextAlignVertical.top,
+      keyboardType: TextInputType.multiline,
+      inputFormatters: const [ListContinuationFormatter()],
+      style: style,
+      strutStyle: LiveMarkdownMetrics.strut(settings.fontSize),
+      decoration: InputDecoration(
+        hintText: l.content,
+        filled: false,
+        isDense: inline,
+        contentPadding: EdgeInsets.symmetric(vertical: inline ? 0 : 8),
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        disabledBorder: InputBorder.none,
+      ),
+    );
+
     return Actions(
       actions: {
         UndoTextIntent: CallbackAction<UndoTextIntent>(
@@ -232,43 +266,22 @@ extension _EditorView on _EditorScreenState {
           },
         ),
       },
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: isDesktopApp ? 12 : 16),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: OwnShape.editorMeasure),
-            child: Semantics(
-              container: true,
-              child: PanelScrollbar(
-                builder: (scroll) => TextField(
-                  key: _fieldKey,
-                  controller: _text,
-                  scrollController: scroll,
-                  focusNode: _textFocus,
-                  readOnly: _readonly,
-                  expands: true,
-                  maxLines: null,
-                  textAlignVertical: TextAlignVertical.top,
-                  keyboardType: TextInputType.multiline,
-                  inputFormatters: const [ListContinuationFormatter()],
-                  style: style,
-                  strutStyle: LiveMarkdownMetrics.strut(settings.fontSize),
-                  decoration: InputDecoration(
-                    hintText: l.content,
-                    filled: false,
-                    isCollapsed: false,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    disabledBorder: InputBorder.none,
+      child: inline
+          ? field(null)
+          : Padding(
+              padding: EdgeInsets.symmetric(horizontal: isDesktopApp ? 12 : 16),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: OwnShape.editorMeasure,
+                  ),
+                  child: Semantics(
+                    container: true,
+                    child: PanelScrollbar(builder: field),
                   ),
                 ),
               ),
             ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -317,8 +330,8 @@ extension _EditorView on _EditorScreenState {
     final l = AppLocalizations.of(context)!;
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final narrow = MediaQuery.sizeOf(context).width < 600;
-    final showEditButton = _preview && !_readonly && narrow && !isDesktopApp;
-    final statusInDock = isDesktopApp && !_preview && !_readonly;
+    final showEditButton = !_writing && !_readonly && narrow && !isDesktopApp;
+    final statusInDock = isDesktopApp && _writing && !_readonly;
     return PopScope(
       canPop: _allowPop,
       onPopInvokedWithResult: (didPop, _) {
@@ -349,11 +362,15 @@ extension _EditorView on _EditorScreenState {
           _primary(LogicalKeyboardKey.keyF): _toggleFind,
           _primary(LogicalKeyboardKey.keyP, shift: true): () =>
               _setPreview(!_preview),
-          if (!_readonly && !_preview)
+          if (!_readonly && _writing)
             const SingleActivator(LogicalKeyboardKey.keyY, control: true):
                 _history.redo,
           const SingleActivator(LogicalKeyboardKey.escape): () {
-            if (_finding) _toggleFind();
+            if (_finding) {
+              _toggleFind();
+            } else if (_inline.range != null) {
+              _setPreview(true);
+            }
           },
         },
         child: Scaffold(
@@ -408,7 +425,7 @@ extension _EditorView on _EditorScreenState {
                           builder: (context, _) => DocumentHeader(
                             title: _title.text.trim(),
                             favorite: _favorite,
-                            collapsed: lowSpace && !_preview,
+                            collapsed: lowSpace && _writing,
                             onTitle: () => _openDetails(_Details.title),
                           ),
                         ),
@@ -425,6 +442,16 @@ extension _EditorView on _EditorScreenState {
                                     text: _text.text,
                                     readonly: _readonly,
                                     onEditAt: _startEditing,
+                                    fontSize: settings.fontSize,
+                                    monospace: settings.monospace,
+                                    editingRange: _inline.range,
+                                    inlineField: _inline.range == null
+                                        ? null
+                                        : _sourceField(
+                                            l,
+                                            settings,
+                                            inline: true,
+                                          ),
                                     onReplaceRange: _replaceRange,
                                     loadAttachment:
                                         (_row.remoteId ??
@@ -462,7 +489,11 @@ extension _EditorView on _EditorScreenState {
                                 ),
                                 child: FloatingActionButton(
                                   tooltip: l.editNote,
-                                  onPressed: _startEditing,
+                                  onPressed: () => _startEditing(
+                                    _text.selection.isValid
+                                        ? _text.selection.extentOffset
+                                        : 0,
+                                  ),
                                   child: const Icon(Icons.edit),
                                 ),
                               ),
@@ -470,7 +501,7 @@ extension _EditorView on _EditorScreenState {
                           ],
                         ),
                       ),
-                    if (!_preview && !_readonly)
+                    if (_writing && !_readonly)
                       KeyedSubtree(
                         key: const ValueKey('dock'),
                         child: FormattingDock(

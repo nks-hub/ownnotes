@@ -126,6 +126,8 @@ void main() {
         ),
       ),
     );
+    await tester.tap(find.byTooltip('Edit source'));
+    await tester.pumpAndSettle();
     final source = find.byWidgetPredicate((w) => w is TextField && w.expands);
     await tester.enterText(source, 'new local draft');
     await tester.tap(find.byTooltip('More options'));

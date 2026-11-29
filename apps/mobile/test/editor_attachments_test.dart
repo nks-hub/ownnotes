@@ -144,8 +144,6 @@ void main() {
     await _settle(tester);
     await tester.tap(find.text('With image'));
     await _settle(tester);
-    await tester.tap(find.byTooltip('Preview'));
-    await _settle(tester);
     if (pendingImage == null) {
       await until(
         tester,
@@ -169,7 +167,14 @@ void main() {
   }
 
   Future<void> attachments(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('More options'));
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(AppBar),
+            matching: find.byTooltip('More options'),
+          )
+          .last,
+    );
     // A preview can still be reading its image; its spinner need not settle.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

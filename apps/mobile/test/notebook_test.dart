@@ -897,10 +897,7 @@ void main() {
           tester.getRect(addNote).right,
           lessThan(tester.getRect(list).right),
         );
-        expect(
-          find.widgetWithText(TextField, 'Agreed actions'),
-          findsOneWidget,
-        );
+        expect(_renderedBody('Agreed actions'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.windows),
@@ -923,14 +920,14 @@ void main() {
       expect(find.byType(EditorScreen), findsOneWidget);
       expect(find.text('Beta'), findsOneWidget);
       expect(find.semantics.byLabel(RegExp('Beta')), findsOne);
-      expect(find.widgetWithText(TextField, 'first text'), findsOneWidget);
+      expect(_renderedBody('first text'), findsOneWidget);
 
       await tester.tap(find.text('Beta'));
       await settle(tester);
       await settle(tester);
       expect(find.byType(EditorScreen), findsOneWidget);
-      expect(find.widgetWithText(TextField, 'second text'), findsOneWidget);
-      expect(find.widgetWithText(TextField, 'first text'), findsNothing);
+      expect(_renderedBody('second text'), findsOneWidget);
+      expect(_renderedBody('first text'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -968,6 +965,8 @@ void main() {
       await open(tester, [const _Seed('Alpha', content: 'first text')]);
       await tester.tap(find.text('Alpha'));
       await settle(tester);
+      await tester.tap(_renderedBody('first text'));
+      await tester.pump();
       final field = find.widgetWithText(TextField, 'first text');
       await tester.enterText(field, 'edited while wide');
       tester.view.physicalSize = const Size(411, 800);

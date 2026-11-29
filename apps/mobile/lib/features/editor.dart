@@ -25,6 +25,8 @@ import 'editor/editing_commands.dart';
 import 'editor/find_bar.dart';
 import 'editor/file_lock_sheet.dart';
 import 'editor/format_dock.dart';
+import 'editor/inline_block.dart';
+import 'editor/preview_segments.dart';
 import 'editor/preview.dart';
 import 'editor/reference_picker.dart';
 import 'editor/share_sheet.dart';
@@ -169,7 +171,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   bool _dirty = false;
   bool _failed = false;
   String _failReason = 'local_write';
-  bool _preview = false;
+  bool _preview = true;
+  late final InlineBlock _inline;
+  bool get _writing => !_preview || _inline.range != null;
   bool _finding = false;
   final _find = TextEditingController();
   bool _allowPop = false;
@@ -191,6 +195,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     _text = MarkdownTextController(text: widget.note.content);
     _category = TextEditingController(text: widget.note.category);
     _history = EditHistory(_text);
+    _inline = InlineBlock(_text);
+    if (_text.text.isEmpty && !widget.note.readonly) {
+      _inline.open(const SourceRange(0, 0), 0);
+    }
     _lastText = _text.text;
     _revision = widget.note.revision;
     _favorite = widget.note.favorite;
@@ -252,7 +260,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     final changed = _text.text != _lastText;
     _lastText = _text.text;
     if (changed && !_external) _changed();
-    if (_preview || _readonly) return;
+    if (!_writing || _readonly) return;
     _suggest.update(_text.value, _text.document);
     if (_suggest.eagerStart != null && !_suggest.isOpen && changed) {
       _suggest.eagerStart = null;
@@ -291,7 +299,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   );
 
   void _runCommand(EditorCommand command) {
-    if (_readonly || _preview) return;
+    if (_readonly || !_writing) return;
     switch (command) {
       case EditorCommand.heading1:
         _apply((v) => toggleHeading(v, 1));
@@ -458,7 +466,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
 
     visit(field);
     final e = editable;
-    final sel = _text.selection;
+    final sel = _inline.range == null
+        ? _text.selection
+        : _inline.field.selection;
     if (e == null || !e.attached || !sel.isValid || !e.hasSize) return null;
     try {
       final local = e.getLocalRectForCaret(
@@ -474,7 +484,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     listenable: Listenable.merge([_suggest, _text]),
     builder: (context, _) {
       final box = _bodyKey.currentContext?.findRenderObject();
-      if (_preview || !_suggest.isOpen || box is! RenderBox || !box.hasSize) {
+      if (!_writing || !_suggest.isOpen || box is! RenderBox || !box.hasSize) {
         return const SizedBox.shrink();
       }
       final caret = _caretRect();
@@ -496,23 +506,33 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   /// Switches between the raw text and the preview.
   void _setPreview(bool value) {
     _suggest.dismiss();
+    if (value) _textFocus.unfocus();
     setState(() {
+      _inline.close();
       _preview = value;
       _finding = false;
     });
   }
 
-  /// Edit mode with the caret at [offset] (where it was when null).
-  void _startEditing([int? offset]) {
+  void _startEditing(int offset) {
     if (_readonly) return;
-    final length = _text.text.length;
-    final at =
-        offset ??
-        (_text.selection.isValid ? _text.selection.extentOffset : length);
-    _text.selection = TextSelection.collapsed(offset: at.clamp(0, length));
-    _setPreview(false);
+    final text = _text.text;
+    _suggest.dismiss();
+    if (_preview) {
+      final blocks = buildPreviewSegments(text);
+      final block =
+          blocks.where((s) => s.range.end >= offset).firstOrNull ??
+          blocks.lastOrNull;
+      setState(
+        () => _inline.open(block?.range ?? SourceRange(0, text.length), offset),
+      );
+    } else {
+      _text.selection = TextSelection.collapsed(
+        offset: offset.clamp(0, text.length),
+      );
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _textFocus.requestFocus();
+      if (mounted && _writing) _textFocus.requestFocus();
     });
   }
 
@@ -533,7 +553,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   }
 
   void _toggleFind() {
-    if (_preview) return;
+    if (_preview) _setPreview(false);
     setState(() => _finding = !_finding);
   }
 
@@ -545,6 +565,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     // A conflict or a permission change does not raise the revision.
     final shown =
         note.syncState != _row.syncState || note.readonly != _readonly;
+    if (note.readonly) _inline.close();
     _row = note;
     _readOnlyChanges.value = note.readonly;
     if (note.revision > _revision) {
@@ -830,6 +851,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     _suggest.dispose();
     _sourceFuture?.then((s) => s?.close());
     _title.dispose();
+    _inline.dispose();
     _text.dispose();
     _category.dispose();
     _find.dispose();

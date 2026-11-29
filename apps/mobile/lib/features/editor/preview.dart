@@ -160,8 +160,21 @@ class _AttachmentBuilder extends MarkdownElementBuilder {
 
 /// Source range of what the segment tag was built from, found in a hit test.
 class _SegmentTag {
-  const _SegmentTag(this.segment);
+  const _SegmentTag(this.segment, this.section);
   final PreviewSegment segment;
+  final _RenderedSection section;
+  SourceRange get range => section.inDocument(segment.range);
+}
+
+/// Reuse the rendered neighbors while the active paragraph changes length.
+class _RenderedSection {
+  _RenderedSection(this.text, this.offset);
+  final String text;
+  int offset;
+  late final segments = buildPreviewSegments(text);
+  Widget? child;
+  SourceRange inDocument(SourceRange range) =>
+      SourceRange(offset + range.start, offset + range.end);
 }
 
 typedef AttachmentLoader = Future<List<int>> Function(String path);
@@ -179,6 +192,10 @@ class MarkdownPreview extends StatefulWidget {
     required this.onEditAt,
     required this.onReplaceRange,
     this.loadAttachment,
+    this.fontSize = 16,
+    this.monospace = false,
+    this.editingRange,
+    this.inlineField,
     this.bottomPadding = 88,
     super.key,
   });
@@ -194,6 +211,10 @@ class MarkdownPreview extends StatefulWidget {
   onReplaceRange;
   final AttachmentLoader? loadAttachment;
   final double bottomPadding;
+  final double fontSize;
+  final bool monospace;
+  final SourceRange? editingRange;
+  final Widget? inlineField;
 
   @override
   State<MarkdownPreview> createState() => _MarkdownPreviewState();
@@ -205,9 +226,49 @@ class _MarkdownPreviewState extends State<MarkdownPreview> {
   Duration? _downAt;
   final _images = <String, Future<List<int>>>{};
 
+  _RenderedSection? _before;
+  _RenderedSection? _after;
+
+  @override
+  void didUpdateWidget(MarkdownPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.readonly != oldWidget.readonly ||
+        widget.fontSize != oldWidget.fontSize ||
+        widget.monospace != oldWidget.monospace ||
+        (widget.loadAttachment == null) != (oldWidget.loadAttachment == null)) {
+      _before?.child = null;
+      _after?.child = null;
+    }
+  }
+
+  _RenderedSection _section(
+    _RenderedSection? previous,
+    String text,
+    int offset,
+  ) {
+    final section = previous?.text == text
+        ? previous!
+        : _RenderedSection(text, offset);
+    section.offset = offset;
+    section.child ??= _Segments(
+      state: this,
+      section: section,
+      segments: section.segments,
+    );
+    return section;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final segments = buildPreviewSegments(widget.text);
+    final range = widget.editingRange;
+    final before = _before = _section(
+      _before,
+      range == null ? widget.text : widget.text.substring(0, range.start),
+      0,
+    );
+    final after = _after = range == null
+        ? null
+        : _section(_after, widget.text.substring(range.end), range.end);
     return PanelScrollbar(
       builder: (scroll) => Listener(
         onPointerDown: (e) {
@@ -231,7 +292,31 @@ class _MarkdownPreviewState extends State<MarkdownPreview> {
                 constraints: const BoxConstraints(
                   maxWidth: OwnShape.editorMeasure,
                 ),
-                child: _Segments(state: this, segments: segments),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (before.segments.isNotEmpty) before.child!,
+                    if (range != null)
+                      Padding(
+                        padding: EdgeInsets.only(
+                          top: before.segments.isEmpty ? 0 : 12,
+                          bottom: after == null || after.segments.isEmpty
+                              ? 0
+                              : 12,
+                        ),
+                        child: widget.inlineField,
+                      ),
+                    if (after != null && after.segments.isNotEmpty)
+                      after.child!,
+                    if (range == null &&
+                        before.segments.isEmpty &&
+                        !widget.readonly)
+                      TextButton(
+                        onPressed: () => widget.onEditAt(0),
+                        child: Text(AppLocalizations.of(context)!.content),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -285,23 +370,60 @@ class _MarkdownPreviewState extends State<MarkdownPreview> {
       }
     }
     if (tag == null || tagRender == null) return;
-    final range = tag.segment.range;
+    final range = tag.range;
     if (found == null) {
       widget.onEditAt(range.start);
       return;
     }
     final (plain, at, paragraph) = found;
-    final word = RegExp(
-      r'[\p{L}\p{N}]+',
-      unicode: true,
-    ).allMatches(plain).where((m) => m.end >= at && m.start <= at).firstOrNull;
     final source = range.of(widget.text);
-    final local = MarkdownDocument.parse(source).offsetOfText(
-      word?.group(0) ?? '',
-      plain.substring(word?.start ?? at.clamp(0, plain.length)),
-      occurrence: _occurrence(tagRender, paragraph, plain),
+    final local = _sourceCaret(
+      source,
+      plain,
+      at,
+      _occurrence(tagRender, paragraph, plain),
     );
-    widget.onEditAt(range.start + (local >= source.length ? 0 : local));
+    widget.onEditAt(range.start + local);
+  }
+
+  static final _token = RegExp(r'[\p{L}\p{M}\p{N}]+|[^\s]', unicode: true);
+  static final _linkTarget = RegExp(r'\]\((?:\\.|[^()\\]|\([^()]*\))*\)');
+  static final _codeFence = RegExp(r'^ {0,3}(?:`{3,}|~{3,})[^\n]*\n');
+
+  int _sourceCaret(String source, String plain, int at, int occurrence) {
+    if (plain.isEmpty) return 0;
+    final caret = at.clamp(0, plain.length);
+    if (occurrence == 0 && source.startsWith(plain)) return caret;
+    final fence = _codeFence.firstMatch(source);
+    // A link destination is invisible. Mask it without shifting source offsets.
+    final visible = fence != null
+        ? source
+        : source.replaceAllMapped(_linkTarget, (m) => '\u0000' * m[0]!.length);
+    final first = _token.firstMatch(plain);
+    var start = fence?.end ?? 0;
+    if (first != null && fence == null) {
+      final anchor = MarkdownDocument.parse(visible).offsetOfText(
+        first[0]!,
+        plain.substring(first.start),
+        occurrence: occurrence,
+      );
+      if (anchor < source.length) {
+        start = (anchor - first.start).clamp(0, anchor);
+      }
+    }
+    if (visible.startsWith(plain, start)) return start + caret;
+
+    // Formatting can interrupt a word. Walk each visible character in order so
+    // later occurrences and the end of the line keep their own caret stops.
+    var cursor = start;
+    for (var i = 0; i < plain.length; i++) {
+      final character = plain[i];
+      final found = visible.indexOf(character, cursor);
+      if (found < 0) continue;
+      if (i >= caret) return found;
+      cursor = found + 1;
+    }
+    return cursor;
   }
 
   /// How many texts equal to [plain] the segment shows before [hit].
@@ -363,9 +485,16 @@ class _MarkdownPreviewState extends State<MarkdownPreview> {
   MarkdownStyleSheet _sheet(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.own;
-    final body = theme.textTheme.bodyLarge!.copyWith(height: 1.6);
-    TextStyle heading(double size) =>
-        body.copyWith(fontSize: size, fontWeight: FontWeight.w600, height: 1.3);
+    final body = theme.textTheme.bodyLarge!.copyWith(
+      height: 1.6,
+      fontSize: widget.fontSize,
+      fontFamily: widget.monospace ? monoFontFamily : null,
+    );
+    TextStyle heading(double size) => body.copyWith(
+      fontSize: size * widget.fontSize / 16,
+      fontWeight: FontWeight.w600,
+      height: 1.3,
+    );
     return MarkdownStyleSheet.fromTheme(theme).copyWith(
       p: body,
       h1: heading(30),
@@ -380,7 +509,7 @@ class _MarkdownPreviewState extends State<MarkdownPreview> {
         decorationColor: colors.accent,
       ),
       code: monoTextStyle().copyWith(
-        fontSize: 16,
+        fontSize: widget.fontSize,
         backgroundColor: colors.raised,
         color: colors.text,
       ),
@@ -402,7 +531,12 @@ class _MarkdownPreviewState extends State<MarkdownPreview> {
 }
 
 class _Segments extends StatelessWidget {
-  const _Segments({required this.state, required this.segments});
+  const _Segments({
+    required this.state,
+    required this.section,
+    required this.segments,
+  });
+  final _RenderedSection section;
   final _MarkdownPreviewState state;
   final List<PreviewSegment> segments;
 
@@ -424,20 +558,35 @@ class _Segments extends StatelessWidget {
     final l = AppLocalizations.of(context)!;
     final widget = state.widget;
     return MetaData(
-      metaData: _SegmentTag(s),
+      metaData: _SegmentTag(s, section),
       child: Semantics(
         container: true,
         customSemanticsActions: widget.readonly
             ? null
             : {
                 CustomSemanticsAction(label: l.editSection): () =>
-                    widget.onEditAt(s.range.start),
+                    state.widget.onEditAt(section.offset + s.range.start),
               },
         child: switch (s) {
-          MarkdownSegment() => _MarkdownBlock(state: state, segment: s),
-          TableSegment() => _TableBlock(source: s.range.of(widget.text)),
-          CalloutSegment() => _Callout(state: state, segment: s),
-          DetailsSegment() => _Details(state: state, segment: s),
+          MarkdownSegment() => _MarkdownBlock(
+            state: state,
+            segment: s,
+            section: section,
+          ),
+          TableSegment() => _TableBlock(
+            source: s.range.of(section.text),
+            style: state._sheet(context).p!,
+          ),
+          CalloutSegment() => _Callout(
+            state: state,
+            segment: s,
+            section: section,
+          ),
+          DetailsSegment() => _Details(
+            state: state,
+            segment: s,
+            section: section,
+          ),
         },
       ),
     );
@@ -445,7 +594,12 @@ class _Segments extends StatelessWidget {
 }
 
 class _MarkdownBlock extends StatelessWidget {
-  const _MarkdownBlock({required this.state, required this.segment});
+  const _MarkdownBlock({
+    required this.state,
+    required this.segment,
+    required this.section,
+  });
+  final _RenderedSection section;
   final _MarkdownPreviewState state;
   final MarkdownSegment segment;
 
@@ -453,7 +607,7 @@ class _MarkdownBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final widget = state.widget;
-    final source = segment.range.of(widget.text);
+    final source = segment.range.of(section.text);
     final doc = MarkdownDocument.parse(source);
     final tasks = doc.renderedTasks();
     var boxes = 0;
@@ -486,7 +640,11 @@ class _MarkdownBlock extends StatelessWidget {
                   final task = tasks.elementAtOrNull(index);
                   final next = task == null ? null : doc.toggled(source, task);
                   if (next != null) {
-                    widget.onReplaceRange(segment.range, source, next);
+                    state.widget.onReplaceRange(
+                      section.inDocument(segment.range),
+                      source,
+                      next,
+                    );
                   }
                 },
         );
@@ -503,7 +661,12 @@ Color _toneBorder(OwnColors c, CalloutKind k) => switch (k) {
 };
 
 class _Callout extends StatelessWidget {
-  const _Callout({required this.state, required this.segment});
+  const _Callout({
+    required this.state,
+    required this.segment,
+    required this.section,
+  });
+  final _RenderedSection section;
   final _MarkdownPreviewState state;
   final CalloutSegment segment;
 
@@ -562,7 +725,11 @@ class _Callout extends StatelessWidget {
               ],
             ),
             if (segment.children.isNotEmpty) const SizedBox(height: 8),
-            _Segments(state: state, segments: segment.children),
+            _Segments(
+              state: state,
+              segments: segment.children,
+              section: section,
+            ),
           ],
         ),
       ),
@@ -571,7 +738,12 @@ class _Callout extends StatelessWidget {
 }
 
 class _Details extends StatefulWidget {
-  const _Details({required this.state, required this.segment});
+  const _Details({
+    required this.state,
+    required this.segment,
+    required this.section,
+  });
+  final _RenderedSection section;
   final _MarkdownPreviewState state;
   final DetailsSegment segment;
 
@@ -635,6 +807,7 @@ class _DetailsState extends State<_Details> {
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
               child: _Segments(
                 state: widget.state,
+                section: widget.section,
                 segments: widget.segment.children,
               ),
             ),
@@ -646,7 +819,8 @@ class _DetailsState extends State<_Details> {
 
 /// A Markdown table with its own horizontal scrolling.
 class _TableBlock extends StatelessWidget {
-  const _TableBlock({required this.source});
+  const _TableBlock({required this.source, required this.style});
+  final TextStyle style;
   final String source;
 
   @override
@@ -670,7 +844,7 @@ class _TableBlock extends StatelessWidget {
       final rows = part.children!.whereType<md.Element>();
       (part.tag == 'thead' ? head : body).addAll(rows);
     }
-    final base = Theme.of(context).textTheme.bodyMedium!;
+    final base = style;
     TableRow row(md.Element tr, {required bool header}) => TableRow(
       decoration: header ? BoxDecoration(color: colors.raised) : null,
       children: [
