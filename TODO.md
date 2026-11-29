@@ -37,13 +37,15 @@ references: [docs/research/review-2026-10-20.md](docs/research/review-2026-10-20
 - [x] Open notes as formatted Markdown, edit a paragraph in place and keep the source view. Tests cover caret placement, formatting, undo, code blocks, line endings and read-only notes.
 - [x] Enable automatic checks by default on desktop and remember an explicit opt-out. Fix the installer dialog dropping a completed, verified download.
 - [x] Reproduce the failed update on Windows 11. The repaired client installed the published build 14, relaunched and kept the test note. Physical Galaxy S9+ and S21 tests verified formatted editing, the saved Markdown and reopening the note.
-- [ ] Publish the five platform builds and check the public downloads and store channels.
+- [x] Publish 0.3.4 on all five platforms. The six desktop assets and the update feed matched after download. Google Play confirmed the closed test release and TestFlight confirmed internal access. The external TestFlight group awaits Apple review.
 
 ### Release 0.3.5 (16)
 
 - [x] Keep diagonal drags in the scrolling list and require a deliberate horizontal swipe for row actions. Android and iOS gesture tests cover a sideways start, a short flick and a deliberate swipe.
-- [ ] Keep the active paragraph visible with the keyboard open on a landscape phone and verify typing and scrolling on the test phones.
-- [ ] Publish the five platform builds and verify the desktop downloads and mobile store channels.
+- [x] Verify scrolling and deliberate swipes on physical Galaxy S9+ and S21 phones. Diagonal drags scrolled the 49-note list with zero favorites. A short flick did nothing. A full swipe opened the menu or marked exactly one favorite.
+- [x] Keep the edited paragraph visible above a landscape keyboard. The Galaxy S9+ and Android 14 emulator accepted new text and preserved it and the surrounding paragraphs on reopening.
+- [x] Update the original Galaxy Z Fold6 installation from build 13 to the Play-signed build 16 in place, preserving its app data.
+- [x] Publish build 16 for all five platforms. Six public desktop files matched their SHA-256 hashes after download. The stable macOS feed points to build 16. Google Play confirmed the closed test and TestFlight confirmed internal access. External TestFlight review is pending.
 
 ### Earlier checks
 
@@ -112,14 +114,14 @@ Breakdown from the audit of OwnTalk's desktop mode (summary in OwnDeck `docs/des
 - [ ] DN12 App lock with Windows Hello and Touch ID through `local_auth`, hidden on Linux; proof: lock and unlock on Windows and macOS, option absent on Linux.
 - [ ] DN13 Secure window on desktop (`WDA_EXCLUDEFROMCAPTURE` on Windows, `sharingType = .none` on macOS) or hide the option there; proof: a screenshot of the protected window is blank.
 - [ ] DN14 Window minimum size and remembered position (OwnTalk `MainFlutterWindow.swift`, `window_state.cpp`); proof: size and position survive a restart, shrinking stops at the minimum.
-- [ ] DN15 Wide windows: list with the editor beside it at 720/1024/1440/1920 px and a remembered pane width; proof: widget tests without overflow, width survives a restart.
+- [x] DN15 At window widths of 720, 1024, 1440 and 1920 logical pixels, the notebook shows 2, 2, 3 and 3 panes at default text size, and 1, 2, 2 and 2 at 150%. Tests cover Windows, macOS and Linux. The list width set with the mouse survived a restart in a narrower window and returned to 552 pixels when the window widened.
 - [x] DN16 Ctrl/Cmd+S saves and syncs, Ctrl/Cmd+W closes the note, and Ctrl/Cmd+, opens Settings. Tests cover each desktop platform and verify that saving completes before sync.
 - [x] DN17 Right-click a note to pin it, change its category, share it or delete it with confirmation. Tests cover mouse input on Windows, macOS and Linux, local pinning after restart and sharing unsaved editor changes.
 - [ ] DN18 Drop files and text onto the editor and the list (OwnTalk `desktop_drop` fork): a file becomes an attachment, text a new note; proof: real drag from Explorer and Finder.
 - [ ] DN19 Foreground sync loop on desktop instead of Workmanager (interval, wake-up, network change), optional autostart from OwnTalk; proof: a web edit shows up in the running app within the interval.
 - [ ] DN20 Telemetry on desktop with uploaded debug symbols (`--split-debug-info`, sentry-cli); proof: a test crash from desktop is readable in Sentry and opting out works.
-- [x] DN21 Optional desktop updates use nks-hub/ownnotes. Real GitHub release queries select the Windows installer and Linux archive. Android and iOS skip the desktop updater on launch, resume and in Settings.
-- [ ] DN22 Single-user Inno Setup installer for Windows with a smoke test and a new AppId; proof: install, upgrade while running, refused downgrade and uninstall that keeps data.
+- [x] DN21 Desktop checks for updates by default and remembers an explicit opt-out. The published Windows and Linux clients found the correct release files. Android and iOS use their stores.
+- [x] DN22 The published Windows installer upgraded 15 to 16 in 13 seconds and kept the note and category. Setup 15 refused to downgrade running build 16. Uninstall preserved the database byte for byte, and reinstalling 16 reopened the same note.
 - [ ] DN23 Authenticode signing with signtool in CI. BLOCKED: no Windows code-signing certificate. Proof: `Get-AuthenticodeSignature` returns Valid.
 - [x] DN24 The universal macOS ZIP passed notarization, Gatekeeper and stapler validation.
 - [x] DN25 Publish the signed Sparkle feed. A sandboxed Mac test app installed a newer signed build and restarted. The public release feed was also downloaded and checked.
@@ -127,7 +129,7 @@ Breakdown from the audit of OwnTalk's desktop mode (summary in OwnDeck `docs/des
 - [x] DN27 The Windows and Linux release jobs passed. Published packages match the public SHA256SUMS.
 - [ ] DN28 Desktop tests: hidden camera, shortcuts, mouse, drop, foreground sync, updates, plus an integration test on Windows; proof: `flutter test` and `flutter test integration_test -d windows` pass.
 - [ ] DN29 E2E on real machines: sign-in, new note, offline edit and sync, conflict, attachment, lock, update, restart. BLOCKED: a Mac with a display and native Linux. Proof: results recorded in `docs/history.md` with commit and build.
-- [ ] DN30 First desktop release: tag, GitHub release with artifacts and SHA256SUMS, macOS ZIP with appcast; proof: download, install and start on each supported OS.
+- [x] DN30 Publish tagged desktop builds with SHA256SUMS and the signed macOS feed. The released Windows installer, universal macOS app and Linux archive passed native startup checks.
 
 ## Ideas
 
