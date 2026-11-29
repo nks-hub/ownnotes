@@ -736,7 +736,7 @@ class NotesDatabase extends _$NotesDatabase {
               updatedAt: DateTime.now().millisecondsSinceEpoch,
             ),
           );
-        } else if (existing.kind == 'note') {
+        } else if (existing.kind == 'note' && existing.unreadable != true) {
           await (update(localNotes)..where((n) => n.id.equals(existing.id)))
               .write(const LocalNotesCompanion(unreadable: Value(true)));
         }
@@ -782,7 +782,6 @@ class NotesDatabase extends _$NotesDatabase {
         kind: const Value('note'),
         davPath: const Value(null),
         updatedAt: Value(record.modified * 1000),
-        revision: Value((existing?.revision ?? 0) + 1),
       );
       if (existing == null) {
         await into(localNotes).insert(
@@ -792,10 +791,9 @@ class NotesDatabase extends _$NotesDatabase {
             remoteId: Value(record.id),
           ),
         );
-      } else {
-        await (update(
-          localNotes,
-        )..where((n) => n.id.equals(existing.id))).write(values);
+      } else if (existing.copyWithCompanion(values) != existing) {
+        await (update(localNotes)..where((n) => n.id.equals(existing.id)))
+            .write(values.copyWith(revision: Value(existing.revision + 1)));
       }
     }
     return true;
