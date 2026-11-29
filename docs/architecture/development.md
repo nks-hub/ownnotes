@@ -143,3 +143,19 @@ user-facing release notes from changes since the preceding tag, in supported
 languages. Remove only the exact temporary files produced by that build; keep
 installed app data, signing material and evidence. No release is performed by
 the initial protocol workflow.
+
+### Desktop updates
+
+Windows and Linux verify the selected release asset against its sibling
+`SHA256SUMS` before starting installation. On Windows the per-user Inno
+registration identifies the installation directory. A portable copy opens
+the regular setup wizard. The Linux package contains a file inventory.
+Installation checks the current directory and the replacement against their
+inventories, then rolls back if the new process fails to start.
+
+On macOS, `tool/release_macos.py` signs the Sparkle helpers, notarizes and
+staples the app, and produces a ZIP and signed `appcast.xml`. The default
+Sparkle signing account is `com.nkshub.nextcloudnotes`. An exported key
+can be supplied through `--sparkle-key-file`. Publish the feed and ZIP
+together on the same GitHub release. The installed app checks the feed
+and archive signatures against its embedded public key.

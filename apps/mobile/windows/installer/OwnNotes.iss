@@ -53,8 +53,14 @@ Name: "{userdesktop}\OwnNotes"; Filename: "{app}\OwnNotes.exe"; WorkingDir: "{ap
 
 [Run]
 Filename: "{app}\OwnNotes.exe"; Description: "{cm:LaunchProgram,OwnNotes}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\OwnNotes.exe"; WorkingDir: "{app}"; Flags: nowait skipifnotsilent; Check: IsAutoUpdate
 
 [Code]
+function IsAutoUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:AUTORESTART|0}') = '1';
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   InstalledMS, InstalledLS, SetupMS, SetupLS: Cardinal;
