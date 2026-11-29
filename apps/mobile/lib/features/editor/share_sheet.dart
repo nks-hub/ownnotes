@@ -87,6 +87,7 @@ class _Operation {
   final bool remove;
   final bool canEdit;
   bool failed = false;
+  bool applied = false;
 }
 
 class ShareSheetBody extends ConsumerStatefulWidget {
@@ -155,6 +156,7 @@ class _ShareSheetBodyState extends ConsumerState<ShareSheetBody> {
         throw StateError('not_uploaded');
       }
       _note = fresh;
+      if (!mounted) return;
       await _prepare();
     } on Object {
       if (mounted) setState(() => _phase = _Phase.notUploaded);
@@ -224,12 +226,17 @@ class _ShareSheetBodyState extends ConsumerState<ShareSheetBody> {
     if (query.isEmpty) {
       setState(() {
         _found = const [];
+        _picked = null;
+        _canEdit = false;
         _searching = false;
         _searchFailed = false;
       });
       return;
     }
     setState(() {
+      _found = const [];
+      _picked = null;
+      _canEdit = false;
       _searching = true;
       _searchFailed = false;
     });
@@ -273,23 +280,19 @@ class _ShareSheetBodyState extends ConsumerState<ShareSheetBody> {
   Future<void> _unshare(FileShare share) async {
     final op = _Operation(share.shareWith, share.shareWith, remove: true);
     setState(() => _operations.add(op));
-    await _run(op, () => _sharing!.unshare(share.id), share: share);
+    await _run(op, () => _sharing!.unshare(share.id));
   }
 
-  Future<void> _run(
-    _Operation op,
-    Future<Object?> Function() action, {
-    FileShare? share,
-  }) async {
+  Future<void> _run(_Operation op, Future<Object?> Function() action) async {
+    final runtime = ref.read(runtimeProvider);
     try {
-      await action();
+      if (!op.applied) {
+        await action();
+        op.applied = true;
+      }
+      if (!mounted) return;
       await _refreshShares();
-      // Lets the next sync list the new share.
-      ref
-          .read(runtimeProvider)
-          .sync
-          .sync(_note.accountId, relist: true)
-          .ignore();
+      runtime.sync.sync(_note.accountId, relist: true).ignore();
       if (mounted) setState(() => _operations.remove(op));
     } on Object {
       if (mounted) setState(() => op.failed = true);
@@ -318,24 +321,40 @@ class _ShareSheetBodyState extends ConsumerState<ShareSheetBody> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final send = ref.watch(copySenderProvider);
+    Future<void> send({required bool asFile}) async {
+      try {
+        await ref.read(copySenderProvider)(
+          title: widget.title,
+          text: widget.text(),
+          asFile: asFile,
+        );
+      } on Object {
+        if (context.mounted) showOwnSnackBar(context, l.shareFailed);
+      }
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _header(context, l.shareSendCopy),
-        ListTile(
-          minTileHeight: OwnShape.target,
-          leading: const Icon(Icons.text_snippet_outlined),
-          title: Text(l.shareAsText),
-          onTap: () =>
-              send(title: widget.title, text: widget.text(), asFile: false),
-        ),
-        ListTile(
-          minTileHeight: OwnShape.target,
-          leading: const Icon(Icons.description_outlined),
-          title: Text(l.shareAsFile),
-          onTap: () =>
-              send(title: widget.title, text: widget.text(), asFile: true),
+        Card.filled(
+          margin: EdgeInsets.zero,
+          child: Column(
+            children: [
+              ListTile(
+                minTileHeight: OwnShape.target,
+                leading: const Icon(Icons.text_snippet_outlined),
+                title: Text(l.shareAsText),
+                onTap: () => send(asFile: false),
+              ),
+              ListTile(
+                minTileHeight: OwnShape.target,
+                leading: const Icon(Icons.description_outlined),
+                title: Text(l.shareAsFile),
+                onTap: () => send(asFile: true),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         _header(context, l.shareWithPeople),
@@ -415,7 +434,10 @@ class _ShareSheetBodyState extends ConsumerState<ShareSheetBody> {
       case _Phase.ready:
         break;
     }
-    final already = {for (final s in _shares) s.shareWith};
+    final already = {
+      for (final s in _shares) s.shareWith,
+      for (final op in _operations) op.userId,
+    };
     return [
       TextField(
         controller: _search,
@@ -445,7 +467,11 @@ class _ShareSheetBodyState extends ConsumerState<ShareSheetBody> {
       for (final s in _found.where((s) => !already.contains(s.userId)))
         ListTile(
           minTileHeight: OwnShape.target,
-          leading: const Icon(Icons.person_outline),
+          leading: CircleAvatar(
+            backgroundColor: context.own.selected,
+            foregroundColor: context.own.onSelected,
+            child: const Icon(Icons.person_outline, size: 20),
+          ),
           title: Text(s.label),
           subtitle: s.label == s.userId ? null : Text(s.userId),
           selected: _picked?.userId == s.userId,

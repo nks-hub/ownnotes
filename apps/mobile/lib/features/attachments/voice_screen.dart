@@ -35,6 +35,7 @@ class _VoiceState extends ConsumerState<VoiceRecordingScreen>
   bool _recovered = false;
   bool _denied = false;
   bool _failed = false;
+  bool _preparing = true;
 
   @override
   void initState() {
@@ -45,7 +46,7 @@ class _VoiceState extends ConsumerState<VoiceRecordingScreen>
     _completed = _player.completed.listen((_) {
       if (mounted) setState(() => _playing = false);
     });
-    _recover();
+    _prepare();
   }
 
   @override
@@ -67,6 +68,16 @@ class _VoiceState extends ConsumerState<VoiceRecordingScreen>
   }
 
   /// An earlier recording the app never got to attach or discard.
+  Future<void> _prepare() async {
+    try {
+      await _recover();
+    } on Object {
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _preparing = false);
+    }
+  }
+
   Future<void> _recover() async {
     final dir = await ref.read(voiceDirectoryProvider.future);
     if (!await dir.exists()) return;
@@ -107,7 +118,9 @@ class _VoiceState extends ConsumerState<VoiceRecordingScreen>
   }
 
   Future<void> _start() async {
+    if (_preparing || _phase != _Phase.idle) return;
     setState(() {
+      _preparing = true;
       _denied = false;
       _failed = false;
     });
@@ -116,8 +129,11 @@ class _VoiceState extends ConsumerState<VoiceRecordingScreen>
         if (mounted) setState(() => _denied = true);
         return;
       }
+      if (!mounted) return;
       final file = await _newFile();
+      if (!mounted) return;
       await _engine.start(file.path);
+      if (!mounted) return;
       _clock
         ..reset()
         ..start();
@@ -132,6 +148,8 @@ class _VoiceState extends ConsumerState<VoiceRecordingScreen>
       }
     } on Object {
       if (mounted) setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _preparing = false);
     }
   }
 
@@ -174,7 +192,8 @@ class _VoiceState extends ConsumerState<VoiceRecordingScreen>
     try {
       path = await _engine.stop();
     } on Object {
-      path = _path;
+      if (mounted) setState(() => _failed = true);
+      return;
     }
     _clock.stop();
     _ticker?.cancel();
@@ -182,6 +201,7 @@ class _VoiceState extends ConsumerState<VoiceRecordingScreen>
     setState(() {
       _phase = _Phase.stopped;
       _path = path ?? _path;
+      _failed = false;
     });
   }
 
@@ -220,9 +240,10 @@ class _VoiceState extends ConsumerState<VoiceRecordingScreen>
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
     if (_phase == _Phase.recording || _phase == _Phase.paused) {
       await _stop();
+      if (_phase != _Phase.stopped) return;
     }
     final path = _path;
     if (path != null) {
@@ -234,7 +255,10 @@ class _VoiceState extends ConsumerState<VoiceRecordingScreen>
 
   /// Leaving keeps the recording; only Discard deletes it.
   Future<void> _leave() async {
-    if (_phase == _Phase.recording || _phase == _Phase.paused) await _stop();
+    if (_phase == _Phase.recording || _phase == _Phase.paused) {
+      await _stop();
+      if (_phase != _Phase.stopped) return;
+    }
     if (mounted) Navigator.pop(context);
   }
 
@@ -293,20 +317,57 @@ class _VoiceState extends ConsumerState<VoiceRecordingScreen>
                     ),
                   ),
                 ),
-              Semantics(
-                label: l.voiceElapsed(_time),
-                excludeSemantics: true,
-                child: Text(
-                  _time,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.displayMedium,
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: OwnShape.formWidth,
+                  ),
+                  child: Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(OwnSpace.xl),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          CircleAvatar(
+                            backgroundColor: _phase == _Phase.recording
+                                ? scheme.errorContainer
+                                : scheme.primaryContainer,
+                            child: Icon(
+                              _phase == _Phase.stopped
+                                  ? Icons.graphic_eq_rounded
+                                  : Icons.mic_rounded,
+                              color: _phase == _Phase.recording
+                                  ? scheme.onErrorContainer
+                                  : scheme.onPrimaryContainer,
+                            ),
+                          ),
+                          const SizedBox(height: OwnSpace.l),
+                          if (!_recovered)
+                            Semantics(
+                              label: l.voiceElapsed(_time),
+                              excludeSemantics: true,
+                              child: Text(
+                                _time,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.displayMedium
+                                    ?.copyWith(
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                              ),
+                            ),
+                          Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: OwnSpace.s),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: OwnSpace.xl),
               Wrap(
@@ -318,7 +379,7 @@ class _VoiceState extends ConsumerState<VoiceRecordingScreen>
                     OwnButton.primary(
                       label: l.voiceStart,
                       icon: Icons.mic_none,
-                      onPressed: _start,
+                      onPressed: _preparing ? null : _start,
                     ),
                   if (_phase == _Phase.recording)
                     OwnButton.secondary(

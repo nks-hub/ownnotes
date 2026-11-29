@@ -75,14 +75,48 @@ extension _EditorView on _EditorScreenState {
     ];
   }
 
-  Widget _appBarTitle(AppLocalizations l) {
+  Widget _appBarTitle(AppLocalizations l, {required bool keyboardOpen}) {
+    final showTitle = keyboardOpen && !_preview;
+    final controller = showTitle ? _title : _category;
     return ListenableBuilder(
-      listenable: _title,
-      builder: (context, _) => Text(
-        _title.text.trim().isEmpty ? l.untitled : _title.text.trim(),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      listenable: controller,
+      builder: (context, _) {
+        final label = showTitle
+            ? (controller.text.trim().isEmpty
+                  ? l.untitled
+                  : controller.text.trim())
+            : controller.text
+                  .split('/')
+                  .where((p) => p.trim().isNotEmpty)
+                  .join(' / ');
+        return InkWell(
+          borderRadius: BorderRadius.circular(OwnShape.navItemRadius),
+          onTap: () =>
+              _openDetails(showTitle ? _Details.title : _Details.category),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: OwnShape.target),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  showTitle ? Icons.edit_note_rounded : Icons.folder_outlined,
+                  size: 19,
+                  color: context.own.accent,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label.isEmpty ? l.uncategorised : label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -153,13 +187,13 @@ extension _EditorView on _EditorScreenState {
       actions: {
         UndoTextIntent: CallbackAction<UndoTextIntent>(
           onInvoke: (_) {
-            _history.undo();
+            if (!_readonly) _history.undo();
             return null;
           },
         ),
         RedoTextIntent: CallbackAction<RedoTextIntent>(
           onInvoke: (_) {
-            _history.redo();
+            if (!_readonly) _history.redo();
             return null;
           },
         ),
@@ -229,13 +263,15 @@ extension _EditorView on _EditorScreenState {
           _primary(LogicalKeyboardKey.keyF): _toggleFind,
           _primary(LogicalKeyboardKey.keyP, shift: true): () =>
               _setPreview(!_preview),
-          const SingleActivator(LogicalKeyboardKey.keyY, control: true):
-              _history.redo,
+          if (!_readonly && !_preview)
+            const SingleActivator(LogicalKeyboardKey.keyY, control: true):
+                _history.redo,
           const SingleActivator(LogicalKeyboardKey.escape): () {
             if (_finding) _toggleFind();
           },
         },
         child: Scaffold(
+          backgroundColor: context.own.document,
           appBar: _finding
               ? NoteFindBar(
                   source: _text,
@@ -252,7 +288,7 @@ extension _EditorView on _EditorScreenState {
                   leading: (ModalRoute.of(context)?.canPop ?? false)
                       ? BackButton(onPressed: _leave)
                       : null,
-                  title: _appBarTitle(l),
+                  title: _appBarTitle(l, keyboardOpen: keyboardOpen),
                   actions: _actions(l),
                 ),
           floatingActionButton: _preview && !_readonly && narrow
@@ -280,14 +316,12 @@ extension _EditorView on _EditorScreenState {
                     KeyedSubtree(
                       key: const ValueKey('header'),
                       child: ListenableBuilder(
-                        listenable: Listenable.merge([_title, _category]),
+                        listenable: _title,
                         builder: (context, _) => DocumentHeader(
                           title: _title.text.trim(),
-                          category: _category.text,
                           favorite: _favorite,
                           collapsed: lowSpace && !_preview,
                           onTitle: () => _openDetails(_Details.title),
-                          onCategory: () => _openDetails(_Details.category),
                         ),
                       ),
                     ),
@@ -330,18 +364,37 @@ extension _EditorView on _EditorScreenState {
                         ),
                         child: Semantics(
                           liveRegion: true,
-                          child: Text(
-                            _failed
-                                ? l.saveFailedTitle
-                                : _dirty
-                                ? l.saving
-                                : l.saved,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: _failed
-                                      ? context.own.error
-                                      : context.own.textSecondary,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Icon(
+                                _failed
+                                    ? Icons.error_outline
+                                    : _dirty
+                                    ? Icons.edit_outlined
+                                    : Icons.check_circle_outline,
+                                size: 14,
+                                color: _failed
+                                    ? context.own.error
+                                    : context.own.textSecondary,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  _failed
+                                      ? l.saveFailedTitle
+                                      : _dirty
+                                      ? l.saving
+                                      : l.saved,
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: _failed
+                                            ? context.own.error
+                                            : context.own.textSecondary,
+                                      ),
                                 ),
+                              ),
+                            ],
                           ),
                         ),
                       ),

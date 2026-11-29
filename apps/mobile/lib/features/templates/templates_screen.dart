@@ -157,7 +157,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
         builder: (_) => _TemplateEditor(template: existing),
       ),
     );
-    if (result == null) return;
+    if (result == null || !mounted) return;
     final list = [..._templates];
     final at = list.indexWhere((t) => t.id == result.id);
     at < 0 ? list.add(result) : list[at] = result;
@@ -182,9 +182,9 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
     await _saveTemplates([..._templates]..removeWhere((x) => x.id == t.id));
-    if (_daily.templateId == t.id) {
+    if (mounted && _daily.templateId == t.id) {
       await _saveDaily(_daily.copyWith(clearTemplate: true));
     }
   }
@@ -202,112 +202,131 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
       ),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.only(bottom: 96),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: Text(l.templatesDeviceOnly),
-                ),
-                if (_templates.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(l.templatesEmpty),
-                  ),
-                for (final t in _templates)
-                  ListTile(
-                    minTileHeight: OwnShape.target,
-                    leading: const Icon(Icons.description_outlined),
-                    title: Text(t.name),
-                    subtitle: t.category.isEmpty ? null : Text(t.category),
-                    onTap: () => _edit(t),
-                    trailing: IconButton(
-                      tooltip: l.delete,
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () => _delete(t),
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: OwnShape.formWidth),
+                child: ListView(
+                  padding: const EdgeInsets.only(bottom: 96),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: Text(l.templatesDeviceOnly),
                     ),
-                  ),
-                const Divider(),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      l.dailyNote,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextField(
-                        controller: _category,
-                        decoration: InputDecoration(
-                          labelText: l.category,
-                          prefixIcon: const Icon(Icons.folder_outlined),
-                        ),
-                        onChanged: (v) =>
-                            _saveDaily(_daily.copyWith(category: v.trim())),
+                    if (_templates.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(l.templatesEmpty),
                       ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _pattern,
-                        decoration: InputDecoration(
-                          labelText: l.dailyNotePattern,
-                          prefixIcon: const Icon(Icons.event_outlined),
-                        ),
-                        onChanged: (v) => _saveDaily(
-                          _daily.copyWith(
-                            titlePattern: v.trim().isEmpty
-                                ? 'yyyy-MM-dd'
-                                : v.trim(),
+                    for (final t in _templates)
+                      ListTile(
+                        minTileHeight: OwnShape.target,
+                        leading: CircleAvatar(
+                          backgroundColor: context.own.selected,
+                          foregroundColor: context.own.onSelected,
+                          child: const Icon(
+                            Icons.description_outlined,
+                            size: 20,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String?>(
-                        initialValue:
-                            _templates.any((t) => t.id == _daily.templateId)
-                            ? _daily.templateId
-                            : null,
-                        decoration: InputDecoration(
-                          labelText: l.dailyNoteTemplate,
-                          prefixIcon: const Icon(Icons.description_outlined),
+                        title: Text(t.name),
+                        subtitle: t.category.isEmpty ? null : Text(t.category),
+                        onTap: () => _edit(t),
+                        trailing: IconButton(
+                          tooltip: l.delete,
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => _delete(t),
                         ),
-                        items: [
-                          DropdownMenuItem<String?>(
-                            value: null,
-                            child: Text(l.dailyNoteNoTemplate),
-                          ),
-                          for (final t in _templates)
-                            DropdownMenuItem<String?>(
-                              value: t.id,
-                              child: Text(t.name),
+                      ),
+                    const Divider(),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          l.dailyNote,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextField(
+                            controller: _category,
+                            decoration: InputDecoration(
+                              labelText: l.category,
+                              prefixIcon: const Icon(Icons.folder_outlined),
                             ),
+                            onChanged: (v) =>
+                                _saveDaily(_daily.copyWith(category: v.trim())),
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _pattern,
+                            decoration: InputDecoration(
+                              labelText: l.dailyNotePattern,
+                              prefixIcon: const Icon(Icons.event_outlined),
+                            ),
+                            onChanged: (v) => _saveDaily(
+                              _daily.copyWith(
+                                titlePattern: v.trim().isEmpty
+                                    ? 'yyyy-MM-dd'
+                                    : v.trim(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          DropdownButtonFormField<String?>(
+                            isExpanded: true,
+                            initialValue:
+                                _templates.any((t) => t.id == _daily.templateId)
+                                ? _daily.templateId
+                                : null,
+                            decoration: InputDecoration(
+                              labelText: l.dailyNoteTemplate,
+                              prefixIcon: const Icon(
+                                Icons.description_outlined,
+                              ),
+                            ),
+                            items: [
+                              DropdownMenuItem<String?>(
+                                value: null,
+                                child: Text(l.dailyNoteNoTemplate),
+                              ),
+                              for (final t in _templates)
+                                DropdownMenuItem<String?>(
+                                  value: t.id,
+                                  child: Text(
+                                    t.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: (v) => _saveDaily(
+                              v == null
+                                  ? _daily.copyWith(clearTemplate: true)
+                                  : _daily.copyWith(templateId: v),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            l.dailyNotePreview(
+                              plan.title,
+                              plan.category.isEmpty
+                                  ? l.uncategorised
+                                  : plan.category,
+                            ),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         ],
-                        onChanged: (v) => _saveDaily(
-                          v == null
-                              ? _daily.copyWith(clearTemplate: true)
-                              : _daily.copyWith(templateId: v),
-                        ),
                       ),
-                      const SizedBox(height: 12),
-                      Text(
-                        l.dailyNotePreview(
-                          plan.title,
-                          plan.category.isEmpty
-                              ? l.uncategorised
-                              : plan.category,
-                        ),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
     );
   }
@@ -343,61 +362,71 @@ class _TemplateEditorState extends State<_TemplateEditor> {
       appBar: AppBar(
         title: Text(widget.template == null ? l.templateNew : l.templateEdit),
         actions: [
-          TextButton(
-            onPressed: () {
-              final name = _name.text.trim();
-              if (name.isEmpty) return;
-              Navigator.of(context).pop(
-                NoteTemplate(
-                  id:
-                      widget.template?.id ??
-                      DateTime.now().microsecondsSinceEpoch.toRadixString(36),
-                  name: name,
-                  title: _title.text,
-                  category: _category.text.trim(),
-                  content: _content.text,
-                ),
-              );
-            },
-            child: Text(l.templateSave),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          TextField(
-            controller: _name,
-            autofocus: widget.template == null,
-            decoration: InputDecoration(labelText: l.templateName),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _title,
-            decoration: InputDecoration(labelText: l.title),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _category,
-            decoration: InputDecoration(labelText: l.category),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _content,
-            minLines: 8,
-            maxLines: null,
-            keyboardType: TextInputType.multiline,
-            style: monoTextStyle().copyWith(fontSize: 15),
-            decoration: InputDecoration(
-              labelText: l.content,
-              helperText: l.templatePlaceholders(
-                '{{date}}, {{time}}, {{title}}',
-              ),
-              helperMaxLines: 3,
-              alignLabelWithHint: true,
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _name,
+            builder: (context, value, _) => TextButton(
+              onPressed: value.text.trim().isEmpty
+                  ? null
+                  : () {
+                      final name = _name.text.trim();
+                      Navigator.of(context).pop(
+                        NoteTemplate(
+                          id:
+                              widget.template?.id ??
+                              DateTime.now().microsecondsSinceEpoch
+                                  .toRadixString(36),
+                          name: name,
+                          title: _title.text,
+                          category: _category.text.trim(),
+                          content: _content.text,
+                        ),
+                      );
+                    },
+              child: Text(l.templateSave),
             ),
           ),
         ],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: OwnShape.formWidth),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              TextField(
+                controller: _name,
+                autofocus: widget.template == null,
+                decoration: InputDecoration(labelText: l.templateName),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _title,
+                decoration: InputDecoration(labelText: l.title),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _category,
+                decoration: InputDecoration(labelText: l.category),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _content,
+                minLines: 8,
+                maxLines: null,
+                keyboardType: TextInputType.multiline,
+                style: monoTextStyle().copyWith(fontSize: 15),
+                decoration: InputDecoration(
+                  labelText: l.content,
+                  helperText: l.templatePlaceholders(
+                    '{{date}}, {{time}}, {{title}}',
+                  ),
+                  helperMaxLines: 3,
+                  alignLabelWithHint: true,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

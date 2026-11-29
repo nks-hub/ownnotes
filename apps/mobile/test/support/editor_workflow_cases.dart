@@ -144,13 +144,22 @@ void _workflowTests() {
 
     testWidgets('share as viewer, see the list, remove access', (tester) async {
       final log = <String>[];
+      var failRefresh = false;
       shared.clear();
       final (runtime, note) = await _setup(
         tester,
         content: 'text',
         remoteId: 7,
         syncState: 'clean',
-        handler: (r) => server(r, log),
+        handler: (r) async {
+          if (failRefresh &&
+              r.method == 'GET' &&
+              r.url.path.endsWith('/shares')) {
+            failRefresh = false;
+            return _json({}, 500);
+          }
+          return server(r, log);
+        },
       );
       await _open(tester, runtime, note);
       await tester.tap(find.byTooltip('Share'));
@@ -168,13 +177,18 @@ void _workflowTests() {
       await tester.pumpAndSettle();
       // Can view is the default.
       expect(find.text('Can view'), findsOneWidget);
+      failRefresh = true;
       await tester.tap(find.text('Share with Jan Novák'));
       await _settle(tester, 6);
       await tester.pumpAndSettle();
-      final post = log.lastWhere(
+      expect(find.text('Retry'), findsOneWidget);
+      await tester.tap(find.text('Retry'));
+      await _settle(tester, 6);
+      await tester.pumpAndSettle();
+      final posts = log.where(
         (l) => l.startsWith('POST') && l.contains('/shares'),
       );
-      expect(post, isNotEmpty);
+      expect(posts, hasLength(1));
       expect(find.text('jan'), findsOneWidget);
       expect(find.text('Can view'), findsOneWidget);
       await tester.tap(find.byTooltip('Remove access'));

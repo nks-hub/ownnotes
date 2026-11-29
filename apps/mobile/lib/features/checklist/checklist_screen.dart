@@ -122,6 +122,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       l.clearedCompleted(count),
       actionLabel: l.recUndo,
       onAction: () {
+        if (!mounted || widget.readonly) return;
         widget.history.undo();
         widget.onChanged();
       },
@@ -175,9 +176,14 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
         ],
       ),
       body: SafeArea(
-        child: ListenableBuilder(
-          listenable: widget.text,
-          builder: (context, _) => _content(context, l),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: OwnShape.editorMeasure),
+            child: ListenableBuilder(
+              listenable: widget.text,
+              builder: (context, _) => _content(context, l),
+            ),
+          ),
         ),
       ),
     );
@@ -205,10 +211,22 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
       for (var i = 0; i < cl.items.length; i++)
         if (cl.items[i].checked) _Row.task(cl.items[i], i),
     ];
-    final openCount = rows.where((r) => r.item != null).length;
+    final openPositions = <int, int>{};
+    for (final row in rows) {
+      if (row.item != null) openPositions[row.index] = openPositions.length + 1;
+    }
     final colors = context.own;
     return Column(
       children: [
+        if (cl.total > 0)
+          ExcludeSemantics(
+            child: LinearProgressIndicator(
+              value: cl.completed / cl.total,
+              backgroundColor: colors.raised,
+              color: colors.accent,
+              minHeight: 3,
+            ),
+          ),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.only(bottom: 16),
@@ -237,18 +255,14 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                       child: _contextRow(context, cl, row.block!),
                     );
                   }
-                  final position = rows
-                      .take(i + 1)
-                      .where((r) => r.item != null)
-                      .length;
                   return KeyedSubtree(
                     key: ValueKey('task${row.item!.task.markOffset}'),
                     child: _taskRow(
                       context,
                       cl,
                       row,
-                      position: position,
-                      total: openCount,
+                      position: openPositions[row.index]!,
+                      total: openPositions.length,
                       dragIndex: i,
                     ),
                   );
@@ -294,7 +308,8 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
 
   Widget _quickAdd(BuildContext context, AppLocalizations l) {
     return Material(
-      color: context.own.raised,
+      shape: Border(top: BorderSide(color: context.own.divider)),
+      color: context.own.document,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         child: Row(
@@ -312,7 +327,8 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                 ),
               ),
             ),
-            IconButton(
+            const SizedBox(width: 8),
+            IconButton.filled(
               tooltip: l.checklistAdd,
               icon: const Icon(Icons.add),
               onPressed: _submitAdd,
@@ -384,7 +400,9 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 56),
                 child: Padding(
-                  padding: EdgeInsets.only(left: 8.0 + 24.0 * item.depth),
+                  padding: EdgeInsetsDirectional.only(
+                    start: 8.0 + 12.0 * item.depth.clamp(0, 4),
+                  ),
                   child: Row(
                     children: [
                       Checkbox(

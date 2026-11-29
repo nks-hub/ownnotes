@@ -127,6 +127,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
 
   /// The note's current database row; the widget's copy is the one opened.
   late LocalNote _row;
+  late final ValueNotifier<bool> _readOnlyChanges;
   bool get _readonly => _row.readonly;
   late int _revision;
   late bool _favorite;
@@ -161,6 +162,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     _favorite = widget.note.favorite;
     _saved = widget.note;
     _row = widget.note;
+    _readOnlyChanges = ValueNotifier(_row.readonly);
     _suggest = SuggestionController(
       source: _source,
       commands: const [],
@@ -255,6 +257,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   );
 
   void _runCommand(EditorCommand command) {
+    if (_readonly || _preview) return;
     switch (command) {
       case EditorCommand.heading1:
         _apply((v) => toggleHeading(v, 1));
@@ -480,6 +483,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   }
 
   void _replaceRange(SourceRange range, String expected, String replacement) {
+    if (_readonly) return;
     final text = _text.text;
     if (range.end > text.length || range.of(text) != expected) return;
     final next = text.replaceRange(range.start, range.end, replacement);
@@ -508,6 +512,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     final shown =
         note.syncState != _row.syncState || note.readonly != _readonly;
     _row = note;
+    _readOnlyChanges.value = note.readonly;
     if (note.revision > _revision) {
       _adopt(note);
     } else if (shown) {
@@ -781,6 +786,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _pulled?.cancel();
+    _readOnlyChanges.dispose();
     _live?.cancel();
     _debounce?.cancel();
     _text.removeListener(_textChanged);
@@ -816,43 +822,46 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
       context: context,
       title: l.openDetails,
       fullScreen: true,
-      builder: (_) => StatefulBuilder(
-        builder: (context, setSheet) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: _title,
-              readOnly: _readonly,
-              autofocus: focus == _Details.title && !_readonly,
-              textInputAction: TextInputAction.next,
-              onChanged: (_) => _changed(),
-              decoration: InputDecoration(
-                labelText: l.title,
-                prefixIcon: const Icon(Icons.title),
+      builder: (_) => ValueListenableBuilder<bool>(
+        valueListenable: _readOnlyChanges,
+        builder: (_, readOnly, _) => StatefulBuilder(
+          builder: (context, setSheet) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _title,
+                readOnly: readOnly,
+                autofocus: focus == _Details.title && !readOnly,
+                textInputAction: TextInputAction.next,
+                onChanged: (_) => _changed(),
+                decoration: InputDecoration(
+                  labelText: l.title,
+                  prefixIcon: const Icon(Icons.title),
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _category,
-              readOnly: _readonly,
-              autofocus: focus == _Details.category && !_readonly,
-              onChanged: (_) => _changed(),
-              decoration: InputDecoration(
-                labelText: l.category,
-                prefixIcon: const Icon(Icons.folder_outlined),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _category,
+                readOnly: readOnly,
+                autofocus: focus == _Details.category && !readOnly,
+                onChanged: (_) => _changed(),
+                decoration: InputDecoration(
+                  labelText: l.category,
+                  prefixIcon: const Icon(Icons.folder_outlined),
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              secondary: Icon(_favorite ? Icons.star : Icons.star_border),
-              title: Text(l.favorite),
-              value: _favorite,
-              onChanged: (v) {
-                setSheet(() => _favorite = v);
-                _changed();
-              },
-            ),
-          ],
+              const SizedBox(height: 8),
+              SwitchListTile(
+                secondary: Icon(_favorite ? Icons.star : Icons.star_border),
+                title: Text(l.favorite),
+                value: _favorite,
+                onChanged: (v) {
+                  setSheet(() => _favorite = v);
+                  _changed();
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -871,16 +880,19 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         settings: const RouteSettings(name: '/checklist'),
-        builder: (routeContext) => ChecklistScreen(
-          text: _text,
-          history: _history,
-          title: _title.text,
-          readonly: _readonly,
-          onChanged: _changed,
-          onEditAt: (offset) {
-            edit = offset;
-            Navigator.of(routeContext).pop();
-          },
+        builder: (routeContext) => ValueListenableBuilder<bool>(
+          valueListenable: _readOnlyChanges,
+          builder: (_, readOnly, _) => ChecklistScreen(
+            text: _text,
+            history: _history,
+            title: _title.text,
+            readonly: readOnly,
+            onChanged: _changed,
+            onEditAt: (offset) {
+              edit = offset;
+              Navigator.of(routeContext).pop();
+            },
+          ),
         ),
       ),
     );

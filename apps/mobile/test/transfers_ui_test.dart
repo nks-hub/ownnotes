@@ -27,6 +27,7 @@ class _Engine implements VoiceEngine {
   final Directory dir;
   final calls = <String>[];
   String? path;
+  bool failNextStop = false;
   @override
   Future<bool> requestPermission() async => true;
   @override
@@ -43,6 +44,10 @@ class _Engine implements VoiceEngine {
   @override
   Future<String?> stop() async {
     calls.add('stop');
+    if (failNextStop) {
+      failNextStop = false;
+      throw StateError('recording still active');
+    }
     return path;
   }
 
@@ -306,6 +311,16 @@ void main() {
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
+      await until(
+        tester,
+        () =>
+            tester
+                .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, 'Start recording'),
+                )
+                .onPressed !=
+            null,
+      );
       await tester.tap(find.text('Start recording'));
       await until(tester, () => find.text('Recording').evaluate().isNotEmpty);
       await tester.tap(find.text('Pause'));
@@ -318,6 +333,11 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
       expect(find.textContaining('interrupted'), findsOneWidget);
+      engine.failNextStop = true;
+      await tester.tap(find.text('Stop'));
+      await tester.pumpAndSettle();
+      expect(find.text('Attach'), findsNothing);
+      expect(find.text('Paused'), findsOneWidget);
       await tester.tap(find.text('Stop'));
       await until(
         tester,
@@ -329,7 +349,14 @@ void main() {
       await tester.tap(find.text('Attach'));
       await tester.pumpAndSettle();
       expect(attached, engine.path);
-      expect(engine.calls, ['start', 'pause', 'resume', 'pause', 'stop']);
+      expect(engine.calls, [
+        'start',
+        'pause',
+        'resume',
+        'pause',
+        'stop',
+        'stop',
+      ]);
       expect(File(engine.path!).existsSync(), isTrue);
       await finish(tester);
     });
@@ -487,6 +514,40 @@ void main() {
       expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
       await finish(tester);
     });
+
+    testWidgets(
+      'filtering out the append destination requires a new selection',
+      (tester) async {
+        final dir = (await tester.runAsync(
+          () => Directory.systemTemp.createTemp('cap'),
+        ))!;
+        final store = CaptureStore(dir);
+        final capture = await stored(tester, store);
+        await open(tester, store, capture, []);
+        await tester.runAsync(() => env.addNote());
+        await until(
+          tester,
+          () => find.text('Append to a note').evaluate().isNotEmpty,
+        );
+        await tester.tap(find.text('Append to a note'));
+        await until(
+          tester,
+          () => find.byKey(const Key('target-n1')).evaluate().isNotEmpty,
+        );
+        await tester.tap(find.byKey(const Key('target-n1')));
+        await tester.pump();
+        final save = find.widgetWithText(FilledButton, 'Save on device');
+        expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Search notes to append to'),
+          'other',
+        );
+        await tester.pump();
+        expect(find.byKey(const Key('target-n1')), findsNothing);
+        expect(tester.widget<FilledButton>(save).onPressed, isNull);
+        await finish(tester);
+      },
+    );
   });
 }
 

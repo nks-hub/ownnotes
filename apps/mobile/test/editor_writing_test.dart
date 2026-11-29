@@ -797,6 +797,27 @@ void main() {
       await _close(tester);
     });
 
+    testWidgets('an open checklist follows a change to read-only access', (
+      tester,
+    ) async {
+      final (runtime, note) = await _setup(tester, content: shop);
+      await _open(tester, runtime, note);
+      await openChecklist(tester);
+      expect(find.widgetWithText(TextField, 'Add item'), findsOneWidget);
+      await tester.runAsync(() async {
+        await runtime.database
+            .update(runtime.database.localNotes)
+            .write(const LocalNotesCompanion(readonly: Value(true)));
+      });
+      await _settle(tester, 3);
+      expect(find.widgetWithText(TextField, 'Add item'), findsNothing);
+      expect(find.byTooltip('Item options'), findsNothing);
+      await tester.tap(find.text('milk'));
+      await tester.pump();
+      expect(find.text('1 of 3 tasks done'), findsOneWidget);
+      await _close(tester);
+    });
+
     testWidgets('checklist mode is never the way a note opens', (tester) async {
       final (runtime, note) = await _setup(tester, content: shop);
       await _open(tester, runtime, note);

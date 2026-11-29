@@ -97,9 +97,20 @@ class _PanelState extends ConsumerState<AttachmentsPanel> {
     final service = _service;
     if (service == null) return;
     final load = ++_loads;
-    final staged = await service.pending(widget.note.accountId, widget.note.id);
-    // A slower, older read must not replace a newer one.
-    if (mounted && load == _loads) setState(() => _staged = staged);
+    try {
+      final staged = await service.pending(
+        widget.note.accountId,
+        widget.note.id,
+      );
+      if (mounted && load == _loads) {
+        setState(() {
+          _staged = staged;
+          _loadFailed = false;
+        });
+      }
+    } on Object {
+      if (mounted && load == _loads) setState(() => _loadFailed = true);
+    }
   }
 
   @override
@@ -141,7 +152,13 @@ class _PanelState extends ConsumerState<AttachmentsPanel> {
     if (_staged.isEmpty && refs.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: OwnSpace.xl),
-        child: Text(l.attachmentsEmpty, textAlign: TextAlign.center),
+        child: Column(
+          children: [
+            Icon(Icons.attach_file_rounded, color: context.own.accent),
+            const SizedBox(height: OwnSpace.s),
+            Text(l.attachmentsEmpty, textAlign: TextAlign.center),
+          ],
+        ),
       );
     }
     return Column(
@@ -170,7 +187,13 @@ class _PanelState extends ConsumerState<AttachmentsPanel> {
     return ListTile(
       key: Key('staged-${item.id}'),
       contentPadding: EdgeInsets.zero,
-      leading: Icon(_icon(item.mime)),
+      leading: CircleAvatar(
+        backgroundColor: failed
+            ? context.own.errorContainer
+            : context.own.selected,
+        foregroundColor: failed ? context.own.error : context.own.onSelected,
+        child: Icon(_icon(item.mime), size: 20),
+      ),
       title: Text(item.name),
       subtitle: Text(
         '${l.attachStored} · $status',
