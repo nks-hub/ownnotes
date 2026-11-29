@@ -28,7 +28,7 @@ final class SecureVault implements CredentialVault {
     ),
   );
 
-  // A fresh Linux installation must not unlock the keyring on first launch.
+  // A fresh installation must not unlock the system keyring on first launch.
   // These empty files index only this installation's randomly generated IDs.
   Future<Directory> _index() async =>
       Directory('${(await getApplicationSupportDirectory()).path}/vault-refs');
@@ -42,7 +42,7 @@ final class SecureVault implements CredentialVault {
 
   @override
   Future<void> write(String reference, String password) async {
-    if (Platform.isLinux) {
+    if (Platform.isLinux || Platform.isMacOS) {
       await (await _entry(reference)).create(recursive: true);
     }
     await _storage.write(key: reference, value: password);
@@ -53,7 +53,7 @@ final class SecureVault implements CredentialVault {
   @override
   Future<void> delete(String reference) async {
     await _storage.delete(key: reference);
-    if (Platform.isLinux) {
+    if (Platform.isLinux || Platform.isMacOS) {
       final marker = await _entry(reference);
       if (await marker.exists()) await marker.delete();
     }
@@ -61,7 +61,9 @@ final class SecureVault implements CredentialVault {
 
   @override
   Future<Set<String>> references() async {
-    if (!Platform.isLinux) return (await _storage.readAll()).keys.toSet();
+    if (!Platform.isLinux && !Platform.isMacOS) {
+      return (await _storage.readAll()).keys.toSet();
+    }
     final index = await _index();
     if (!await index.exists()) return {};
     return {
