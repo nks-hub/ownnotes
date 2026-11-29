@@ -2060,6 +2060,12 @@ class AppLocalizationsCs extends AppLocalizations {
   String get unexpectedError => 'Něco se nepodařilo. Data účtu nebyla změněna.';
 
   @override
+  String get resizeCategories => 'Změnit šířku kategorií';
+
+  @override
+  String get resizeNoteList => 'Změnit šířku seznamu poznámek';
+
+  @override
   String get updateAutomatic => 'Automaticky kontrolovat aktualizace';
 
   @override

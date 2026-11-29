@@ -1,4 +1,10 @@
-import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
+import 'dart:ui'
+    show
+        DisplayFeature,
+        DisplayFeatureState,
+        DisplayFeatureType,
+        PointerDeviceKind,
+        SemanticsAction;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -24,6 +30,8 @@ import 'package:notes_protocol/notes_protocol.dart';
 import 'package:notes_store/notes_store.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+part 'notebook_panels.dart';
 
 class _Vault implements CredentialVault {
   final entries = <String, String>{};
@@ -843,7 +851,7 @@ void main() {
         final addNote = find.byTooltip('New note');
         expect(tester.getSize(navigation).width, closeTo(218, 1));
         expect(tester.getSize(list).width, closeTo(282, 1));
-        expect(tester.getTopLeft(editor).dx, closeTo(501, 1));
+        expect(tester.getTopLeft(editor).dx, closeTo(523, 1));
         expect(
           tester.getRect(addNote).right,
           lessThan(tester.getRect(list).right),
@@ -916,36 +924,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    appTest('an open foldable splits list and editor at the fold', (
-      tester,
-    ) async {
-      // Inner display of a book-style foldable: narrower than 840 dp.
-      tester.view.physicalSize = const Size(700, 800);
-      tester.view.devicePixelRatio = 1;
-      tester.view.displayFeatures = const [
-        DisplayFeature(
-          bounds: Rect.fromLTWH(350, 0, 0, 800),
-          type: DisplayFeatureType.fold,
-          state: DisplayFeatureState.postureFlat,
-        ),
-      ];
-      addTearDown(tester.view.reset);
-      await open(tester, [const _Seed('Alpha', content: 'first text')]);
-      expect(find.text('Select a note'), findsOneWidget);
-      await tester.tap(find.text('Alpha'));
-      await settle(tester);
-      expect(find.text('Alpha'), findsWidgets);
-      final editor = tester.getTopLeft(find.byType(EditorScreen));
-      expect(editor.dx, 351);
-
-      // Folded: the cover display has no fold and shows one pane.
-      tester.view.displayFeatures = const [];
-      tester.view.physicalSize = const Size(380, 800);
-      await settle(tester);
-      expect(find.widgetWithText(TextField, 'first text'), findsOneWidget);
-      expect(find.text('Select a note'), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
+    _panelTests(open);
 
     appTest('a half-open foldable lying flat shows the note above the fold', (
       tester,

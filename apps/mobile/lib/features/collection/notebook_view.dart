@@ -5,6 +5,7 @@ extension _NotebookView on _HomeScreenState {
     appBar: AppBar(
       title: Text(l.appTitle),
       actions: [
+        if (isDesktopApp) const DesktopUpdatesButton(),
         IconButton(
           tooltip: l.addAccount,
           onPressed: _addAccount,
@@ -56,6 +57,11 @@ extension _NotebookView on _HomeScreenState {
       textScale,
       fold: fold != null || tabletop != null,
     );
+    final fixedHinge = fold != null && hasFixedBookHinge(media, fold);
+    if (_layout == NotebookLayout.threePane &&
+        (tabletop != null || (fixedHinge && fold.left < 440 * textScale))) {
+      _layout = NotebookLayout.twoPane;
+    }
     var scope = _scope;
     if (index != null &&
         scope == NoteScope.category &&
@@ -101,15 +107,18 @@ extension _NotebookView on _HomeScreenState {
             },
           );
 
-    final navWidth = inlineNav && panel != null
-        ? navigationWidthFor(media.size.width, desktop: isDesktopApp)
-        : 0.0;
-    final listWidth = listWidthFor(
-      media.size.width,
-      desktop: isDesktopApp,
-      withNavigation: inlineNav,
-      textScale: textScale,
-    );
+    final widths = _layout == NotebookLayout.phone || tabletop != null
+        ? null
+        : NotebookWidths(
+            width: media.size.width,
+            desktop: isDesktopApp,
+            navigation: inlineNav && panel != null,
+            textScale: textScale,
+            savedNavigation: _widths.navigation,
+            savedList: _widths.list,
+            fold: fold,
+            fixedHinge: fixedHinge,
+          );
 
     final content = _content(
       account,
@@ -168,46 +177,51 @@ extension _NotebookView on _HomeScreenState {
                 child: list,
               ),
             );
-    } else if (tabletop != null && !inlineNav) {
+    } else if (tabletop != null) {
       body = FoldSplit(
         fold: tabletop,
         top: EditorPane(controller: _pane),
         bottom: list,
       );
-    } else if (fold != null && !inlineNav) {
-      // Nothing crosses the fold: the list ends where it starts, the editor
-      // begins where it ends (a hinge has width, a flat fold has none).
-      body = Row(
-        children: [
-          SizedBox(width: fold.left, child: list),
-          if (fold.width > 0)
-            SizedBox(width: fold.width)
-          else
-            const VerticalDivider(width: 1),
-          Expanded(child: EditorPane(controller: _pane)),
-        ],
-      );
     } else {
+      final panes = widths!;
       body = Row(
         children: [
           if (inlineNav && panel != null) ...[
-            SizedBox(width: navWidth, child: panel),
-            const VerticalDivider(width: 1),
+            SizedBox(width: panes.categories.value, child: panel),
+            NotebookDivider(
+              key: const ValueKey('resize-categories'),
+              label: l.resizeCategories,
+              range: panes.categories,
+              width: panes.divider,
+              onChanged: (width) => _widths.resize(true, width),
+              onFinished: () => _widths.save(true),
+            ),
           ],
-          SizedBox(width: listWidth, child: list),
-          const VerticalDivider(width: 1),
+          SizedBox(width: panes.list.value, child: list),
+          if (fixedHinge)
+            SizedBox(width: panes.editorStart - panes.listEnd)
+          else
+            NotebookDivider(
+              key: const ValueKey('resize-note-list'),
+              label: l.resizeNoteList,
+              range: panes.list,
+              width: panes.divider,
+              onChanged: (width) => _widths.resize(false, width),
+              onFinished: () => _widths.save(false),
+            ),
           Expanded(child: EditorPane(controller: _pane)),
         ],
       );
     }
     final editorOnly = _layout == NotebookLayout.phone && _pane.isOpen;
-    // Where the list pane ends when the editor sits beside it.
-    final double? listEnd = switch (_layout) {
-      NotebookLayout.phone => null,
-      _ when tabletop != null && !inlineNav => null,
-      _ when fold != null && !inlineNav => fold.left,
-      _ => (navWidth > 0 ? navWidth + 1 : 0) + listWidth,
-    };
+    final listEnd = widths?.listEnd;
+    final drawerDivider = NotebookWidths.dividerWidth(isDesktopApp);
+    final drawerWidth = NotebookWidths.drawer(
+      (fixedHinge ? fold.left : media.size.width - 48) - drawerDivider,
+      textScale,
+      _widths.navigation,
+    );
 
     final primary =
         defaultTargetPlatform == TargetPlatform.iOS ||
@@ -239,7 +253,24 @@ extension _NotebookView on _HomeScreenState {
             key: _scaffold,
             drawer: inlineNav || panel == null || editorOnly
                 ? null
-                : Drawer(child: panel),
+                : _layout == NotebookLayout.phone
+                ? Drawer(child: panel)
+                : Drawer(
+                    width: drawerWidth.value + drawerDivider,
+                    child: Row(
+                      children: [
+                        Expanded(child: panel),
+                        NotebookDivider(
+                          key: const ValueKey('resize-drawer-categories'),
+                          label: l.resizeCategories,
+                          range: drawerWidth,
+                          width: drawerDivider,
+                          onChanged: (width) => _widths.resize(true, width),
+                          onFinished: () => _widths.save(true),
+                        ),
+                      ],
+                    ),
+                  ),
             appBar: editorOnly
                 ? null
                 : _appBar(

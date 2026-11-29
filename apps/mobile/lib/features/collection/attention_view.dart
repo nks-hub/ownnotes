@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:notes_store/notes_store.dart';
 import '../../design/design.dart';
+import '../../design/panel_scrollbar.dart';
 import '../../l10n/app_localizations.dart';
 import '../note_rows.dart';
 import 'status_area.dart';
@@ -49,15 +50,18 @@ class AttentionList extends StatelessWidget {
         message: l.emptyAttentionBody,
       );
     }
-    return ListView.builder(
+    return PanelScrollbar(
       controller: controller,
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 88),
-      itemCount: items.length,
-      itemBuilder: (context, i) => _AttentionRow(
-        key: ValueKey('${items[i].kind.name}-${items[i].noteId}'),
-        item: items[i],
-        actions: actions,
+      builder: (scroll) => ListView.builder(
+        controller: scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 88),
+        itemCount: items.length,
+        itemBuilder: (context, i) => _AttentionRow(
+          key: ValueKey('${items[i].kind.name}-${items[i].noteId}'),
+          item: items[i],
+          actions: actions,
+        ),
       ),
     );
   }

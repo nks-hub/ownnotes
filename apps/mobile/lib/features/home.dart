@@ -24,6 +24,7 @@ import 'collection/attention_view.dart';
 import 'collection/editor_pane.dart';
 import 'collection/note_list.dart';
 import 'collection/note_index.dart';
+import 'collection/pane_resize.dart';
 import 'collection/notebook_actions.dart';
 import 'collection/providers.dart';
 import 'collection/saved_views.dart';
@@ -85,6 +86,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _viewsBy = <String, List<SavedView>>{};
   final _scroll = ScrollController();
   final _pane = EditorPaneController();
+  final _widths = NotebookPanePreferences();
   final _scaffold = GlobalKey<ScaffoldState>();
   Timer? _debounce;
   Timer? _checkTimer;
@@ -116,6 +118,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void initState() {
     super.initState();
     _loadSort();
+    _widths
+      ..addListener(_paneChanged)
+      ..load();
     _pane.addListener(_paneChanged);
     _pane.onClosed = (id) {
       final account = _shown;
@@ -179,6 +184,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _searchFocus.dispose();
     _homeFocus.dispose();
     _scroll.dispose();
+    _widths.dispose();
     _pane
       ..removeListener(_paneChanged)
       ..dispose();

@@ -777,6 +777,8 @@
   "serverUnavailable": "Server se nepodařilo kontaktovat. Zkontrolujte adresu a připojení.",
   "serverUpgrade": "Server musí nejdřív dokončit aktualizaci databáze.",
   "unexpectedError": "Něco se nepodařilo. Data účtu nebyla změněna.",
+  "resizeCategories": "Změnit šířku kategorií",
+  "resizeNoteList": "Změnit šířku seznamu poznámek",
   "updateAutomatic": "Automaticky kontrolovat aktualizace",
   "updateCheck": "Zkontrolovat aktualizace",
   "updateCurrent": "Používáš aktuální verzi OwnNotes.",

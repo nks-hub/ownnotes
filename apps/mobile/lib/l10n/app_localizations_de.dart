@@ -2055,6 +2055,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Ein Fehler ist aufgetreten. Es wurden keine Kontodaten geändert.';
 
   @override
+  String get resizeCategories => 'Breite der Kategorien ändern';
+
+  @override
+  String get resizeNoteList => 'Breite der Notizliste ändern';
+
+  @override
   String get updateAutomatic => 'Automatisch nach Updates suchen';
 
   @override

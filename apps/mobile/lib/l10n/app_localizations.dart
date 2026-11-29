@@ -3430,6 +3430,18 @@ abstract class AppLocalizations {
   /// **'Something went wrong. No account data was changed.'**
   String get unexpectedError;
 
+  /// No description provided for @resizeCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Resize categories panel'**
+  String get resizeCategories;
+
+  /// No description provided for @resizeNoteList.
+  ///
+  /// In en, this message translates to:
+  /// **'Resize note list'**
+  String get resizeNoteList;
+
   /// No description provided for @updateAutomatic.
   ///
   /// In en, this message translates to:

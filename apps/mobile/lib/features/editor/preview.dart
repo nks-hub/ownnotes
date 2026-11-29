@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/markdown/live_styling.dart';
 import '../../core/markdown/markdown_document.dart';
 import '../../design/design.dart';
+import '../../design/panel_scrollbar.dart';
 import '../../l10n/app_localizations.dart';
 import 'preview_segments.dart';
 import 'preview_image.dart';
@@ -207,31 +208,34 @@ class _MarkdownPreviewState extends State<MarkdownPreview> {
   @override
   Widget build(BuildContext context) {
     final segments = buildPreviewSegments(widget.text);
-    return Listener(
-      onPointerDown: (e) {
-        _down = e.position;
-        _downAt = e.timeStamp;
-        _tapConsumed = false;
-      },
-      onPointerUp: _pointerUp,
-      onPointerCancel: (_) => _down = null,
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(
-          isDesktopApp ? 12 : 16,
-          isDesktopApp ? 8 : 16,
-          isDesktopApp ? 12 : 16,
-          widget.bottomPadding,
-        ),
-        children: [
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: OwnShape.editorMeasure,
-              ),
-              child: _Segments(state: this, segments: segments),
-            ),
+    return PanelScrollbar(
+      builder: (scroll) => Listener(
+        onPointerDown: (e) {
+          _down = e.position;
+          _downAt = e.timeStamp;
+          _tapConsumed = false;
+        },
+        onPointerUp: _pointerUp,
+        onPointerCancel: (_) => _down = null,
+        child: ListView(
+          controller: scroll,
+          padding: EdgeInsets.fromLTRB(
+            isDesktopApp ? 12 : 16,
+            isDesktopApp ? 8 : 16,
+            isDesktopApp ? 12 : 16,
+            widget.bottomPadding,
           ),
-        ],
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: OwnShape.editorMeasure,
+                ),
+                child: _Segments(state: this, segments: segments),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

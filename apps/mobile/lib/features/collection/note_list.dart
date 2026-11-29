@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import '../../design/design.dart';
+import '../../design/panel_scrollbar.dart';
 import '../../l10n/app_localizations.dart';
 import '../note_rows.dart';
 import '../note_tile.dart';
@@ -56,76 +57,81 @@ class NoteListView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final selecting = selected.isNotEmpty;
-    return ListView.builder(
+    return PanelScrollbar(
       controller: controller,
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(top: OwnSpace.xs, bottom: 88),
-      itemCount: rows.length,
-      itemBuilder: (context, i) {
-        final row = rows[i];
-        final note = row.note;
-        final isSelected = selecting
-            ? selected.contains(note.id)
-            : openId == note.id;
-        final tile = NoteTile(
-          key: ValueKey('tile-${note.id}'),
-          row: row,
-          showCategory: showCategory,
-          selected: isSelected,
-          checked: selecting && isSelected,
-          onTap: () =>
-              selecting ? actions.onToggleSelect(row) : actions.onOpen(row),
-          onLongPress: selecting ? null : () => actions.onToggleSelect(row),
-          onMenu: selecting ? null : () => actions.onMenu(row),
-          onRetry: () => actions.onRetry(row),
-          customActions: selecting
-              ? const {}
-              : {
-                  if (canFavorite(note))
-                    CustomSemanticsAction(
-                      label: note.favorite ? l.rowFavoriteOff : l.rowFavoriteOn,
-                    ): () =>
-                        actions.onFavorite(row),
-                  CustomSemanticsAction(label: l.rowMenu(row.title)): () =>
-                      actions.onMenu(row),
-                },
-        );
-        final favoriteSwipe = canFavorite(note);
-        final moreSwipe = canMove(row) || canDelete(note);
-        if (selecting || !favoriteSwipe && !moreSwipe) return tile;
-        return Dismissible(
-          key: ValueKey('swipe-${note.id}'),
-          direction: !favoriteSwipe
-              ? DismissDirection.startToEnd
-              : !moreSwipe
-              ? DismissDirection.endToStart
-              : DismissDirection.horizontal,
-          dismissThresholds: const {
-            DismissDirection.startToEnd: 0.3,
-            DismissDirection.endToStart: 0.3,
-          },
-          background: _SwipeBackground(
-            alignment: AlignmentDirectional.centerStart,
-            icon: Icons.drive_file_move_outlined,
-            label: '${l.moveNote} · ${l.delete}',
-          ),
-          secondaryBackground: _SwipeBackground(
-            alignment: AlignmentDirectional.centerEnd,
-            icon: note.favorite ? Icons.star : Icons.star_outline,
-            label: note.favorite ? l.rowFavoriteOff : l.rowFavoriteOn,
-          ),
-          // The row always snaps back; the data change moves it, if at all.
-          confirmDismiss: (direction) async {
-            if (direction == DismissDirection.endToStart) {
-              if (canFavorite(note)) actions.onFavorite(row);
-            } else {
-              actions.onMoreSwipe(row);
-            }
-            return false;
-          },
-          child: tile,
-        );
-      },
+      builder: (scroll) => ListView.builder(
+        controller: scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(top: OwnSpace.xs, bottom: 88),
+        itemCount: rows.length,
+        itemBuilder: (context, i) {
+          final row = rows[i];
+          final note = row.note;
+          final isSelected = selecting
+              ? selected.contains(note.id)
+              : openId == note.id;
+          final tile = NoteTile(
+            key: ValueKey('tile-${note.id}'),
+            row: row,
+            showCategory: showCategory,
+            selected: isSelected,
+            checked: selecting && isSelected,
+            onTap: () =>
+                selecting ? actions.onToggleSelect(row) : actions.onOpen(row),
+            onLongPress: selecting ? null : () => actions.onToggleSelect(row),
+            onMenu: selecting ? null : () => actions.onMenu(row),
+            onRetry: () => actions.onRetry(row),
+            customActions: selecting
+                ? const {}
+                : {
+                    if (canFavorite(note))
+                      CustomSemanticsAction(
+                        label: note.favorite
+                            ? l.rowFavoriteOff
+                            : l.rowFavoriteOn,
+                      ): () =>
+                          actions.onFavorite(row),
+                    CustomSemanticsAction(label: l.rowMenu(row.title)): () =>
+                        actions.onMenu(row),
+                  },
+          );
+          final favoriteSwipe = canFavorite(note);
+          final moreSwipe = canMove(row) || canDelete(note);
+          if (selecting || !favoriteSwipe && !moreSwipe) return tile;
+          return Dismissible(
+            key: ValueKey('swipe-${note.id}'),
+            direction: !favoriteSwipe
+                ? DismissDirection.startToEnd
+                : !moreSwipe
+                ? DismissDirection.endToStart
+                : DismissDirection.horizontal,
+            dismissThresholds: const {
+              DismissDirection.startToEnd: 0.3,
+              DismissDirection.endToStart: 0.3,
+            },
+            background: _SwipeBackground(
+              alignment: AlignmentDirectional.centerStart,
+              icon: Icons.drive_file_move_outlined,
+              label: '${l.moveNote} · ${l.delete}',
+            ),
+            secondaryBackground: _SwipeBackground(
+              alignment: AlignmentDirectional.centerEnd,
+              icon: note.favorite ? Icons.star : Icons.star_outline,
+              label: note.favorite ? l.rowFavoriteOff : l.rowFavoriteOn,
+            ),
+            // The row always snaps back; the data change moves it, if at all.
+            confirmDismiss: (direction) async {
+              if (direction == DismissDirection.endToStart) {
+                if (canFavorite(note)) actions.onFavorite(row);
+              } else {
+                actions.onMoreSwipe(row);
+              }
+              return false;
+            },
+            child: tile,
+          );
+        },
+      ),
     );
   }
 }

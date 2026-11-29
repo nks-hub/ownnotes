@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/platforms.dart';
 import '../design/design.dart';
+import '../design/panel_scrollbar.dart';
 import '../l10n/app_localizations.dart';
 import 'collection/saved_views.dart';
 import 'note_rows.dart';
@@ -151,9 +152,12 @@ class CategoryPanel extends StatelessWidget {
     return Material(
       color: context.own.document,
       child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(vertical: OwnSpace.s),
-          children: entries,
+        child: PanelScrollbar(
+          builder: (controller) => ListView(
+            controller: controller,
+            padding: const EdgeInsets.symmetric(vertical: OwnSpace.s),
+            children: entries,
+          ),
         ),
       ),
     );

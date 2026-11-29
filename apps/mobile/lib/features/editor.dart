@@ -14,6 +14,7 @@ import '../data/attachments/providers.dart';
 import '../data/runtime.dart';
 import '../data/settings.dart';
 import '../design/design.dart';
+import '../design/panel_scrollbar.dart';
 import '../l10n/app_localizations.dart';
 import 'checklist/checklist_screen.dart';
 import 'editor/document_header.dart';

@@ -774,6 +774,8 @@
       }
     }
   },
+  "resizeCategories": "Breite der Kategorien ändern",
+  "resizeNoteList": "Breite der Notizliste ändern",
   "updateAutomatic": "Automatisch nach Updates suchen",
   "updateCheck": "Nach Updates suchen",
   "updateCurrent": "OwnNotes ist auf dem neuesten Stand.",

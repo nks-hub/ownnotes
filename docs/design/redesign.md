@@ -711,11 +711,11 @@ The widget-content policy is defined in section 9.
 | 840–1279 | List and editor; categories in drawer |
 | 1280+ | Optional 300 px navigation (240 wrapped "All notes" in Czech), approximately 320 px list, remaining editor |
 
-On desktop the category column uses 216–256 logical pixels. At the default text size the list uses 252–352 logical pixels. The editor shares one top bar between title and category, and one bottom bar between formatting and save status when space permits.
+On desktop the category column starts at 216–256 logical pixels. At the default text size the list starts at 252–352 logical pixels. Drag the divider or focus it and use the arrow keys to resize a panel. The device remembers the chosen widths and limits them to the available space. The editor shares one top bar between title and category, and one bottom bar between formatting and save status when space permits.
 
 The 600 px step exists for the inner display of book-style foldables (about 670–830 px), which an open device does not always report as folded.
 
-Foldables: a vertical fold or hinge with at least 280 px on each side puts the list on one side and the editor on the other, so nothing crosses the fold. A half-open device lying like a laptop (horizontal fold) shows the note above the fold and the list below it, where the keyboard comes up.
+With at least 280 px on either side, a flat vertical crease gives the list divider its initial position. A physical hinge or a half-open book keeps the panels on separate sides. A half-open device lying like a laptop shows the note above the fold and the list below it, where the keyboard comes up.
 
 At larger text, collapse navigation first, then use one pane. Forms remain approximately 480–560 px wide.
 
