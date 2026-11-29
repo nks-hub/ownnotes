@@ -41,8 +41,15 @@ try {
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
     $archive = [IO.Compression.ZipFile]::Open($tempZip, [IO.Compression.ZipArchiveMode]::Create)
     try {
-        foreach ($file in Get-ChildItem -LiteralPath $bundle -File -Recurse) {
-            if ($file.Extension -in '.pdb', '.exp', '.ilk', '.lib') { continue }
+        # Sentry can create process state beside the executable after a local run.
+        # Include the same release payload as the installer.
+        $files = @(
+            Get-Item -LiteralPath (Join-Path $bundle 'OwnNotes.exe'), (Join-Path $bundle 'crashpad_handler.exe')
+            Get-ChildItem -LiteralPath $bundle -File -Filter '*.dll'
+            Get-Item -LiteralPath (Join-Path $bundle 'data/app.so'), (Join-Path $bundle 'data/icudtl.dat')
+            Get-ChildItem -LiteralPath (Join-Path $bundle 'data/flutter_assets') -File -Recurse -Force
+        )
+        foreach ($file in $files) {
             $relative = $file.FullName.Substring($bundle.Length + 1).Replace('\', '/')
             [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $relative)
         }

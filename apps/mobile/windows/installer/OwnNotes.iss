@@ -39,7 +39,12 @@ czech.NewerVersionInstalled=V počítači je již novější verze OwnNotes.
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "{#BundleDir}\*"; DestDir: "{app}"; Excludes: "*.pdb,*.exp,*.ilk,*.lib"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#BundleDir}\OwnNotes.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#BundleDir}\crashpad_handler.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#BundleDir}\*.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#BundleDir}\data\app.so"; DestDir: "{app}\data"; Flags: ignoreversion
+Source: "{#BundleDir}\data\icudtl.dat"; DestDir: "{app}\data"; Flags: ignoreversion
+Source: "{#BundleDir}\data\flutter_assets\*"; DestDir: "{app}\data\flutter_assets"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#LicensePath}"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 [Icons]
