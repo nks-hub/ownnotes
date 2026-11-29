@@ -25,7 +25,7 @@ def serve(directory):
     token = secrets.token_urlsafe(20)
     expected_auth = "Basic " + base64.b64encode(f"example:{password}".encode()).decode()
     grant = threading.Event()
-    notes = {1: dict(id=1, title="Welcome fixture", content="Sample notebook",
+    notes = {1: dict(id=1, title="Welcome fixture", content="Sample notebook\n\nSecond paragraph",
                      category="", favorite=False, readonly=False, modified=1, etag="first")}
 
     class Handler(BaseHTTPRequestHandler):
