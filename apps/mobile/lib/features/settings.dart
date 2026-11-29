@@ -108,17 +108,8 @@ class SettingsScreen extends ConsumerWidget {
               onChanged: (v) =>
                   controller.update(settings.copyWith(monospace: v)),
             ),
-            ListTile(
-              leading: const Icon(Icons.format_size_outlined),
-              title: Text(l.textSize),
-              trailing: Text('${settings.fontSize.round()}'),
-            ),
-            Slider(
-              min: 12,
-              max: 28,
-              divisions: 8,
-              label: '${settings.fontSize.round()}',
-              semanticFormatterCallback: (v) => '${v.round()}',
+            FontSizeControl(
+              label: l.textSize,
               value: settings.fontSize,
               onChanged: (v) =>
                   controller.update(settings.copyWith(fontSize: v)),

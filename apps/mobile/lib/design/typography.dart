@@ -44,17 +44,26 @@ abstract final class OwnType {
 
   /// Material text theme built from the roles above. The roles are merged
   /// into [base] so the platform font family it carries is kept.
-  static TextTheme textTheme(TextTheme base) {
+  static TextTheme textTheme(TextTheme base, {required bool desktop}) {
     TextStyle? m(TextStyle? s, TextStyle role) => s?.merge(role) ?? role;
+    final heading = desktop ? _role(19, 24, FontWeight.w700) : screenTitle;
+    final uiBody = desktop ? _role(14, 20, FontWeight.w400) : body;
     return base.copyWith(
+      headlineLarge: m(base.headlineLarge, welcomeTitle),
       displaySmall: m(base.displaySmall, welcomeTitle),
       headlineMedium: m(base.headlineMedium, documentTitle),
-      headlineSmall: m(base.headlineSmall, screenTitle),
-      titleLarge: m(base.titleLarge, screenTitle),
-      titleMedium: m(base.titleMedium, sectionHeading),
-      titleSmall: m(base.titleSmall, noteRowTitle),
+      headlineSmall: m(base.headlineSmall, heading),
+      titleLarge: m(base.titleLarge, heading),
+      titleMedium: m(
+        base.titleMedium,
+        desktop ? _role(16, 22, FontWeight.w600) : sectionHeading,
+      ),
+      titleSmall: m(
+        base.titleSmall,
+        desktop ? _role(15, 20, FontWeight.w600) : noteRowTitle,
+      ),
       bodyLarge: m(base.bodyLarge, body),
-      bodyMedium: m(base.bodyMedium, body),
+      bodyMedium: m(base.bodyMedium, uiBody),
       bodySmall: m(base.bodySmall, metadata),
       labelLarge: m(base.labelLarge, button),
       labelMedium: m(base.labelMedium, metadata),

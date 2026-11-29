@@ -3,8 +3,7 @@ import '../tokens.dart';
 
 enum OwnButtonKind { primary, secondary, text, destructive }
 
-/// A button with a 48 px minimum height and a wrapping label. The label is
-/// never ellipsised; [fullWidth] stretches it for stacked layouts.
+/// A button with a wrapping label. [fullWidth] stretches it for stacked layouts.
 class OwnButton extends StatelessWidget {
   const OwnButton({
     required this.label,

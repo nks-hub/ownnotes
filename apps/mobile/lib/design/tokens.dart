@@ -209,9 +209,9 @@ abstract final class OwnSpace {
 /// Corner radii and sizes (spec 3.6).
 abstract final class OwnShape {
   static const double compactRadius = 8;
-  static const double controlRadius = 16;
-  static const double navItemRadius = 12;
-  static const double sheetRadius = 24;
+  static const double controlRadius = 10;
+  static const double navItemRadius = 8;
+  static const double sheetRadius = 16;
 
   /// Minimum size of every shared touch target.
   static const double target = 48;

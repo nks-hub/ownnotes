@@ -64,8 +64,8 @@ class _StartupState extends State<Startup> {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       localeListResolutionCallback: resolveLocale,
-      theme: OwnTheme.light(),
-      darkTheme: OwnTheme.dark(),
+      theme: OwnTheme.light(MediaQuery.textScalerOf(context)),
+      darkTheme: OwnTheme.dark(MediaQuery.textScalerOf(context)),
       home: Builder(
         builder: (context) {
           final l = AppLocalizations.of(context)!;
@@ -114,8 +114,8 @@ class OwnNotesApp extends ConsumerWidget {
     localeListResolutionCallback: resolveLocale,
     locale: ref.watch(localeProvider),
     themeMode: ref.watch(themeModeProvider),
-    theme: OwnTheme.light(),
-    darkTheme: OwnTheme.dark(),
+    theme: OwnTheme.light(MediaQuery.textScalerOf(context)),
+    darkTheme: OwnTheme.dark(MediaQuery.textScalerOf(context)),
     builder: (context, child) => AppLock(child: child!),
     home: const HomeScreen(),
   );

@@ -30,64 +30,62 @@ final class LoginEntry extends StatelessWidget {
     final strings = AppLocalizations.of(context)!;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final desktop = constraints.maxWidth >= 900;
-        final content = desktop
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: _Introduction(
-                      key: const Key('onboarding-introduction'),
-                      strings: strings,
-                    ),
-                  ),
-                  const SizedBox(width: 48),
-                  SizedBox(
-                    width: 420,
-                    child: _ServerCard(
-                      key: const Key('onboarding-server-card'),
-                      controller: serverController,
-                      focusNode: serverFocus,
-                      busy: busy,
-                      phase: phase,
-                      reauthentication: reauthentication,
-                      errorMessage: errorMessage,
-                      onConnect: onConnect,
-                      onScan: onScan,
-                    ),
-                  ),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Introduction(
-                    key: const Key('onboarding-introduction'),
-                    strings: strings,
-                  ),
-                  const SizedBox(height: 24),
-                  _ServerCard(
-                    key: const Key('onboarding-server-card'),
-                    controller: serverController,
-                    focusNode: serverFocus,
-                    busy: busy,
-                    phase: phase,
-                    reauthentication: reauthentication,
-                    errorMessage: errorMessage,
-                    onConnect: onConnect,
-                    onScan: onScan,
-                  ),
-                ],
-              );
+        final typeScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        final sideBySide =
+            constraints.maxWidth >= 760 * typeScale.clamp(1.0, 2.0);
+        final introduction = _Introduction(strings: strings);
+        final form = _ServerCard(
+          key: const Key('onboarding-server-card'),
+          controller: serverController,
+          focusNode: serverFocus,
+          busy: busy,
+          phase: phase,
+          reauthentication: reauthentication,
+          errorMessage: errorMessage,
+          onConnect: onConnect,
+          onScan: onScan,
+        );
+        final credentials = _CredentialInfo(strings: strings);
         return SingleChildScrollView(
           padding: EdgeInsets.symmetric(
-            horizontal: desktop ? 48 : 20,
-            vertical: desktop ? 40 : 24,
+            horizontal: sideBySide ? 28 : 16,
+            vertical: 12,
           ),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1120),
-              child: content,
+              constraints: BoxConstraints(maxWidth: sideBySide ? 880 : 480),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (Navigator.canPop(context)) const BackButton(),
+                  const SizedBox(height: 8),
+                  if (sideBySide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              introduction,
+                              const SizedBox(height: 16),
+                              credentials,
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 32),
+                        Expanded(child: form),
+                      ],
+                    )
+                  else ...[
+                    introduction,
+                    const SizedBox(height: 16),
+                    form,
+                    const SizedBox(height: 12),
+                    credentials,
+                  ],
+                ],
+              ),
             ),
           ),
         );
@@ -107,77 +105,44 @@ final class _Introduction extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const LoginBrandMark(),
-        const SizedBox(height: 24),
-        Text(strings.onboardingTitle, style: textTheme.headlineLarge),
-        const SizedBox(height: 12),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
-          child: Text(
-            strings.onboardingBody,
-            style: textTheme.bodyLarge?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+        Row(
+          children: [
+            const LoginBrandMark(size: 40),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                strings.onboardingTitle,
+                style: textTheme.headlineSmall,
+              ),
             ),
-          ),
+          ],
         ),
-        const SizedBox(height: 28),
-        _FeatureLine(
-          icon: Icons.hub_outlined,
-          title: strings.multiServerTitle,
-          body: strings.multiServerBody,
-        ),
-        const SizedBox(height: 18),
-        _FeatureLine(
-          icon: Icons.shield_outlined,
-          title: strings.secureTitle,
-          body: strings.secureBody,
-        ),
+        const SizedBox(height: 12),
+        Text(strings.onboardingBody, style: textTheme.bodyMedium),
       ],
     );
   }
 }
 
-final class _FeatureLine extends StatelessWidget {
-  const _FeatureLine({
-    required this.icon,
-    required this.title,
-    required this.body,
-  });
+final class _CredentialInfo extends StatelessWidget {
+  const _CredentialInfo({required this.strings});
 
-  final IconData icon;
-  final String title;
-  final String body;
+  final AppLocalizations strings;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: scheme.primaryContainer,
-            borderRadius: BorderRadius.circular(15),
-          ),
-          child: Icon(icon, color: scheme.onPrimaryContainer),
+        Icon(
+          Icons.shield_outlined,
+          size: 18,
+          color: theme.colorScheme.onSurfaceVariant,
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: 8),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 3),
-              Text(
-                body,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
+          child: Text(strings.secureBody, style: theme.textTheme.bodySmall),
         ),
       ],
     );
@@ -212,7 +177,7 @@ final class _ServerCard extends StatelessWidget {
     return Card(
       semanticContainer: false,
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -222,7 +187,7 @@ final class _ServerCard extends StatelessWidget {
                   : strings.addServerTitle,
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
             TextField(
               controller: controller,
               focusNode: focusNode,
@@ -246,7 +211,7 @@ final class _ServerCard extends StatelessWidget {
                 child: _InlineError(message: errorMessage!),
               ),
             ],
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: busy ? null : onConnect,
               icon: busy
@@ -332,16 +297,16 @@ final class LoginWaiting extends StatelessWidget {
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
+          constraints: const BoxConstraints(maxWidth: 440),
           child: Card(
             child: Padding(
-              padding: const EdgeInsets.all(28),
+              padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  const LoginBrandMark(size: 64),
-                  const SizedBox(height: 28),
+                  const LoginBrandMark(size: 44),
+                  const SizedBox(height: 16),
                   const CircularProgressIndicator(),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
                   Text(
                     strings.waitingForLogin,
                     textAlign: TextAlign.center,
@@ -361,7 +326,7 @@ final class LoginWaiting extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
                   OutlinedButton.icon(
                     onPressed: saving ? null : onCancel,
                     icon: const Icon(Icons.close_rounded),

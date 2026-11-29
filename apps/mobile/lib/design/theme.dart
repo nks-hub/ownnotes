@@ -1,12 +1,16 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../core/platforms.dart';
 import 'tokens.dart';
 import 'typography.dart';
 
 /// Material 3 themes with the OwnNotes colour roles (spec sections 3.2-3.6).
 /// Use as `theme: OwnTheme.light(), darkTheme: OwnTheme.dark()`.
 abstract final class OwnTheme {
-  static ThemeData light() => _build(OwnColors.light, Brightness.light);
-  static ThemeData dark() => _build(OwnColors.dark, Brightness.dark);
+  static ThemeData light([TextScaler scaler = TextScaler.noScaling]) =>
+      _build(OwnColors.light, Brightness.light, scaler);
+  static ThemeData dark([TextScaler scaler = TextScaler.noScaling]) =>
+      _build(OwnColors.dark, Brightness.dark, scaler);
 
   /// Colour scheme mapped from the roles. [OwnColors.canvas] is the surface;
   /// the document colour is the lowest container and the raised surface the
@@ -52,22 +56,36 @@ abstract final class OwnTheme {
     );
   }
 
-  static ThemeData _build(OwnColors c, Brightness brightness) {
+  static ThemeData _build(
+    OwnColors c,
+    Brightness brightness,
+    TextScaler scaler,
+  ) {
+    final desktop = isDesktopApp;
     final scheme = OwnTheme.scheme(c, brightness);
     final base = ThemeData(colorScheme: scheme, useMaterial3: true);
     final text = OwnType.textTheme(
       base.textTheme,
+      desktop: desktop,
     ).apply(bodyColor: c.text, displayColor: c.text);
     final control = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(OwnShape.controlRadius),
     );
-    const buttonSize = Size(64, OwnShape.target);
-    const buttonPadding = EdgeInsets.symmetric(horizontal: 20, vertical: 12);
+    final buttonSize = Size(64, desktop ? 36 : OwnShape.target);
+    final buttonPadding = EdgeInsets.symmetric(
+      horizontal: desktop ? 14 : 20,
+      vertical: desktop ? 7 : 12,
+    );
+    final heading = text.titleLarge!;
+    final toolbarHeight = math.max(
+      desktop ? 44.0 : kToolbarHeight,
+      scaler.scale(heading.fontSize!) * heading.height! + 8,
+    );
     BorderSide? ring(Set<WidgetState> s, BorderSide? rest) =>
         s.contains(WidgetState.focused)
         ? BorderSide(color: c.accent, width: OwnShape.focusRing)
         : rest;
-    final outlineSide = BorderSide(color: c.outline, width: 2);
+    final outlineSide = BorderSide(color: c.outline, width: 1);
 
     return base.copyWith(
       colorScheme: scheme,
@@ -79,6 +97,8 @@ abstract final class OwnTheme {
       dividerTheme: DividerThemeData(color: c.divider, space: 1, thickness: 1),
       iconTheme: IconThemeData(color: c.text, size: OwnShape.icon),
       appBarTheme: AppBarTheme(
+        toolbarHeight: toolbarHeight,
+        titleSpacing: desktop ? 12 : null,
         backgroundColor: c.canvas,
         foregroundColor: c.text,
         elevation: 0,
@@ -90,7 +110,8 @@ abstract final class OwnTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(64, 52),
+          visualDensity: desktop ? VisualDensity.standard : null,
+          minimumSize: desktop ? buttonSize : const Size(64, 52),
           padding: buttonPadding,
           shape: control,
           textStyle: OwnType.button,
@@ -103,6 +124,7 @@ abstract final class OwnTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style:
             OutlinedButton.styleFrom(
+              visualDensity: desktop ? VisualDensity.standard : null,
               minimumSize: buttonSize,
               padding: buttonPadding,
               shape: control,
@@ -116,6 +138,7 @@ abstract final class OwnTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          visualDensity: desktop ? VisualDensity.standard : null,
           minimumSize: buttonSize,
           padding: buttonPadding,
           shape: control,
@@ -125,7 +148,9 @@ abstract final class OwnTheme {
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
-          minimumSize: const Size.square(OwnShape.target),
+          minimumSize: Size.square(desktop ? 36 : OwnShape.target),
+          iconSize: desktop ? 20 : OwnShape.icon,
+          visualDensity: VisualDensity.standard,
           foregroundColor: c.text,
         ),
       ),
@@ -136,14 +161,15 @@ abstract final class OwnTheme {
         shape: control,
       ),
       inputDecorationTheme: InputDecorationTheme(
+        isDense: desktop,
         filled: true,
         fillColor: c.document,
         labelStyle: TextStyle(color: c.textSecondary),
         helperStyle: OwnType.metadata.copyWith(color: c.textSecondary),
         errorStyle: OwnType.metadata.copyWith(color: c.error),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: OwnSpace.l,
-          vertical: OwnSpace.l,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: desktop ? OwnSpace.m : OwnSpace.l,
+          vertical: desktop ? 10 : OwnSpace.l,
         ),
         enabledBorder: _field(outlineSide),
         disabledBorder: _field(BorderSide(color: c.divider)),
@@ -196,7 +222,10 @@ abstract final class OwnTheme {
         textColor: c.text,
         selectedColor: c.onSelected,
         selectedTileColor: c.selected,
-        minVerticalPadding: OwnSpace.s,
+        minVerticalPadding: desktop ? OwnSpace.xs : OwnSpace.s,
+        minLeadingWidth: desktop ? 24 : null,
+        horizontalTitleGap: desktop ? 12 : null,
+        titleTextStyle: desktop ? text.bodyMedium : null,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(OwnShape.navItemRadius),
         ),
