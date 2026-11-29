@@ -773,5 +773,16 @@
         "type": "String"
       }
     }
-  }
+  },
+  "updateAutomatic": "Automatisch nach Updates suchen",
+  "updateCheck": "Nach Updates suchen",
+  "updateCurrent": "OwnNotes ist auf dem neuesten Stand.",
+  "updateFailed": "Updates konnten nicht geprüft werden. Versuche es später erneut.",
+  "updateAvailable": "{version} ist verfügbar",
+  "updateInstall": "Update installieren",
+  "updateInstallHint": "Das Installationsprogramm startet OwnNotes neu. Deine Notizen und Konten bleiben erhalten.",
+  "updateReleaseNotes": "Versionshinweise",
+  "updateUnverified": "Die heruntergeladene Datei konnte nicht verifiziert werden.",
+  "updateInstallFailed": "Das Update konnte nicht installiert werden.",
+  "updateStarted": "Das Installationsprogramm wurde gestartet."
 }

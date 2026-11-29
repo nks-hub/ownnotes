@@ -729,7 +729,8 @@ extension _NotebookView on _HomeScreenState {
   void _openSettings(Account account) => Navigator.of(context).push<void>(
     MaterialPageRoute(
       settings: const RouteSettings(name: '/settings'),
-      builder: (_) => SettingsScreen(account: account),
+      builder: (_) =>
+          SettingsScreen(account: account, prepareUpdate: _pane.close),
     ),
   );
 

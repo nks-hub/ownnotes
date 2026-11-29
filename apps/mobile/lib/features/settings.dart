@@ -11,6 +11,7 @@ import '../data/settings.dart';
 import '../data/background_policy.dart';
 import '../l10n/app_localizations.dart';
 import 'about.dart';
+import 'updates/desktop_update_widgets.dart';
 import 'accounts.dart';
 import 'lock.dart' show localAuthProvider;
 import 'templates/templates_screen.dart';
@@ -28,8 +29,9 @@ const _languages = <(String?, String)>[
 ];
 
 class SettingsScreen extends ConsumerWidget {
-  const SettingsScreen({required this.account, super.key});
+  const SettingsScreen({required this.account, this.prepareUpdate, super.key});
   final Account account;
+  final Future<bool> Function()? prepareUpdate;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -190,6 +192,7 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => _accounts(context, ref),
             ),
             SettingsSection(l.settingsAbout),
+            if (isDesktopApp) DesktopUpdateSettings(prepare: prepareUpdate),
             ListTile(
               leading: const Icon(Icons.info_outline),
               title: Text(l.appTitle),

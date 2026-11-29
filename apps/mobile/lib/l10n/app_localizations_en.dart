@@ -2030,4 +2030,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get unexpectedError =>
       'Something went wrong. No account data was changed.';
+
+  @override
+  String get updateAutomatic => 'Check for updates automatically';
+
+  @override
+  String get updateCheck => 'Check for updates';
+
+  @override
+  String get updateCurrent => 'OwnNotes is up to date.';
+
+  @override
+  String get updateFailed => 'Could not check for updates. Try again later.';
+
+  @override
+  String updateAvailable(String version) {
+    return '$version is available';
+  }
+
+  @override
+  String get updateInstall => 'Install update';
+
+  @override
+  String get updateInstallHint =>
+      'The installer will restart OwnNotes. Your notes and accounts will be kept.';
+
+  @override
+  String get updateReleaseNotes => 'Release notes';
+
+  @override
+  String get updateUnverified => 'The download could not be verified.';
+
+  @override
+  String get updateInstallFailed => 'The update could not be installed.';
+
+  @override
+  String get updateStarted => 'The installer has started.';
 }

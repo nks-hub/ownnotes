@@ -2053,4 +2053,43 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get unexpectedError =>
       'Ein Fehler ist aufgetreten. Es wurden keine Kontodaten geändert.';
+
+  @override
+  String get updateAutomatic => 'Automatisch nach Updates suchen';
+
+  @override
+  String get updateCheck => 'Nach Updates suchen';
+
+  @override
+  String get updateCurrent => 'OwnNotes ist auf dem neuesten Stand.';
+
+  @override
+  String get updateFailed =>
+      'Updates konnten nicht geprüft werden. Versuche es später erneut.';
+
+  @override
+  String updateAvailable(String version) {
+    return '$version ist verfügbar';
+  }
+
+  @override
+  String get updateInstall => 'Update installieren';
+
+  @override
+  String get updateInstallHint =>
+      'Das Installationsprogramm startet OwnNotes neu. Deine Notizen und Konten bleiben erhalten.';
+
+  @override
+  String get updateReleaseNotes => 'Versionshinweise';
+
+  @override
+  String get updateUnverified =>
+      'Die heruntergeladene Datei konnte nicht verifiziert werden.';
+
+  @override
+  String get updateInstallFailed =>
+      'Das Update konnte nicht installiert werden.';
+
+  @override
+  String get updateStarted => 'Das Installationsprogramm wurde gestartet.';
 }

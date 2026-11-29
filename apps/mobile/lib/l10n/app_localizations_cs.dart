@@ -2058,4 +2058,41 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get unexpectedError => 'Něco se nepodařilo. Data účtu nebyla změněna.';
+
+  @override
+  String get updateAutomatic => 'Automaticky kontrolovat aktualizace';
+
+  @override
+  String get updateCheck => 'Zkontrolovat aktualizace';
+
+  @override
+  String get updateCurrent => 'Používáš aktuální verzi OwnNotes.';
+
+  @override
+  String get updateFailed =>
+      'Aktualizace se nepodařilo zkontrolovat. Zkus to později.';
+
+  @override
+  String updateAvailable(String version) {
+    return 'Je k dispozici $version';
+  }
+
+  @override
+  String get updateInstall => 'Nainstalovat aktualizaci';
+
+  @override
+  String get updateInstallHint =>
+      'Instalátor restartuje OwnNotes. Tvé poznámky a účty zůstanou uložené.';
+
+  @override
+  String get updateReleaseNotes => 'Změny ve verzi';
+
+  @override
+  String get updateUnverified => 'Stažený soubor se nepodařilo ověřit.';
+
+  @override
+  String get updateInstallFailed => 'Aktualizaci se nepodařilo nainstalovat.';
+
+  @override
+  String get updateStarted => 'Instalátor byl spuštěn.';
 }

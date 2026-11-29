@@ -776,5 +776,16 @@
   "serverNotInstalled": "Nextcloud na tomto serveru zatím není nainstalovaný.",
   "serverUnavailable": "Server se nepodařilo kontaktovat. Zkontrolujte adresu a připojení.",
   "serverUpgrade": "Server musí nejdřív dokončit aktualizaci databáze.",
-  "unexpectedError": "Něco se nepodařilo. Data účtu nebyla změněna."
+  "unexpectedError": "Něco se nepodařilo. Data účtu nebyla změněna.",
+  "updateAutomatic": "Automaticky kontrolovat aktualizace",
+  "updateCheck": "Zkontrolovat aktualizace",
+  "updateCurrent": "Používáš aktuální verzi OwnNotes.",
+  "updateFailed": "Aktualizace se nepodařilo zkontrolovat. Zkus to později.",
+  "updateAvailable": "Je k dispozici {version}",
+  "updateInstall": "Nainstalovat aktualizaci",
+  "updateInstallHint": "Instalátor restartuje OwnNotes. Tvé poznámky a účty zůstanou uložené.",
+  "updateReleaseNotes": "Změny ve verzi",
+  "updateUnverified": "Stažený soubor se nepodařilo ověřit.",
+  "updateInstallFailed": "Aktualizaci se nepodařilo nainstalovat.",
+  "updateStarted": "Instalátor byl spuštěn."
 }

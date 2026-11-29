@@ -42,6 +42,7 @@ import 'recovery.dart';
 import 'search/filter_row.dart';
 import 'search/search_filters.dart';
 import 'settings.dart';
+import 'updates/desktop_update_widgets.dart';
 
 part 'collection/notebook_view.dart';
 
@@ -853,7 +854,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final accounts = ref.watch(accountsProvider);
     // The widget hides titles while the app lock is on.
     final locked = ref.watch(settingsProvider.select((s) => s.lock));
-    return accounts.when(
+    final notebook = accounts.when(
       loading: () => Scaffold(body: _ListSkeleton(label: l.checkingForUpdates)),
       error: (_, _) => Scaffold(
         body: OwnStateView.error(
@@ -892,6 +893,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         return _screen(account, accounts, locked, l);
       },
     );
+    return DesktopUpdateHost(prepare: _pane.close, child: notebook);
   }
 
   void _setSubtree(String path) => setState(() => _subtree = path);

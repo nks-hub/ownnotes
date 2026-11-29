@@ -989,5 +989,23 @@
   "serverNotInstalled": "Nextcloud is not installed on this server yet.",
   "serverUnavailable": "The server could not be reached. Check the address and your connection.",
   "serverUpgrade": "The server must finish its database upgrade first.",
-  "unexpectedError": "Something went wrong. No account data was changed."
+  "unexpectedError": "Something went wrong. No account data was changed.",
+  "updateAutomatic": "Check for updates automatically",
+  "updateCheck": "Check for updates",
+  "updateCurrent": "OwnNotes is up to date.",
+  "updateFailed": "Could not check for updates. Try again later.",
+  "updateAvailable": "{version} is available",
+  "updateInstall": "Install update",
+  "updateInstallHint": "The installer will restart OwnNotes. Your notes and accounts will be kept.",
+  "updateReleaseNotes": "Release notes",
+  "updateUnverified": "The download could not be verified.",
+  "updateInstallFailed": "The update could not be installed.",
+  "updateStarted": "The installer has started.",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -3429,6 +3429,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. No account data was changed.'**
   String get unexpectedError;
+
+  /// No description provided for @updateAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates automatically'**
+  String get updateAutomatic;
+
+  /// No description provided for @updateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get updateCheck;
+
+  /// No description provided for @updateCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'OwnNotes is up to date.'**
+  String get updateCurrent;
+
+  /// No description provided for @updateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check for updates. Try again later.'**
+  String get updateFailed;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{version} is available'**
+  String updateAvailable(String version);
+
+  /// No description provided for @updateInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install update'**
+  String get updateInstall;
+
+  /// No description provided for @updateInstallHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The installer will restart OwnNotes. Your notes and accounts will be kept.'**
+  String get updateInstallHint;
+
+  /// No description provided for @updateReleaseNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Release notes'**
+  String get updateReleaseNotes;
+
+  /// No description provided for @updateUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'The download could not be verified.'**
+  String get updateUnverified;
+
+  /// No description provided for @updateInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The update could not be installed.'**
+  String get updateInstallFailed;
+
+  /// No description provided for @updateStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'The installer has started.'**
+  String get updateStarted;
 }
 
 class _AppLocalizationsDelegate
