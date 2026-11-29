@@ -1,1 +1,1 @@
-Zamkni testovací poznámku na serveru Nextcloud a zkontroluj v telefonu, kdo ji drží. Vyzkoušej odemknutí vlastního souboru. U zamčené poznámky s místní úpravou ověř, že jde uložit kopii. Na iPadu otevři a zavři panel kategorií.
+Otevři poznámku s nadpisem a několika odstavci. Klepni doprostřed slova ve druhém odstavci, něco napiš a použij tučné písmo. Zkontroluj nadpis a okolní odstavce. Otevři zdrojový Markdown a po zavření a novém otevření poznámky ověř uložené změny.

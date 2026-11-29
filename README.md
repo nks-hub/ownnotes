@@ -14,7 +14,7 @@
 
 - 👥 **Accounts** - several Nextcloud accounts, sign-in through Login Flow v2, credentials in the Android Keystore or Apple Keychain
 - 💾 **Offline** - local SQLite database, autosave, sync and manual conflict resolution
-- ✍️ **Editor** - Markdown with an opt-in preview, checklists, templates, edit history and in-note search
+- ✍️ **Editor** - notes open as formatted Markdown. Click a paragraph to edit it with the toolbar or open the full source. The editor also supports checklists, templates, undo and in-note search.
 - 🗂️ **Organizing** - categories, favourites, saved views and filters for attachments, tasks and sync state
 - 📎 **Attachments** - transfer queue with a local cache, sharing through Nextcloud and a mobile share target
 - 📱 **Device** - light and dark themes, side-by-side list and editor on wide screens, home screen widgets on Android and iOS

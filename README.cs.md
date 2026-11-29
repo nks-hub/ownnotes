@@ -10,7 +10,7 @@ Na serveru zůstávají obyčejné soubory Markdown a kategorie odpovídají slo
 
 - Více účtů, přihlášení přes Nextcloud Login Flow v2 a bezpečné úložiště přístupových údajů.
 - Lokální databáze SQLite, průběžné ukládání, synchronizace a ruční řešení konfliktů.
-- Editor Markdownu, výslovně zapínaný náhled, seznamy úkolů, šablony, historie úprav a hledání v poznámce.
+- Poznámka se otevře s naformátovanými nadpisy a seznamy. Klepnutím na odstavec ho můžeš upravit a použít nástroje pro formátování. K dispozici je i celý zdrojový text, seznamy úkolů, šablony, historie úprav a hledání v poznámce.
 - Kategorie, oblíbené, uložené pohledy a filtry pro přílohy, úkoly a stav synchronizace.
 - Přílohy s frontou přenosů, sdílení přes Nextcloud a příjem obsahu z jiných aplikací na mobilu.
 - Widgety na Androidu a iOS. Světlý a tmavý vzhled, čeština, angličtina a němčina na všech platformách.

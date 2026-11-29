@@ -1,6 +1,6 @@
 # TODO
 
-Keep each note as plain Markdown and preserve text through sync and recovery. The next editor release will open notes in an editable formatted view and keep a source view available. Keep the selected view stable while the user types.
+Keep each note as plain Markdown and preserve text through sync and recovery. Notes open in an editable formatted view. Keep the full source available and the selected view stable while the user types.
 
 Everything must stay compatible with Nextcloud: notes remain plain Markdown
 files in the Notes folder, categories are folders, attachments live in the
@@ -28,13 +28,16 @@ references: [docs/research/review-2026-10-20.md](docs/research/review-2026-10-20
 
 - [x] Show repeated server locks on the affected note. The user can save a separate copy while retries continue. Store and recovery tests cover both a later successful upload and preserving both versions.
 - [x] Read Nextcloud lock details on mobile and manage the user’s own locks. Android and iOS editor tests cover both actions, offline recovery and an app-owned lock. A live test verified locking and unlocking a separate test file.
-- [ ] Publish the 0.3.3 desktop packages, submit both mobile builds and verify their distribution.
+- [x] Publish 0.3.3 for all five platforms. All six desktop downloads and the update feed passed verification. Google Play confirmed build 14 on the closed track. Internal TestFlight is available and the external group awaits Apple review.
 - [x] Use a compact phone layout. Android and iOS widget tests check a 369-point screen, 48-point touch targets and text at double size.
 - [x] Toggle the categories sidebar, remember its visibility after restart and close it directly from the phone drawer. Tests check that the active note and chosen width survive.
 
-### Following release
+### Release 0.3.4 (15)
 
-- [ ] Open notes in an editable formatted Markdown view. Tapping a block starts editing at that location with formatting tools. Preserve raw source, unsupported Markdown and read-only notes.
+- [x] Open notes as formatted Markdown, edit a paragraph in place and keep the source view. Tests cover caret placement, formatting, undo, code blocks, line endings and read-only notes.
+- [x] Enable automatic checks by default on desktop and remember an explicit opt-out. Fix the installer dialog dropping a completed, verified download.
+- [ ] Verify an installed Windows client upgrades and relaunches, and exercise the editor on Galaxy S9+ and S21.
+- [ ] Publish the five platform builds and check the public downloads and store channels.
 
 ### Earlier checks
 

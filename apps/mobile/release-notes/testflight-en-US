@@ -1,1 +1,1 @@
-On a Nextcloud server with file locking, lock a test note and check the holder on your phone. Unlock your own file. If a lock blocks your local edit repeatedly, try saving a separate copy. On iPad, open and close the categories panel.
+Open a note with a heading and several paragraphs. Tap a word in the second paragraph, type and apply bold. Check that the heading and other paragraphs still appear formatted. Open the full Markdown, close the note and reopen it to check your changes.
