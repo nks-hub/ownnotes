@@ -284,18 +284,18 @@ def exercise(directory, screenshot):
                 app.pane_text("Sample notebook", editor, 1400)
                 print(f'GTK "{label}" kept the selected note open.', flush=True)
             print("GTK secondary click and note pin passed.", flush=True)
-            app.expect("Edit source")
             app.pane_text("Second paragraph", 660, 1400, button=1)
-            app.expect("Format")
             app.key("ctrl+a")
             app.type("Changed paragraph")
             app.key("ctrl+a")
-            app.expect("Format", click=True)
+            # These toolbar controls have icons, so address the controls in the
+            # fixed 1400 x 680 test window and verify the effect of each click.
+            run("xdotool", "mousemove", "--window", app.id, "788", "657", "click", "1")
             app.expect("Bold", click=True)
             formatted = "Sample notebook\n\n**Changed paragraph**"
             wait_for("inline formatting saved as Markdown", lambda: stored(directory, formatted))
-            app.expect("Edit source", click=True)
-            app.expect("Markdown text", click=True)
+            run("xdotool", "mousemove", "--window", app.id, "1300", "66", "click", "1")
+            app.pane_text("Sample notebook", 660, 1400, button=1)
             app.key("ctrl+End")
             app.type(" verified")
             app.key("ctrl+s")
