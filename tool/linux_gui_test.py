@@ -105,7 +105,7 @@ class Window:
             if [w[0] for w in self.words[i:i + len(query)]] == query:
                 return self.words[i][1:]
 
-    def accessible(self, phrase, click):
+    def accessible(self, phrase, click=False, *, bounds=False):
         desktop = Atspi.get_desktop(0)
         pending = [desktop]
         while pending:
@@ -113,9 +113,13 @@ class Window:
             try:
                 label = (node.get_name() or "").lower()
                 if phrase.lower() in label and node.get_state_set().contains(Atspi.StateType.SHOWING):
-                    if not click:
+                    if bounds and "Component" in node.get_interfaces():
+                        rect = Atspi.Component.get_extents(node, Atspi.CoordType.SCREEN)
+                        if rect.width > 0 and rect.height > 0:
+                            return rect
+                    elif not bounds and not click:
                         return True
-                    if "Action" in node.get_interfaces():
+                    if click and "Action" in node.get_interfaces():
                         for index in range(Atspi.Action.get_n_actions(node)):
                             if Atspi.Action.get_action_name(node, index).lower() == "tap":
                                 if Atspi.Action.do_action(node, index):
@@ -128,6 +132,27 @@ class Window:
                 # A route transition can dispose a node during traversal.
                 continue
         return False
+
+    def drag_splitter(self, label, distance):
+        def position():
+            self.check()
+            return self.accessible(label, bounds=True)
+
+        before = wait_for(label, position)
+        x, y = before.x + before.width // 2, before.y + before.height // 2
+        run("xdotool", "mousemove", "--sync", str(x), str(y), "mousedown", "1")
+        try:
+            for step in range(1, 5):
+                run("xdotool", "mousemove", "--sync", str(x + distance * step // 4), str(y))
+                time.sleep(0.05)
+        finally:
+            run("xdotool", "mouseup", "1")
+
+        def moved():
+            after = position()
+            return after and abs(after.x - before.x - distance) <= 3
+
+        wait_for(f"{label} moved {distance} pixels", moved)
 
     def expect(self, phrase, click=False, y_offset=0):
         def locate():
@@ -212,6 +237,11 @@ def exercise(directory, screenshot):
             app.expect("Trust and continue", click=True)
             app.expect("Welcome fixture")
             print("GTK login, TLS confirmation, Secret Service and remote library passed.", flush=True)
+            app.drag_splitter("Resize note list", 64)
+            app.resize(1400, 680)
+            app.drag_splitter("Resize categories panel", 48)
+            app.resize(1000, 680)
+            print("GTK list and category splitters responded to pointer drags.", flush=True)
             app.key("ctrl+n")
             app.expect("Markdown text", click=True)
             original = "Linux desktop draft"
