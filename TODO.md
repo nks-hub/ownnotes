@@ -16,16 +16,24 @@ references: [docs/research/review-2026-10-20.md](docs/research/review-2026-10-20
 
 ## Now
 
-### Compact interface and next release
+### Compact interface and release 0.3.2
 
 - [x] Reduce the space taken by the note list and editor, update the icon and check display scaling. Build `c0da48e` passed the Windows, macOS and Linux checks.
 - [x] Check the Sentry and Rybbit integrations. Release 0.3.1+12 uses both services.
-- [ ] Finish the fix for syncing while typing. The production editor and store at `600eb11` passed on a physical Galaxy Z Fold6 with a synthetic note and a simulated server. Edits made during the PUT and the subsequent GET survived a lost response, the server's favorite flag was kept, and no decision was needed. Keep both versions of the user's actual note when comparing them.
-- [ ] Verify recovery of an earlier unconfirmed write after upgrading the installed app.
-- [ ] Add scrollbars to long lists and allow users to resize the side panes on desktop and on a phone with a wide display.
-- [ ] Add checks for new versions and install updates on Windows, macOS and Linux using the OwnTalk implementation.
-- [ ] Finish the feature and performance review, fix confirmed issues and run the app, storage and protocol tests.
-- [ ] Release Android, iOS, Windows, macOS and Linux builds. Verify the downloads and confirm the Fold keeps its data through the upgrade.
+- [x] Fix sync while typing. The production editor and store at `600eb11` ran on a physical Galaxy Z Fold6. Text typed during a delayed update and a follow-up read survived a lost response, with the remote favorite flag intact. The test used a synthetic note and a simulated server.
+- [x] Verify a previously unconfirmed edit on a physical Galaxy Z Fold6 with build 13. The original file accepted the update after a stale Nextcloud Text lock was released. The phone then reported zero pending uploads, decisions and deletions.
+- [x] Add draggable dividers and independent scrollbars to wide notebooks. Tests cover mouse, touch, keyboard, the flat fold and a fixed hinge.
+- [x] Add optional desktop update checks, verified Windows and Linux downloads and a signed Sparkle feed for macOS. A sandboxed Mac app updated from test build 1 to 2 and restarted.
+- [x] Review features and performance. Five full refreshes of 1,000 unchanged notes now produce zero note writes. Fixes also cover a queued manual refresh, loss of write access during editing and the accessible bounds of the mobile note title.
+- [x] Release 0.3.2 (13) to Android closed testing, internal TestFlight and GitHub. All six public desktop assets passed download and digest checks. External TestFlight review is pending.
+
+### Next release batch
+
+- [ ] Show a persistent server lock on the affected note and offer a separately saved copy while retries continue.
+- [ ] Support Nextcloud file locks on Android and iOS. Show the lock holder, allow the user to lock and unlock their own file, and respect locks owned by another editor.
+- [ ] Complete the desktop shortcuts (DN16) and note context menu (DN17), then publish the tested changes.
+
+### Earlier checks
 
 - [x] Match the OwnTalk sign-in layout, icons and Czech and English text, with German translations. Commit `d324696` implements server-only, app-password and one-time QR codes, server validation, return from the browser, cancellation, per-account TLS certificate pinning, certificate subject alternative name (SAN) checks and accessible errors. Store distribution was pending at that revision.
 - [x] Sign-in verification passed on `d324696` with 54 targeted mobile tests and static analysis. On `52b63bd`, 135 protocol and 116 database tests passed. The two revisions had the same package sources. Eight live tests were skipped because credentials were unavailable. The suites ran in the background in separate worktrees pinned to those commits.
@@ -33,7 +41,7 @@ references: [docs/research/review-2026-10-20.md](docs/research/review-2026-10-20
 - [x] Fix concurrent Windows access to `AttachmentCache`. A shared queue and a file lock between isolates serialize reads, writes and cleanup of the same cache. On `39c0a72`, the original `File.rename` access-denied error was reproducible from `apps/mobile` with `flutter test test/attachment_cache_test.dart --plain-name "independent cache instances never share a temporary write file"`. The failure predated the sign-in changes.
 - [x] Verify the Windows cache fix. All 402 mobile tests and static analysis passed on `773f941` in a separate worktree pinned to that commit. The 12 cache tests cover two concurrent instances, three isolates, cleanup and unavailable storage. The editor test waits for cache work to finish before deleting its fixture. That revision did not ship to stores.
 
-- [ ] Test the real Galaxy Fold fully open, half open like a book and half open like a laptop (Flex mode). On a physical Fold6, the editor, formatting actions and preview worked with a note open on the cover display at its native 968 × 2376 pixels and 420 dpi. Folding the phone while editing remains to be checked. The emulator reports the laptop posture as flat, so that layout was only seen with its posture check bypassed.
+- [ ] Verify the hardware hinge on the inner Galaxy Fold6 display. Build 13 passed native Android emulator checks for book, laptop, cover and reopened layouts, including a 180 px divider drag and independent scrolling. The cover display was also tested on a physical Fold6.
 - [ ] iOS on a real iPhone (TestFlight build 8): add each widget, tap it
       with the app closed and open, tick a task in the checklist widget,
       quick actions on the app icon, share text from another app. The
@@ -79,7 +87,7 @@ Owner's wish: when one of the apps already has a signed-in account, the others o
 Breakdown from the audit of OwnTalk's desktop mode (summary in OwnDeck `docs/desktop.md`), in dependency order.
 
 - [x] DN01 Desktop releases target Windows, macOS and Linux.
-- [ ] DN02 Create the desktop platforms in `apps/mobile` with bundle ID `com.nkshub.nextcloudnotes`, name OwnNotes and icons; proof: `flutter build <os> --release` and the window opens.
+- [x] DN02 Build and launch OwnNotes on Windows, macOS and Linux with its application name and icon.
 - [ ] DN03 Windows build workaround for `local_auth_windows` (`CL=/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`, as in OwnTalk CI) and Linux packages (gstreamer, libsecret, libcurl); proof: builds pass on windows-latest and ubuntu-latest.
 - [ ] DN04 Workmanager, home_widget, QR camera and `setSecure` never run on desktop; proof: first-start log on Windows and macOS without MissingPluginException.
 - [ ] DN05 Hide the Camera item where there is no camera (`format_dock.dart:153`, `attach_sources.dart:33`); proof: widget test for Windows, macOS and Linux, photo picking stays.
@@ -98,13 +106,13 @@ Breakdown from the audit of OwnTalk's desktop mode (summary in OwnDeck `docs/des
 - [ ] DN18 Drop files and text onto the editor and the list (OwnTalk `desktop_drop` fork): a file becomes an attachment, text a new note; proof: real drag from Explorer and Finder.
 - [ ] DN19 Foreground sync loop on desktop instead of Workmanager (interval, wake-up, network change), optional autostart from OwnTalk; proof: a web edit shows up in the running app within the interval.
 - [ ] DN20 Telemetry on desktop with uploaded debug symbols (`--split-debug-info`, sentry-cli); proof: a test crash from desktop is readable in Sentry and opting out works.
-- [ ] DN21 Update check and install taken from OwnTalk with repository nks-hub/ownnotes, off by default; proof: ported tests pass and a real release query returns the right state.
+- [x] DN21 Optional desktop updates use nks-hub/ownnotes. Real GitHub release queries select the Windows installer and Linux archive. Android and iOS skip the desktop updater on launch, resume and in Settings.
 - [ ] DN22 Single-user Inno Setup installer for Windows with a smoke test and a new AppId; proof: install, upgrade while running, refused downgrade and uninstall that keeps data.
 - [ ] DN23 Authenticode signing with signtool in CI. BLOCKED: no Windows code-signing certificate. Proof: `Get-AuthenticodeSignature` returns Valid.
-- [ ] DN24 macOS release script in `tool/` (sign inside-out, notarytool, stapler, `ownnotes-macos-<version>-<build>.zip`). BLOCKED: Developer ID and notarization access are held by the owner. Proof: spctl reports Notarized Developer ID and stapler validate passes.
-- [ ] DN25 Sparkle for OwnNotes: its own EdDSA key pair, SUFeedURL on nks-hub/ownnotes, an appcast for every tag. BLOCKED: key generation in the release Mac keychain. Proof: build N updates to N+1 with the sandbox on.
+- [x] DN24 The universal macOS ZIP passed notarization, Gatekeeper and stapler validation.
+- [x] DN25 Publish the signed Sparkle feed. A sandboxed Mac test app installed a newer signed build and restarted. The public release feed was also downloaded and checked.
 - [ ] DN26 Linux (only if approved in item 1): tarball with `.desktop` file and icon plus OwnTalk's folder swap; proof: an update on real Linux works and a failed start restores the previous version.
-- [ ] DN27 CI jobs for Windows and Linux (tests and artifacts) and a release with SHA256SUMS; proof: a green workflow_dispatch with all artifacts.
+- [x] DN27 The Windows and Linux release jobs passed. Published packages match the public SHA256SUMS.
 - [ ] DN28 Desktop tests: hidden camera, shortcuts, mouse, drop, foreground sync, updates, plus an integration test on Windows; proof: `flutter test` and `flutter test integration_test -d windows` pass.
 - [ ] DN29 E2E on real machines: sign-in, new note, offline edit and sync, conflict, attachment, lock, update, restart. BLOCKED: a Mac with a display and native Linux. Proof: results recorded in `docs/history.md` with commit and build.
 - [ ] DN30 First desktop release: tag, GitHub release with artifacts and SHA256SUMS, macOS ZIP with appcast; proof: download, install and start on each supported OS.
