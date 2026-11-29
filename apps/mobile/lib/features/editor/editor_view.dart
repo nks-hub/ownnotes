@@ -4,6 +4,8 @@ extension _EditorView on _EditorScreenState {
   Future<void> _saveAndSync() async {
     await _save();
     if (!mounted || _dirty || _failed) return;
+    final sync = widget.onSync;
+    if (sync != null) return sync();
     try {
       await ref.read(runtimeProvider).sync.sync(widget.note.accountId);
     } catch (_) {
@@ -340,6 +342,8 @@ extension _EditorView on _EditorScreenState {
               ? _saveAndSync
               : _save,
           if (isDesktopApp) _primary(LogicalKeyboardKey.keyW): _leave,
+          if (isDesktopApp && widget.onSettings != null)
+            _primary(LogicalKeyboardKey.comma): widget.onSettings!,
           _primary(LogicalKeyboardKey.keyF): _toggleFind,
           _primary(LogicalKeyboardKey.keyP, shift: true): () =>
               _setPreview(!_preview),

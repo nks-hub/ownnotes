@@ -35,6 +35,7 @@ import 'attachments/add_attachment.dart';
 import 'capture/handle_captures.dart';
 import '../data/attachments/providers.dart';
 import 'editor.dart';
+import 'editor/share_sheet.dart';
 import 'templates/templates.dart';
 import 'templates/templates_screen.dart';
 import 'login.dart';
@@ -46,6 +47,7 @@ import 'settings.dart';
 import 'updates/desktop_update_widgets.dart';
 
 part 'collection/notebook_view.dart';
+part 'collection/notebook_desktop.dart';
 
 /// Creates a note from a template or the daily note in [category] of
 /// [accountId]; supplied by the writing package. Without it both create an
@@ -86,6 +88,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _viewsBy = <String, List<SavedView>>{};
   final _scroll = ScrollController();
   final _pane = EditorPaneController();
+  final _editor = NotebookEditor();
+  final _pins = <String, Set<String>>{};
+  Future<void> _pinWrite = Future.value();
   final _widths = NotebookPanePreferences();
   final _scaffold = GlobalKey<ScaffoldState>();
   Timer? _debounce;
@@ -290,6 +295,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// Resets what belongs to one account and loads its device preferences.
   void _switchAccount(String id) {
     _loadedFor = id;
+    _loadPins(id);
     _debounce?.cancel();
     _scope = NoteScope.all;
     _category = '';
@@ -389,6 +395,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         : EditorScreen(
             note: note,
             onAttach: (kind) => addAttachment(context, ref, note, kind),
+            notebook: _editor,
+            onSync: () => _sync(note.accountId),
+            onSettings: () => _settingsFor(note.accountId),
           );
     if (_layout != NotebookLayout.phone || _pane.isOpen) {
       await _pane.open(note.id, name, (_) => page());
@@ -675,32 +684,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (_selected.contains(r.note.id)) r,
   ];
 
-  Future<void> _rowMenu(NoteRow row, {Set<RowAction>? only}) async {
-    final action = await showRowMenu(
-      context,
-      row,
-      canMove: canMove(row),
-      canDelete: canDelete(row.note),
-      canFavorite: canFavorite(row.note),
-      only: only,
-    );
-    if (action == null || !mounted) return;
-    switch (action) {
-      case RowAction.open:
-        await _edit(row.note);
-      case RowAction.favorite:
-        await _favorite([row]);
-      case RowAction.move:
-        await _move([row]);
-      case RowAction.export:
-        await _export([row]);
-      case RowAction.select:
-        _toggleSelect(row);
-      case RowAction.delete:
-        await _delete([row], confirm: false);
-    }
-  }
-
   Future<void> _favorite(List<NoteRow> rows) async {
     final l = AppLocalizations.of(context)!;
     if (!rows.every((r) => canFavorite(r.note))) {
@@ -900,6 +883,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return DesktopUpdateHost(prepare: _pane.close, child: notebook);
   }
 
+  void _setPins(String accountId, Set<String> pins) =>
+      setState(() => _pins[accountId] = pins);
+
   void _setSubtree(String path) => setState(() => _subtree = path);
   void _clearSelection() => setState(_selected.clear);
 
@@ -969,10 +955,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     NoteScope scope,
     AppLocalizations l,
   ) {
-    final key = (index, scope, _category, _filters, _query, _sort);
+    final pins = _pins[index.accountId];
+    final key = (index, scope, _category, _filters, _query, _sort, pins);
     if (_visibleKey == key) return _visible;
     _visibleKey = key;
-    return _visible = selectRows(
+    final sorted = selectRows(
       index.rows,
       scope: scope,
       category: _category,
@@ -981,5 +968,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       sort: _sort,
       untitled: l.untitled,
     );
+    if (pins == null || pins.isEmpty) return _visible = sorted;
+    return _visible = [
+      for (final row in sorted)
+        if (pins.contains(row.note.id)) row,
+      for (final row in sorted)
+        if (!pins.contains(row.note.id)) row,
+    ];
   }
 }

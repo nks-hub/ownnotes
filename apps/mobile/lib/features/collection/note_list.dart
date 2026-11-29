@@ -17,10 +17,12 @@ class NoteListActions {
     required this.onFavorite,
     required this.onMoreSwipe,
     required this.onRetry,
+    this.onContextMenu,
   });
   final ValueChanged<NoteRow> onOpen;
   final ValueChanged<NoteRow> onToggleSelect;
   final ValueChanged<NoteRow> onMenu;
+  final void Function(NoteRow, Offset)? onContextMenu;
   final ValueChanged<NoteRow> onFavorite;
 
   /// Leading swipe: offers Move and Delete without ever deleting by itself.
@@ -39,6 +41,7 @@ class NoteListView extends StatelessWidget {
     required this.openId,
     required this.controller,
     required this.actions,
+    this.pinned = const {},
     super.key,
   });
 
@@ -52,6 +55,7 @@ class NoteListView extends StatelessWidget {
   final String? openId;
   final ScrollController controller;
   final NoteListActions actions;
+  final Set<String> pinned;
 
   @override
   Widget build(BuildContext context) {
@@ -76,10 +80,14 @@ class NoteListView extends StatelessWidget {
             showCategory: showCategory,
             selected: isSelected,
             checked: selecting && isSelected,
+            pinned: pinned.contains(note.id),
             onTap: () =>
                 selecting ? actions.onToggleSelect(row) : actions.onOpen(row),
             onLongPress: selecting ? null : () => actions.onToggleSelect(row),
             onMenu: selecting ? null : () => actions.onMenu(row),
+            onContextMenu: selecting || actions.onContextMenu == null
+                ? null
+                : (position) => actions.onContextMenu!(row, position),
             onRetry: () => actions.onRetry(row),
             customActions: selecting
                 ? const {}

@@ -73,6 +73,8 @@ class NoteTile extends StatelessWidget {
     required this.onTap,
     this.onLongPress,
     this.onMenu,
+    this.onContextMenu,
+    this.pinned = false,
     this.onRetry,
     this.selected = false,
     this.checked = false,
@@ -86,6 +88,8 @@ class NoteTile extends StatelessWidget {
 
   /// Opens the row menu; null hides the button, as in selection mode.
   final VoidCallback? onMenu;
+  final ValueChanged<Offset>? onContextMenu;
+  final bool pinned;
   final VoidCallback? onRetry;
   final bool selected;
   final bool checked;
@@ -113,6 +117,7 @@ class NoteTile extends StatelessWidget {
     final states = noteStateLines(l, row);
     final label = [
       title,
+      if (pinned) l.pinnedNote,
       if (note.favorite) l.favorite,
       if (row.excerpt.isNotEmpty) row.excerpt,
       for (final s in states) s.text,
@@ -128,7 +133,9 @@ class NoteTile extends StatelessWidget {
       decision: note.syncState == 'needsDecision',
       selected: selected,
       checked: checked,
-      icon: row.isIncoming
+      icon: pinned
+          ? Icons.push_pin_outlined
+          : row.isIncoming
           ? Icons.group_outlined
           : row.tasksTotal > 0
           ? Icons.checklist_rounded
@@ -136,7 +143,10 @@ class NoteTile extends StatelessWidget {
       semanticLabel: label,
       onTap: onTap,
       onLongPress: onLongPress,
-      onSecondaryTap: onMenu,
+      onSecondaryTap: onContextMenu == null ? onMenu : null,
+      onSecondaryTapUp: onContextMenu == null
+          ? null
+          : (event) => onContextMenu!(event.globalPosition),
       trailing: onMenu == null
           ? null
           : IconButton(

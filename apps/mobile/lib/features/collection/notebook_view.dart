@@ -242,8 +242,12 @@ extension _NotebookView on _HomeScreenState {
               _createKind(account.id, NewKind.checklist),
           key(LogicalKeyboardKey.keyF): _openSearch,
           key(LogicalKeyboardKey.keyF, shift: true): _openSearch,
-          if (isDesktopApp)
+          if (isDesktopApp) ...{
+            key(LogicalKeyboardKey.keyS): () =>
+                _saveAndSyncNotebook(account.id),
+            if (_pane.isOpen) key(LogicalKeyboardKey.keyW): _pane.close,
             key(LogicalKeyboardKey.comma): () => _openSettings(account),
+          },
           const SingleActivator(LogicalKeyboardKey.escape): _escape,
         },
         child: Focus(
@@ -368,6 +372,7 @@ extension _NotebookView on _HomeScreenState {
     return RefreshIndicator(
       onRefresh: () => _sync(account.id),
       child: NoteListView(
+        pinned: _pins[account.id] ?? const {},
         rows: rows,
         showCategory: scope == NoteScope.all || _viewId != null,
         selected: _selected,
@@ -377,6 +382,9 @@ extension _NotebookView on _HomeScreenState {
           onOpen: (r) => _edit(r.note),
           onToggleSelect: _toggleSelect,
           onMenu: _rowMenu,
+          onContextMenu: isDesktopApp
+              ? (row, position) => _rowMenu(row, position: position)
+              : null,
           onFavorite: (r) => _favorite([r]),
           onMoreSwipe: (r) =>
               _rowMenu(r, only: {RowAction.move, RowAction.delete}),

@@ -6,7 +6,7 @@ import '../search/search_filters.dart';
 
 enum NewKind { note, checklist, template, daily }
 
-enum RowAction { open, favorite, move, export, select, delete }
+enum RowAction { open, favorite, pin, move, share, export, select, delete }
 
 /// Every row of a menu or sheet has a leading outlined icon, in one column.
 class MenuRow extends StatelessWidget {
@@ -81,42 +81,68 @@ Future<RowAction?> showRowMenu(
   required bool canDelete,
   required bool canFavorite,
   Set<RowAction>? only,
+  Offset? position,
+  bool? pinned,
 }) {
   final l = AppLocalizations.of(context)!;
-  final title = row.title.isEmpty ? l.untitled : row.title;
+  final entries = [
+    (RowAction.open, Icons.open_in_new, l.openNote, true),
+    if (pinned != null)
+      (
+        RowAction.pin,
+        Icons.push_pin_outlined,
+        pinned ? l.unpinNote : l.pinNote,
+        true,
+      ),
+    (
+      RowAction.favorite,
+      row.note.favorite ? Icons.star : Icons.star_outline,
+      row.note.favorite ? l.rowFavoriteOff : l.rowFavoriteOn,
+      canFavorite,
+    ),
+    (RowAction.move, Icons.drive_file_move_outlined, l.moveNote, canMove),
+    if (pinned != null)
+      (RowAction.share, Icons.share_outlined, l.shareTitle, true),
+    (RowAction.export, Icons.ios_share, l.bulkExport, true),
+    (RowAction.select, Icons.checklist_rtl, l.selectNotes, true),
+    (RowAction.delete, Icons.delete_outline, l.delete, canDelete),
+  ].where((e) => only == null || only.contains(e.$1));
+  if (position != null) {
+    final overlay =
+        Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    final local = overlay.globalToLocal(position);
+    return showMenu<RowAction>(
+      context: context,
+      position: RelativeRect.fromSize(local & Size.zero, overlay.size),
+      items: [
+        for (final (action, icon, label, enabled) in entries)
+          PopupMenuItem(
+            value: action,
+            enabled: enabled,
+            child: Row(
+              children: [
+                Icon(icon, size: 20),
+                const SizedBox(width: 12),
+                Flexible(child: Text(label)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
   return showOwnSheet<RowAction>(
     context: context,
-    title: title,
-    builder: (sheet) {
-      Widget e(RowAction a, IconData icon, String label, bool enabled) =>
-          only != null && !only.contains(a)
-          ? const SizedBox.shrink()
-          : MenuRow(
-              icon: icon,
-              label: label,
-              onTap: enabled ? () => Navigator.of(sheet).pop(a) : null,
-            );
-      return Column(
-        children: [
-          e(RowAction.open, Icons.open_in_new, l.openNote, true),
-          e(
-            RowAction.favorite,
-            row.note.favorite ? Icons.star : Icons.star_outline,
-            row.note.favorite ? l.rowFavoriteOff : l.rowFavoriteOn,
-            canFavorite,
+    title: row.title.isEmpty ? l.untitled : row.title,
+    builder: (sheet) => Column(
+      children: [
+        for (final (action, icon, label, enabled) in entries)
+          MenuRow(
+            icon: icon,
+            label: label,
+            onTap: enabled ? () => Navigator.of(sheet).pop(action) : null,
           ),
-          e(
-            RowAction.move,
-            Icons.drive_file_move_outlined,
-            l.moveNote,
-            canMove,
-          ),
-          e(RowAction.export, Icons.ios_share, l.bulkExport, true),
-          e(RowAction.select, Icons.checklist_rtl, l.selectNotes, true),
-          e(RowAction.delete, Icons.delete_outline, l.delete, canDelete),
-        ],
-      );
-    },
+      ],
+    ),
   );
 }
 

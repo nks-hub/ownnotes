@@ -63,6 +63,7 @@ class OwnNoteRowFrame extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.onSecondaryTap,
+    this.onSecondaryTapUp,
     super.key,
   });
 
@@ -80,6 +81,7 @@ class OwnNoteRowFrame extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final VoidCallback? onSecondaryTap;
+  final GestureTapUpCallback? onSecondaryTapUp;
   final String semanticLabel;
 
   @override
@@ -187,51 +189,53 @@ class OwnNoteRowFrame extends StatelessWidget {
                       excludeSemantics: true,
                       onTap: onTap,
                       onLongPress: onLongPress,
-                      child: GestureDetector(
+                      child: InkWell(
+                        mouseCursor: isDesktopApp && onTap != null
+                            ? SystemMouseCursors.click
+                            : null,
                         onSecondaryTap: onSecondaryTap,
-                        child: InkWell(
-                          onTap: onTap,
-                          onLongPress: onLongPress,
-                          child: Container(
-                            constraints: const BoxConstraints(
-                              minHeight: OwnShape.target,
-                            ),
-                            padding: EdgeInsets.symmetric(
-                              horizontal: compact ? OwnSpace.xs : OwnSpace.s,
-                              vertical: compact ? OwnSpace.xs : OwnSpace.m,
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (showIcon) ...[
-                                  Container(
-                                    width: compact ? 22 : 36,
-                                    height: compact ? 22 : 36,
-                                    decoration: BoxDecoration(
-                                      color: checked
-                                          ? colors.accent
-                                          : compact
-                                          ? Colors.transparent
-                                          : colors.raised,
-                                      borderRadius: BorderRadius.circular(
-                                        compact ? 5 : 10,
-                                      ),
-                                    ),
-                                    child: Icon(
-                                      checked ? Icons.check_rounded : icon,
-                                      size: compact ? 17 : 21,
-                                      color: checked
-                                          ? colors.onAccent
-                                          : colors.accent,
+                        onSecondaryTapUp: onSecondaryTapUp,
+                        onTap: onTap,
+                        onLongPress: onLongPress,
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            minHeight: OwnShape.target,
+                          ),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: compact ? OwnSpace.xs : OwnSpace.s,
+                            vertical: compact ? OwnSpace.xs : OwnSpace.m,
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (showIcon) ...[
+                                Container(
+                                  width: compact ? 22 : 36,
+                                  height: compact ? 22 : 36,
+                                  decoration: BoxDecoration(
+                                    color: checked
+                                        ? colors.accent
+                                        : compact
+                                        ? Colors.transparent
+                                        : colors.raised,
+                                    borderRadius: BorderRadius.circular(
+                                      compact ? 5 : 10,
                                     ),
                                   ),
-                                  SizedBox(
-                                    width: compact ? OwnSpace.s : OwnSpace.m,
+                                  child: Icon(
+                                    checked ? Icons.check_rounded : icon,
+                                    size: compact ? 17 : 21,
+                                    color: checked
+                                        ? colors.onAccent
+                                        : colors.accent,
                                   ),
-                                ],
-                                Expanded(child: summary),
+                                ),
+                                SizedBox(
+                                  width: compact ? OwnSpace.s : OwnSpace.m,
+                                ),
                               ],
-                            ),
+                              Expanded(child: summary),
+                            ],
                           ),
                         ),
                       ),

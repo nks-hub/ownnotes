@@ -72,7 +72,7 @@ Future<void> showShareSheet(
   required LocalNote note,
   required String title,
   required String Function() text,
-  required Future<void> Function() flush,
+  Future<void> Function()? flush,
   required bool hasAttachments,
 }) => showOwnSheet<void>(
   context: context,
@@ -116,7 +116,7 @@ class ShareSheetBody extends ConsumerStatefulWidget {
   final LocalNote note;
   final String title;
   final String Function() text;
-  final Future<void> Function() flush;
+  final Future<void> Function()? flush;
   final bool hasAttachments;
 
   @override
@@ -163,7 +163,7 @@ class _ShareSheetBodyState extends ConsumerState<ShareSheetBody> {
     setState(() => _phase = _Phase.uploading);
     final runtime = ref.read(runtimeProvider);
     try {
-      await widget.flush();
+      await widget.flush?.call();
       await runtime.sync.sync(_note.accountId);
       final fresh = await runtime.database.note(_note.accountId, _note.id);
       if (fresh == null || fresh.remoteId == null) {

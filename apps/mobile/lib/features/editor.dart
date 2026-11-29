@@ -100,9 +100,15 @@ class EditorScreen extends ConsumerStatefulWidget {
     required this.note,
     this.onAttach,
     this.startInChecklist = false,
+    this.notebook,
+    this.onSync,
+    this.onSettings,
     super.key,
   });
   final LocalNote note;
+  final NotebookEditor? notebook;
+  final Future<void> Function()? onSync;
+  final VoidCallback? onSettings;
 
   /// Chosen in the dock's Attach menu. Null leaves the rows disabled.
   final AttachHandler? onAttach;
@@ -113,6 +119,29 @@ class EditorScreen extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<EditorScreen> createState() => _EditorScreenState();
+}
+
+/// Access to the open editor when keyboard focus is in the notebook list.
+class NotebookEditor {
+  _EditorScreenState? _current;
+
+  Future<bool> flush() async {
+    final editor = _current;
+    if (editor == null) return true;
+    await editor._save();
+    return editor.mounted && !editor._dirty && !editor._failed;
+  }
+
+  Future<bool> shareIfOpen(BuildContext notebookContext, LocalNote note) async {
+    final editor = _current;
+    if (editor == null ||
+        editor.widget.note.id != note.id ||
+        editor.widget.note.accountId != note.accountId) {
+      return false;
+    }
+    await editor._openShare(notebookContext);
+    return true;
+  }
 }
 
 class _EditorScreenState extends ConsumerState<EditorScreen>
@@ -154,6 +183,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   @override
   void initState() {
     super.initState();
+    widget.notebook?._current = this;
     WidgetsBinding.instance.addObserver(this);
     _title = TextEditingController(text: widget.note.title);
     _text = MarkdownTextController(text: widget.note.content);
@@ -786,6 +816,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
 
   @override
   void dispose() {
+    if (widget.notebook?._current == this) widget.notebook?._current = null;
     WidgetsBinding.instance.removeObserver(this);
     _pulled?.cancel();
     _readOnlyChanges.dispose();
@@ -806,10 +837,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
 
   // ---- surfaces ----
 
-  Future<void> _openShare() async {
+  Future<void> _openShare([BuildContext? sheetContext]) async {
     _suggest.dismiss();
     await showShareSheet(
-      context,
+      sheetContext ?? context,
       note: _row,
       title: _title.text,
       text: () => _text.text,

@@ -8,6 +8,8 @@ import 'dart:ui'
 
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -21,7 +23,9 @@ import 'package:nextcloudnotes/features/collection/editor_pane.dart';
 import 'package:nextcloudnotes/features/collection/note_list.dart';
 import 'package:nextcloudnotes/features/collection/saved_views.dart';
 import 'package:nextcloudnotes/features/collection/status_area.dart';
+import 'package:nextcloudnotes/features/collection/sheets.dart';
 import 'package:nextcloudnotes/features/editor.dart';
+import 'package:nextcloudnotes/features/editor/share_sheet.dart';
 import 'package:nextcloudnotes/features/note_rows.dart';
 import 'package:nextcloudnotes/features/note_tile.dart';
 import 'package:nextcloudnotes/l10n/app_localizations.dart';
@@ -32,6 +36,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 part 'notebook_panels.dart';
+part 'notebook_desktop_inputs.dart';
 
 class _Vault implements CredentialVault {
   final entries = <String, String>{};
@@ -146,12 +151,17 @@ void main() {
         InMemorySharedPreferencesAsync.empty();
   });
 
-  Future<_Env> open(WidgetTester tester, List<_Seed> seeds) async {
+  Future<_Env> open(
+    WidgetTester tester,
+    List<_Seed> seeds, {
+    MockClient? transport,
+  }) async {
     final runtime = (await tester.runAsync(
       () async => AppRuntime(
         NotesDatabase(NativeDatabase.memory()),
         _Vault(),
-        transport: () => MockClient((_) async => throw Exception('offline')),
+        transport: () =>
+            transport ?? MockClient((_) async => throw Exception('offline')),
       ),
     ))!;
     addTearDown(runtime.close);
@@ -925,6 +935,7 @@ void main() {
     });
 
     _panelTests(open);
+    _desktopInputTests(open);
 
     appTest('a half-open foldable lying flat shows the note above the fold', (
       tester,
