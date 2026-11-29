@@ -1,0 +1,186 @@
+"""Exercise the release executable on an isolated X11 display and D-Bus."""
+
+import csv
+import io
+import os
+import re
+import shutil
+import sqlite3
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from linux_notes_fixture import serve
+
+
+def run(*args, **kwargs):
+    return subprocess.run(args, text=True, check=True, **kwargs)
+
+
+def wait_for(label, read, timeout=35):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        result = read()
+        if result:
+            return result
+        time.sleep(0.4)
+    raise RuntimeError(f"Timed out waiting for {label}")
+
+
+class Window:
+    def __init__(self, directory, log):
+        self.process = subprocess.Popen([directory / "ownnotes/ownnotes"], stdout=log, stderr=log)
+        self.screenshot = directory / "window.png"
+        self.words = []
+
+        def find():
+            self.check()
+            matches = subprocess.run(
+                ["xdotool", "search", "--all", "--onlyvisible", "--pid", str(self.process.pid),
+                 "--name", "^OwnNotes$"], capture_output=True, text=True,
+            ).stdout.split()
+            return matches[-1] if matches else None
+
+        try:
+            self.id = wait_for("first native Flutter frame", find, timeout=60)
+            run("xdotool", "windowfocus", "--sync", self.id)
+        except BaseException:
+            self.stop()
+            raise
+
+    def check(self):
+        if self.process.poll() is not None:
+            raise RuntimeError(f"OwnNotes exited with {self.process.returncode}")
+
+    def stop(self):
+        if self.process.poll() is None:
+            self.process.terminate()
+            try:
+                self.process.wait(timeout=6)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait()
+
+    def read(self):
+        self.check()
+        run("import", "-window", self.id, str(self.screenshot))
+        tsv = run("tesseract", str(self.screenshot), "stdout", "--psm", "11", "tsv",
+                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
+        self.words = []
+        for cell in csv.DictReader(io.StringIO(tsv), delimiter="\t", quoting=csv.QUOTE_NONE):
+            value = re.sub("[^a-z0-9]", "", (cell.get("text") or "").lower())
+            if value:
+                x = int(cell["left"]) + int(cell["width"]) // 2
+                y = int(cell["top"]) + int(cell["height"]) // 2
+                self.words.append((value, x, y))
+
+    def find(self, phrase):
+        query = phrase.lower().split()
+        for i in range(len(self.words) - len(query) + 1):
+            if [w[0] for w in self.words[i:i + len(query)]] == query:
+                return self.words[i][1:]
+
+    def expect(self, phrase, click=False, y_offset=0):
+        def locate():
+            self.read()
+            return self.find(phrase)
+
+        try:
+            x, y = wait_for(f'visible text "{phrase}"', locate)
+        except RuntimeError:
+            print("Visible words:", " ".join(w[0] for w in self.words), file=sys.stderr)
+            raise
+        if click:
+            run("xdotool", "mousemove", "--window", self.id, str(x), str(y + y_offset), "click", "1")
+
+    def key(self, value):
+        run("xdotool", "key", "--clearmodifiers", value)
+
+    def type(self, value):
+        run("xdotool", "type", "--clearmodifiers", "--delay", "35", value)
+
+
+def register_browser(directory):
+    apps = Path(os.environ["XDG_DATA_HOME"]) / "applications"
+    # url_launcher uses GIO's default HTTPS handler. The test handler follows
+    # the one-time login URL with curl using only the fixture's certificate.
+    entry = apps / "ownnotes-test-browser.desktop"
+    entry.write_text("[Desktop Entry]\nType=Application\nName=Fixture browser\n"
+                     f'Exec=curl --silent --fail --cacert "{directory}/fixture.crt" '
+                     '--output /dev/null %u\nMimeType=x-scheme-handler/https;\n')
+    run("update-desktop-database", str(apps))
+    run("gio", "mime", "x-scheme-handler/https", entry.name)
+
+
+def stored(directory, content):
+    for file in directory.rglob("ownnotes_candidate.sqlite"):
+        con = sqlite3.connect(file.as_uri() + "?mode=ro", uri=True)
+        try:
+            if con.execute("SELECT 1 FROM local_notes WHERE content=?", (content,)).fetchone():
+                return True
+        finally:
+            con.close()
+    return False
+
+
+def exercise(directory, screenshot):
+    app_id = "com.nkshub.nextcloudnotes"
+    run(directory / "ownnotes/install-desktop.sh")
+    data = Path(os.environ["XDG_DATA_HOME"])
+    run("desktop-file-validate", data / "applications" / (app_id + ".desktop"))
+    assert (data / "icons/hicolor/512x512/apps" / (app_id + ".png")).is_file()
+    run("gnome-keyring-daemon", "--unlock", "--components=secrets",
+        input="ephemeral-test-key", stdout=subprocess.DEVNULL)
+    server, base = serve(directory)
+    register_browser(directory)
+    with (directory / "app.log").open("w+") as log:
+        app = None
+        try:
+            app = Window(directory, log)
+            app.expect("Connect Nextcloud", click=True)
+            app.expect("Continue", click=True)
+            app.expect("valid HTTPS")
+            # The field contains the URL scheme by default.
+            app.expect("Server address", click=True, y_offset=18)
+            app.key("ctrl+a")
+            app.type(base)
+            app.key("Return")
+            app.expect("Trust and continue", click=True)
+            app.expect("Welcome fixture")
+            print("GTK login, TLS confirmation, Secret Service and remote library passed.", flush=True)
+            app.key("ctrl+n")
+            app.expect("Markdown text", click=True)
+            original = "Linux desktop draft"
+            app.type(original)
+            app.key("ctrl+s")
+            wait_for("first save in SQLite", lambda: stored(directory, original))
+            updated = original + " edited"
+            app.key("ctrl+End")
+            app.type(" edited")
+            app.key("ctrl+s")
+            wait_for("edited text in SQLite", lambda: stored(directory, updated))
+            app.stop()
+            server.offline.set()
+            app = Window(directory, log)
+            app.expect("Linux desktop draft", click=True)
+            app.expect("edited")
+            if not server.restored_auth.wait(25):
+                raise RuntimeError("Account credentials were not restored on restart")
+            print("GTK note creation, edit, SQLite persistence and offline restart passed.", flush=True)
+        finally:
+            if app:
+                if screenshot and app.screenshot.is_file():
+                    shutil.copyfile(app.screenshot, screenshot)
+                app.stop()
+            server.shutdown()
+            server.server_close()
+            if sys.exc_info()[0]:
+                log.seek(0)
+                for line in log:
+                    if "error" in line.lower() or "exception" in line.lower():
+                        print(line.rstrip(), file=sys.stderr)
+
+
+if __name__ == "__main__":
+    exercise(Path(sys.argv[1]), sys.argv[2])
