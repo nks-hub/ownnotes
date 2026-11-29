@@ -59,6 +59,7 @@ class NoteListView extends StatelessWidget {
     return ListView.builder(
       controller: controller,
       physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(top: OwnSpace.xs, bottom: 88),
       itemCount: rows.length,
       itemBuilder: (context, i) {
         final row = rows[i];
@@ -71,6 +72,7 @@ class NoteListView extends StatelessWidget {
           row: row,
           showCategory: showCategory,
           selected: isSelected,
+          checked: selecting && isSelected,
           onTap: () =>
               selecting ? actions.onToggleSelect(row) : actions.onOpen(row),
           onLongPress: selecting ? null : () => actions.onToggleSelect(row),
@@ -79,17 +81,25 @@ class NoteListView extends StatelessWidget {
           customActions: selecting
               ? const {}
               : {
-                  CustomSemanticsAction(
-                    label: note.favorite ? l.rowFavoriteOff : l.rowFavoriteOn,
-                  ): () =>
-                      actions.onFavorite(row),
+                  if (canFavorite(note))
+                    CustomSemanticsAction(
+                      label: note.favorite ? l.rowFavoriteOff : l.rowFavoriteOn,
+                    ): () =>
+                        actions.onFavorite(row),
                   CustomSemanticsAction(label: l.rowMenu(row.title)): () =>
                       actions.onMenu(row),
                 },
         );
-        if (selecting) return tile;
+        final favoriteSwipe = canFavorite(note);
+        final moreSwipe = canMove(row) || canDelete(note);
+        if (selecting || !favoriteSwipe && !moreSwipe) return tile;
         return Dismissible(
           key: ValueKey('swipe-${note.id}'),
+          direction: !favoriteSwipe
+              ? DismissDirection.startToEnd
+              : !moreSwipe
+              ? DismissDirection.endToStart
+              : DismissDirection.horizontal,
           dismissThresholds: const {
             DismissDirection.startToEnd: 0.3,
             DismissDirection.endToStart: 0.3,
@@ -144,11 +154,15 @@ class _SwipeBackground extends StatelessWidget {
             children: [
               Icon(icon, color: colors.accent),
               const SizedBox(width: OwnSpace.s),
-              Text(
-                label,
-                style: Theme.of(
-                  context,
-                ).textTheme.labelLarge?.copyWith(color: colors.text),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(color: colors.text),
+                ),
               ),
             ],
           ),

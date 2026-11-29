@@ -21,11 +21,14 @@ extension _NotebookView on _HomeScreenState {
           icon: Icons.login,
           onPressed: _addAccount,
         ),
-        OwnButton.secondary(
-          label: l.scanLoginQr,
-          icon: Icons.qr_code_scanner,
-          onPressed: _addAccount,
-        ),
+        if (!kIsWeb &&
+            (defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS))
+          OwnButton.secondary(
+            label: l.scanLoginQr,
+            icon: Icons.qr_code_scanner,
+            onPressed: () => _addAccount(startWithQr: true),
+          ),
       ],
     ),
   );
@@ -124,14 +127,20 @@ extension _NotebookView on _HomeScreenState {
             onSignIn: () => _reauthenticate(account),
             onOpenAttention: () => _go(NoteScope.attention),
           ),
-        if (_searching)
+        if (!selecting) _searchHeader(l),
+        if (_searching && !selecting)
           FilterRow(
             filters: _filters,
             onChanged: _setFilters,
             scopeLabel: scope == NoteScope.all || _viewId != null
                 ? null
                 : _scopeTitle(scope, l),
-            onClearScope: () => _go(NoteScope.all),
+            onClearScope: () => _go(
+              NoteScope.all,
+              filters: _filters,
+              query: _searchField.text,
+              keepSearch: true,
+            ),
           ),
         if (selecting) _bulkNotice(l),
         Expanded(child: content),
@@ -278,8 +287,22 @@ extension _NotebookView on _HomeScreenState {
       return _ListSkeleton(label: l.checkingForUpdates);
     }
     if (scope == NoteScope.attention) {
+      final query = _query.toLowerCase();
+      final filtering = query.isNotEmpty || !_filters.isEmpty;
+      final items = filtering
+          ? attention.where((item) {
+              final note = item.note;
+              if (note == null) {
+                return _filters.isEmpty &&
+                    l.untitled.toLowerCase().contains(query);
+              }
+              final row = NoteRow.of(note);
+              return row.haystack.contains(query) && _filters.matches(row);
+            }).toList()
+          : attention;
+      if (filtering && items.isEmpty) return _emptySearch(l);
       return AttentionList(
-        items: attention,
+        items: items,
         actions: _attentionActions(account.id),
         controller: _scroll,
       );
@@ -352,20 +375,7 @@ extension _NotebookView on _HomeScreenState {
       );
     }
     if (_query.isNotEmpty || !_filters.isEmpty) {
-      return OwnStateView(
-        icon: Icons.search_off,
-        title: l.noMatches,
-        message: _query.isEmpty ? null : '“$_query”',
-        actions: [
-          if (!_filters.isEmpty)
-            OwnButton.primary(
-              label: l.clearFilters,
-              onPressed: () => _setFilters(NoteFilters.none),
-            ),
-          if (_query.isNotEmpty)
-            OwnButton.secondary(label: l.clearSearch, onPressed: _clearQuery),
-        ],
-      );
+      return _emptySearch(l);
     }
     return switch (scope) {
       NoteScope.favorites => OwnStateView(
@@ -390,6 +400,21 @@ extension _NotebookView on _HomeScreenState {
       ),
     };
   }
+
+  Widget _emptySearch(AppLocalizations l) => OwnStateView(
+    icon: Icons.search_off,
+    title: l.noMatches,
+    message: _query.isEmpty ? null : '“$_query”',
+    actions: [
+      if (!_filters.isEmpty)
+        OwnButton.primary(
+          label: l.clearFilters,
+          onPressed: () => _setFilters(NoteFilters.none),
+        ),
+      if (_query.isNotEmpty)
+        OwnButton.secondary(label: l.clearSearch, onPressed: _clearQuery),
+    ],
+  );
 
   Widget _bulkNotice(AppLocalizations l) {
     final rows = _selectedRows;
@@ -443,14 +468,14 @@ extension _NotebookView on _HomeScreenState {
     bool inlineNav,
   ) {
     if (_selected.isNotEmpty) return _selectionBar(l);
-    if (_searching) return _searchBar(account, scope, l);
     final view = _views.where((v) => v.id == _viewId).firstOrNull;
     final title = view?.name ?? _scopeTitle(scope, l);
     final name = _accountLabel(account, accounts);
     final offline = status?.problem == 'offline' && status!.pendingUploads == 0;
     return AppBar(
       automaticallyImplyLeading: false,
-      toolbarHeight: 64,
+      toolbarHeight: (MediaQuery.textScalerOf(context).scale(38) * 1.45 + 8)
+          .clamp(64.0, double.infinity),
       titleSpacing: inlineNav ? OwnSpace.l : 0,
       leading: inlineNav
           ? null
@@ -482,11 +507,6 @@ extension _NotebookView on _HomeScreenState {
         ],
       ),
       actions: [
-        IconButton(
-          tooltip: l.search,
-          onPressed: _openSearch,
-          icon: const Icon(Icons.search),
-        ),
         _accountButton(account, l),
         PopupMenuButton<String>(
           tooltip: l.moreOptions,
@@ -500,7 +520,8 @@ extension _NotebookView on _HomeScreenState {
           },
           itemBuilder: (_) => [
             _menuItem('sync', Icons.sync, l.syncNow),
-            _menuItem('select', Icons.checklist_rtl, l.selectNotes),
+            if (scope != NoteScope.attention)
+              _menuItem('select', Icons.checklist_rtl, l.selectNotes),
             _menuItem('sort', Icons.tune, l.sortAndFilter),
             _menuItem('settings', Icons.settings_outlined, l.settings),
             _menuItem('import', Icons.upload_file_outlined, l.importKeep),
@@ -522,42 +543,112 @@ extension _NotebookView on _HomeScreenState {
         ),
       );
 
-  AppBar _searchBar(Account account, NoteScope scope, AppLocalizations l) =>
-      AppBar(
-        automaticallyImplyLeading: false,
-        titleSpacing: 0,
-        leading: IconButton(
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          onPressed: _closeSearch,
-          icon: const BackButtonIcon(),
-        ),
-        title: TextField(
-          controller: _searchField,
-          focusNode: _searchFocus,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: l.search,
-            filled: false,
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
+  Widget _searchHeader(AppLocalizations l) {
+    final colors = context.own;
+    final radius = BorderRadius.circular(14);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        OwnSpace.m,
+        OwnSpace.xs,
+        OwnSpace.m,
+        OwnSpace.xs,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _searching
+                ? TextField(
+                    controller: _searchField,
+                    focusNode: _searchFocus,
+                    textInputAction: TextInputAction.search,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      filled: true,
+                      fillColor: colors.raised,
+                      hintText: l.search,
+                      hintMaxLines: 1,
+                      prefixIcon: IconButton(
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).backButtonTooltip,
+                        onPressed: _closeSearch,
+                        icon: const BackButtonIcon(),
+                      ),
+                      suffixIcon: _searchField.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: l.clearSearch,
+                              onPressed: _clearQuery,
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                            ),
+                      border: OutlineInputBorder(
+                        borderRadius: radius,
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: radius,
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                    onChanged: _onSearch,
+                  )
+                : Tooltip(
+                    message: l.search,
+                    excludeFromSemantics: true,
+                    child: Material(
+                      color: colors.raised,
+                      borderRadius: radius,
+                      child: InkWell(
+                        borderRadius: radius,
+                        onTap: _openSearch,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: OwnShape.target,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: OwnSpace.m,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.search_rounded,
+                                  size: 21,
+                                  color: colors.textSecondary,
+                                ),
+                                const SizedBox(width: OwnSpace.s),
+                                Expanded(
+                                  child: Text(
+                                    l.search,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(color: colors.textSecondary),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
           ),
-          onChanged: _onSearch,
-        ),
-        actions: [
-          if (_searchField.text.isNotEmpty)
-            IconButton(
-              tooltip: l.clearSearch,
-              onPressed: _clearQuery,
-              icon: const Icon(Icons.close),
-            ),
           IconButton(
             tooltip: l.sortAndFilter,
             onPressed: _sortSheet,
-            icon: const Icon(Icons.tune),
+            icon: Icon(
+              Icons.tune_rounded,
+              color: _filters.isEmpty ? colors.textSecondary : colors.accent,
+            ),
           ),
         ],
-      );
+      ),
+    );
+  }
 
   AppBar _selectionBar(AppLocalizations l) {
     final rows = _selectedRows;
@@ -635,12 +726,13 @@ extension _NotebookView on _HomeScreenState {
     );
   }
 
-  void _addAccount() => Navigator.of(context).push<void>(
-    MaterialPageRoute(
-      settings: const RouteSettings(name: '/login'),
-      builder: (_) => const LoginScreen(),
-    ),
-  );
+  void _addAccount({bool startWithQr = false}) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/login'),
+          builder: (_) => LoginScreen(startWithQr: startWithQr),
+        ),
+      );
 
   void _reauthenticate(Account account) => Navigator.of(context).push<void>(
     MaterialPageRoute(

@@ -107,8 +107,9 @@ class _FoldSplitState extends State<FoldSplit> {
   double _origin = 0;
 
   void _measure(Duration _) {
+    if (!mounted) return;
     final box = context.findRenderObject() as RenderBox?;
-    if (!mounted || box == null || !box.attached) return;
+    if (box == null || !box.attached) return;
     final y = box.localToGlobal(Offset.zero).dy;
     if (y != _origin) setState(() => _origin = y);
   }
@@ -118,7 +119,7 @@ class _FoldSplitState extends State<FoldSplit> {
     WidgetsBinding.instance.addPostFrameCallback(_measure);
     return LayoutBuilder(
       builder: (context, box) {
-        final above = widget.fold.top - _origin;
+        final above = (widget.fold.top - _origin).clamp(0.0, box.maxHeight);
         if (box.maxHeight - above - widget.fold.height < 48) return widget.top;
         return Column(
           children: [
@@ -143,6 +144,7 @@ class EditorPaneController extends ChangeNotifier {
   final navigatorKey = GlobalKey<NavigatorState>();
   late final _observer = _PaneObserver(this);
   int _depth = 0;
+  int _request = 0;
   String? _openId;
   Completer<void>? _closing;
 
@@ -155,20 +157,36 @@ class EditorPaneController extends ChangeNotifier {
 
   /// Closes the open editor after it saved. False when it refused to close
   /// (its save failed), so the caller must not replace it.
-  Future<bool> close() async {
+  Future<bool> close() {
+    _request++;
+    return _closeEditor();
+  }
+
+  Future<bool> _closeEditor() async {
+    final pending = _closing;
+    if (pending != null) {
+      await pending.future;
+      return !isOpen;
+    }
     final nav = navigatorKey.currentState;
     if (nav == null || !isOpen) return true;
     final done = _closing = Completer<void>();
-    await nav.maybePop();
-    await done.future.timeout(const Duration(seconds: 5), onTimeout: () {});
-    _closing = null;
+    try {
+      await nav.maybePop();
+      await done.future.timeout(const Duration(seconds: 5), onTimeout: () {});
+    } finally {
+      if (!done.isCompleted) done.complete();
+      _closing = null;
+    }
     return !isOpen;
   }
 
   /// Shows [page] for [noteId] in the pane. Returns false when the previously
   /// open editor could not be closed.
   Future<bool> open(String noteId, String routeName, WidgetBuilder page) async {
-    if (!await close()) return false;
+    final request = ++_request;
+    if (_closing == null && isOpen && _openId == noteId) return true;
+    if (!await _closeEditor() || request != _request) return false;
     final nav = navigatorKey.currentState;
     if (nav == null) return false;
     _openId = noteId;
@@ -195,8 +213,8 @@ class EditorPaneController extends ChangeNotifier {
     if (_depth > 0) _depth--;
     final id = _openId;
     if (_depth == 0) _openId = null;
-    _closing?.complete();
-    _closing = null;
+    final pending = _closing;
+    if (pending != null && !pending.isCompleted) pending.complete();
     notifyListeners();
     if (_depth == 0 && id != null) onClosed?.call(id);
   }

@@ -52,6 +52,7 @@ class AttentionList extends StatelessWidget {
     return ListView.builder(
       controller: controller,
       physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 88),
       itemCount: items.length,
       itemBuilder: (context, i) => _AttentionRow(
         key: ValueKey('${items[i].kind.name}-${items[i].noteId}'),
@@ -163,6 +164,7 @@ class _AttentionRow extends StatelessWidget {
       children: [
         OwnNoteRowFrame(
           title: shownTitle,
+          icon: icon,
           excerpt: excerpt,
           stateLines: [NoteStateLine(text: line, icon: icon, tone: tone)],
           decision: item.kind == AttentionKind.decision,

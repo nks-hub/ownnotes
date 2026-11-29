@@ -35,6 +35,7 @@ class NoteRow {
     if (previous != null &&
         previous.note.revision == note.revision &&
         previous.note.updatedAt == note.updatedAt &&
+        previous.note.content == note.content &&
         previous.note.title == note.title &&
         previous.note.category == note.category) {
       return NoteRow._(

@@ -266,6 +266,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// Resets what belongs to one account and loads its device preferences.
   void _switchAccount(String id) {
     _loadedFor = id;
+    _debounce?.cancel();
     _scope = NoteScope.all;
     _category = '';
     _subtree = '';
@@ -523,7 +524,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     String? viewId,
     NoteFilters filters = NoteFilters.none,
     String query = '',
+    bool keepSearch = false,
   }) {
+    _debounce?.cancel();
     setState(() {
       _scope = scope;
       _category = category;
@@ -531,12 +534,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _filters = filters;
       _query = query.trim();
       _selected.clear();
-      if (query.isNotEmpty) {
-        _searching = true;
-        _searchField.text = query;
-      } else if (_searching && viewId == null) {
-        _searchField.clear();
-      }
+      _searching = keepSearch || query.isNotEmpty;
+      _searchField.text = query;
     });
     _scrollTop();
     final drawer = _scaffold.currentState;
@@ -562,7 +561,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _openSearch() {
-    setState(() => _searching = true);
+    setState(() {
+      _selected.clear();
+      _searching = true;
+    });
     // The shortcut focus node holds focus, so the field asks for it itself.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _searchFocus.requestFocus();
@@ -575,7 +577,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     setState(() {
       _searching = false;
       _query = '';
-      if (_viewId == null) _filters = NoteFilters.none;
+      _viewId = null;
+      _filters = NoteFilters.none;
     });
     _homeFocus.requestFocus();
   }
@@ -616,6 +619,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       filters: _filters,
       query: _query,
     );
+    if (_shown != accountId) return;
     final views = [..._views, view];
     setState(() {
       _viewsBy[accountId] = views;
@@ -879,7 +883,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _clearQuery() {
     _debounce?.cancel();
     _searchField.clear();
-    setState(() => _query = '');
+    setState(() {
+      _query = '';
+      _viewId = null;
+    });
+    _scrollTop();
   }
 
   /// "Select notes" from the menu enters selection mode on the first row.

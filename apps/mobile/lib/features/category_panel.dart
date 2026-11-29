@@ -106,7 +106,11 @@ class CategoryPanel extends StatelessWidget {
         onTap: () => onSelect(NoteScope.attention, ''),
       ),
       if (savedViews.isNotEmpty) ...[
-        const Divider(),
+        const Divider(
+          indent: OwnSpace.l,
+          endIndent: OwnSpace.l,
+          height: OwnSpace.xl,
+        ),
         _Header(l.savedViews, caption: l.onThisDevice),
         for (final v in savedViews)
           _NavRow(
@@ -122,12 +126,20 @@ class CategoryPanel extends StatelessWidget {
           ),
       ],
       if (tree.isNotEmpty) ...[
-        const Divider(),
+        const Divider(
+          indent: OwnSpace.l,
+          endIndent: OwnSpace.l,
+          height: OwnSpace.xl,
+        ),
         _Header(l.categories),
         if (root != null) ..._breadcrumb(context, l, root),
         ..._branch(context, l, nodes, 0, viewActive),
       ],
-      const Divider(),
+      const Divider(
+        indent: OwnSpace.l,
+        endIndent: OwnSpace.l,
+        height: OwnSpace.xl,
+      ),
       _NavRow(
         icon: Icons.settings_outlined,
         label: l.settings,
@@ -135,10 +147,13 @@ class CategoryPanel extends StatelessWidget {
         onTap: onSettings ?? () {},
       ),
     ];
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.symmetric(vertical: OwnSpace.s),
-        children: entries,
+    return Material(
+      color: context.own.document,
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(vertical: OwnSpace.s),
+          children: entries,
+        ),
       ),
     );
   }
@@ -248,7 +263,13 @@ class _Header extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(text, style: theme.titleSmall),
+            Text(
+              text,
+              style: theme.labelLarge?.copyWith(
+                color: colors.textSecondary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             if (caption != null)
               Text(
                 caption!,
@@ -290,7 +311,7 @@ class _NavRow extends StatelessWidget {
     final theme = Theme.of(context).textTheme;
     final fg = selected ? colors.onSelected : colors.text;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: OwnSpace.m),
+      padding: const EdgeInsets.symmetric(horizontal: OwnSpace.m, vertical: 1),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(OwnShape.navItemRadius),
         child: Material(
@@ -310,9 +331,9 @@ class _NavRow extends StatelessWidget {
                     onTap: onTap,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        border: Border(
-                          left: BorderSide(
-                            width: 4,
+                        border: BorderDirectional(
+                          start: BorderSide(
+                            width: 3,
                             color: selected
                                 ? colors.accent
                                 : Colors.transparent,
@@ -325,13 +346,19 @@ class _NavRow extends StatelessWidget {
                         ),
                         child: Padding(
                           padding: EdgeInsetsDirectional.only(
-                            start: OwnSpace.m - 4 + depth * 16.0,
+                            start: OwnSpace.m + depth * 12.0,
                             top: OwnSpace.s,
                             bottom: OwnSpace.s,
                           ),
                           child: Row(
                             children: [
-                              Icon(icon, color: fg),
+                              Icon(
+                                icon,
+                                size: 21,
+                                color: selected
+                                    ? colors.accent
+                                    : colors.textSecondary,
+                              ),
                               const SizedBox(width: OwnSpace.m),
                               Expanded(
                                 child: Text(
@@ -349,12 +376,28 @@ class _NavRow extends StatelessWidget {
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: OwnSpace.s,
                                   ),
-                                  child: Text(
-                                    '$count',
-                                    style: theme.bodyMedium?.copyWith(
+                                  child: Container(
+                                    constraints: const BoxConstraints(
+                                      minWidth: 24,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
                                       color: selected
-                                          ? colors.onSelected
-                                          : colors.textSecondary,
+                                          ? colors.accent
+                                          : colors.raised,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Text(
+                                      '$count',
+                                      textAlign: TextAlign.center,
+                                      style: theme.labelSmall?.copyWith(
+                                        color: selected
+                                            ? colors.onAccent
+                                            : colors.textSecondary,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -366,10 +409,7 @@ class _NavRow extends StatelessWidget {
                   ),
                 ),
               ),
-              ?(trailing ??
-                  (count != null
-                      ? const SizedBox(width: OwnShape.target)
-                      : null)),
+              ?trailing,
             ],
           ),
         ),

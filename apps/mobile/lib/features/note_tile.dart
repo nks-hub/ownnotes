@@ -75,6 +75,7 @@ class NoteTile extends StatelessWidget {
     this.onMenu,
     this.onRetry,
     this.selected = false,
+    this.checked = false,
     this.customActions = const {},
   });
 
@@ -87,6 +88,7 @@ class NoteTile extends StatelessWidget {
   final VoidCallback? onMenu;
   final VoidCallback? onRetry;
   final bool selected;
+  final bool checked;
 
   /// Screen reader alternatives to the swipe gestures.
   final Map<CustomSemanticsAction, VoidCallback> customActions;
@@ -116,7 +118,7 @@ class NoteTile extends StatelessWidget {
       for (final s in states) s.text,
       ...meta,
     ].join('. ');
-    final frame = OwnNoteRowFrame(
+    Widget tile = OwnNoteRowFrame(
       title: title,
       excerpt: row.excerpt,
       meta: meta,
@@ -125,56 +127,28 @@ class NoteTile extends StatelessWidget {
       favoriteLabel: l.favorite,
       decision: note.syncState == 'needsDecision',
       selected: selected,
+      checked: checked,
+      icon: row.isIncoming
+          ? Icons.group_outlined
+          : row.tasksTotal > 0
+          ? Icons.checklist_rounded
+          : Icons.description_outlined,
       semanticLabel: label,
       onTap: onTap,
       onLongPress: onLongPress,
+      onSecondaryTap: onMenu,
+      trailing: onMenu == null
+          ? null
+          : IconButton(
+              tooltip: l.rowMenu(title),
+              onPressed: onMenu,
+              icon: Icon(
+                Icons.more_vert,
+                size: 20,
+                color: colors.textSecondary,
+              ),
+            ),
     );
-    // The menu column sits beside the frame, not inside it, so the frame
-    // keeps its own selection and divider drawing.
-    Widget tile = onMenu == null
-        ? frame
-        : Stack(
-            children: [
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: OwnShape.target),
-                child: frame,
-              ),
-              PositionedDirectional(
-                end: 0,
-                top: 0,
-                bottom: 0,
-                width: OwnShape.target,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: selected ? colors.selected : null,
-                    border: Border(bottom: BorderSide(color: colors.divider)),
-                  ),
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: Semantics(
-                      button: true,
-                      label: l.rowMenu(title),
-                      excludeSemantics: true,
-                      onTap: onMenu,
-                      // A plain ink target: a tooltip and an IconButton per
-                      // row cost visible frames while scrolling.
-                      child: InkResponse(
-                        onTap: onMenu,
-                        radius: OwnShape.target / 2,
-                        child: SizedBox.square(
-                          dimension: OwnShape.target,
-                          child: Icon(
-                            Icons.more_vert,
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          );
     if (onRetry != null && row.unavailable) {
       tile = Column(
         mainAxisSize: MainAxisSize.min,

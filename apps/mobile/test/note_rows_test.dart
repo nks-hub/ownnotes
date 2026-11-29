@@ -130,6 +130,21 @@ void main() {
       expect(row.haystack, contains('shopping'));
     });
 
+    test(
+      'a changed server body invalidates the preview at the same timestamp',
+      () {
+        final original = note(content: 'old text');
+        final previous = NoteRow.of(original);
+        final refreshed = NoteRow.of(
+          original.copyWith(content: '- [ ] new task'),
+          previous,
+        );
+        expect(refreshed.excerpt, 'new task');
+        expect(refreshed.hasOpenTasks, isTrue);
+        expect(refreshed.haystack, isNot(contains('old text')));
+      },
+    );
+
     test('scope filtering includes children of a category', () {
       final row = NoteRow.of(note(category: 'Work/Projects'));
       expect(row.inScope(NoteScope.category, 'Work'), isTrue);
@@ -231,6 +246,25 @@ void main() {
       expect(listWidthFor(600), 270);
       expect(listWidthFor(900), listPaneWidth);
     });
+  });
+
+  testWidgets('rapid selections open only the last requested tablet editor', (
+    tester,
+  ) async {
+    final pane = EditorPaneController();
+    await tester.pumpWidget(app(EditorPane(controller: pane)));
+    await tester.pumpAndSettle();
+    final first = pane.open('a', '/a', (_) => const Text('Editor A'));
+    final second = pane.open('b', '/b', (_) => const Text('Editor B'));
+    await tester.pumpAndSettle();
+    expect(await first, isFalse);
+    expect(await second, isTrue);
+    expect(pane.openId, 'b');
+    final closed = pane.close();
+    await tester.pumpAndSettle();
+    expect(await closed, isTrue);
+    expect(find.text('Select a note'), findsOneWidget);
+    pane.dispose();
   });
 
   group('bulk permissions', () {

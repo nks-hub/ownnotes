@@ -166,6 +166,7 @@ class _NotebookStatusAreaState extends State<NotebookStatusArea> {
     // A finished quiet row lingers briefly as "Up to date", then collapses.
     if (quiet != null) {
       _settle?.cancel();
+      _settle = null;
       _settled = false;
       _lastQuiet = quiet;
     } else if (_lastQuiet != null && !_settled) {

@@ -422,6 +422,67 @@ void main() {
       expect(find.widgetWithText(TextField, 'zzz'), findsOneWidget);
     });
 
+    appTest('removing the category from a search keeps the query and filters', (
+      tester,
+    ) async {
+      await open(tester, [
+        const _Seed('Plan A', category: 'Work', favorite: true),
+        const _Seed('Plan B', category: 'Home', favorite: true),
+        const _Seed('Plan C', category: 'Home'),
+      ]);
+      await tester.tap(find.byTooltip('Categories'));
+      await settle(tester);
+      await tester.tap(find.text('Work').last);
+      await settle(tester);
+      await tester.tap(find.byTooltip('Search notes'));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), 'Plan');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.widgetWithText(FilterChip, 'Favorites'));
+      await settle(tester);
+      expect(find.text('Plan B'), findsNothing);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(InputChip),
+          matching: find.byTooltip('Clear filters'),
+        ),
+      );
+      await settle(tester);
+      expect(find.widgetWithText(TextField, 'Plan'), findsOneWidget);
+      expect(find.text('Plan A'), findsOneWidget);
+      expect(find.text('Plan B'), findsOneWidget);
+      expect(find.text('Plan C'), findsNothing);
+    });
+
+    testWidgets('two quick syncs let the last up-to-date message settle', (
+      tester,
+    ) async {
+      Widget status(int pending) => _wrap(
+        NotebookStatusArea(
+          status: AccountSyncStatus(
+            pendingUploads: pending,
+            lastCheckedAt: DateTime(2026, 1, 1),
+          ),
+          reauthRequired: false,
+          saveFailures: 0,
+          syncing: false,
+          showChecking: false,
+          downloaded: 1,
+          attentionShown: false,
+          onSyncNow: () {},
+          onSignIn: () {},
+          onOpenAttention: () {},
+        ),
+      );
+      for (final pending in [1, 0, 1, 0]) {
+        await tester.pumpWidget(status(pending));
+      }
+      expect(find.textContaining('Up to date'), findsOneWidget);
+      await tester.pump(statusSettleDelay);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Up to date'), findsNothing);
+    });
+
     appTest('the waiting row collapses once the work is done', (tester) async {
       final env = await open(tester, [
         const _Seed('Pending note', syncState: 'draft'),
@@ -658,6 +719,14 @@ void main() {
       expect(find.text('Stuck'), findsOneWidget);
       expect(find.textContaining('Deletion failed'), findsWidgets);
       expect(find.text('Retry'), findsOneWidget);
+      await tester.tap(find.byTooltip('Search notes'));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), 'different note');
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('No note matches your search.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Clear search'));
+      await settle(tester);
+      expect(find.text('Stuck'), findsOneWidget);
       await tester.tap(find.text('Undo'));
       await settle(tester);
       await tester.runAsync(() async {
