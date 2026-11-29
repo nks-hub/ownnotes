@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-OwnNotes je mobilní klient Nextcloud Notes ve Flutteru pro Android a iOS.
+OwnNotes je klient Nextcloud Notes pro Android, iOS, Windows, macOS a Linux.
 Poznámky ukládá také do zařízení, aby šly upravovat bez připojení.
 Na serveru zůstávají obyčejné soubory Markdown a kategorie odpovídají složkám.
 
@@ -12,8 +12,8 @@ Na serveru zůstávají obyčejné soubory Markdown a kategorie odpovídají slo
 - Lokální databáze SQLite, průběžné ukládání, synchronizace a ruční řešení konfliktů.
 - Editor Markdownu, výslovně zapínaný náhled, seznamy úkolů, šablony, historie úprav a hledání v poznámce.
 - Kategorie, oblíbené, uložené pohledy a filtry pro přílohy, úkoly a stav synchronizace.
-- Přílohy s frontou přenosů a lokální mezipamětí, sdílení přes Nextcloud a příjem obsahu z jiných aplikací.
-- Widgety, zámek aplikace, světlý a tmavý vzhled, čeština, angličtina a němčina.
+- Přílohy s frontou přenosů, sdílení přes Nextcloud a příjem obsahu z jiných aplikací na mobilu.
+- Widgety na Androidu a iOS. Světlý a tmavý vzhled, čeština, angličtina a němčina na všech platformách.
 - Rozložení se seznamem a editorem vedle sebe na širších obrazovkách.
 - Synchronizace na pozadí v Androidu přes WorkManager; systém rozhoduje o skutečném čase spuštění.
 - Volitelné Sentry a Rybbit, zapínané nastavením při sestavení.
@@ -26,12 +26,15 @@ Starší audity popisují své uvedené revize, nikoli vždy dnešní stav.
 
 Export ZIP obsahuje poznámky Markdown, ale zatím nejde o úplnou obnovitelnou
 zálohu s metadaty a přílohami. Otevřené jsou také serverová historie a koš,
-nastavení intervalu a Wi-Fi pro Android, synchronizace na pozadí v iOS,
-`notify_push` a desktopové sestavení.
+synchronizace na pozadí v iOS a `notify_push`.
 
 SQLite databáze není šifrovaná. Fyzický Fold, tablet, QR přihlášení kamerou
 a některé scénáře iOS stále vyžadují ověření podle TODO. Sestavení aplikace
 samo o sobě nedokládá funkčnost těchto scénářů.
+
+## Instalace na počítači
+
+Balíčky najdete ve [vydáních na GitHubu](https://github.com/nks-hub/ownnotes/releases). Ve Windows spusťte instalátor nebo rozbalte přenosný ZIP. Na macOS rozbalte ZIP a přesuňte OwnNotes do Aplikací. Na Linuxu rozbalte archiv a spusťte `./ownnotes/ownnotes`. Linuxové sestavení pro x86-64 vyžaduje prostředí odpovídající Ubuntu 24.04, GTK 3 a systémovou klíčenku. Nahrávání hlasu používá nástroje PulseAudio a FFmpeg.
 
 ## Run and verify
 

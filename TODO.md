@@ -70,7 +70,7 @@ Owner's wish: when one of the apps already has a signed-in account, the others o
 
 Breakdown from the audit of OwnTalk's desktop mode (summary in OwnDeck `docs/desktop.md`), in dependency order.
 
-- [ ] DN01 Decide the desktop platforms (Windows and macOS, plus Linux like OwnTalk) and record the decision here.
+- [x] DN01 Desktop releases target Windows, macOS and Linux.
 - [ ] DN02 Create the desktop platforms in `apps/mobile` with bundle ID `com.nkshub.nextcloudnotes`, name OwnNotes and icons; proof: `flutter build <os> --release` and the window opens.
 - [ ] DN03 Windows build workaround for `local_auth_windows` (`CL=/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`, as in OwnTalk CI) and Linux packages (gstreamer, libsecret, libcurl); proof: builds pass on windows-latest and ubuntu-latest.
 - [ ] DN04 Workmanager, home_widget, QR camera and `setSecure` never run on desktop; proof: first-start log on Windows and macOS without MissingPluginException.

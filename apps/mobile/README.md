@@ -1,4 +1,4 @@
-# OwnNotes mobile app
+# OwnNotes Flutter app
 
 Flutter 3.47.7. Run verification from the repository root with
 `bash tool/check_mobile.sh`. See the root README and `docs/acceptance/status.md`

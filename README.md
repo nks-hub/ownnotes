@@ -2,11 +2,11 @@
 
 [![Mobile](https://github.com/nks-hub/ownnotes/actions/workflows/mobile.yml/badge.svg)](https://github.com/nks-hub/ownnotes/actions/workflows/mobile.yml)
 [![Version](https://img.shields.io/github/v/tag/nks-hub/ownnotes?label=version)](https://github.com/nks-hub/ownnotes/tags)
-[![Platform](https://img.shields.io/badge/platform-Android%207.0%2B%20%7C%20iOS%2015%2B-blue)](#requirements)
+[![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux-blue)](#requirements)
 [![Flutter](https://img.shields.io/badge/Flutter-3.47.7-02569B)](https://flutter.dev)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-> Nextcloud Notes client for Android and iOS, written in Flutter. Notes are kept on the device too, so you can edit them offline; the server keeps plain Markdown files and categories map to folders.
+> Edit Nextcloud notes on Android, iOS, Windows, macOS and Linux. Notes stay available offline. On the server, each note is a Markdown file and each category is a folder.
 
 [Česky](README.cs.md)
 
@@ -16,24 +16,28 @@
 - 💾 **Offline** - local SQLite database, autosave, sync and manual conflict resolution
 - ✍️ **Editor** - Markdown with an opt-in preview, checklists, templates, edit history and in-note search
 - 🗂️ **Organizing** - categories, favourites, saved views and filters for attachments, tasks and sync state
-- 📎 **Attachments** - transfer queue with a local cache, sharing through Nextcloud, receiving content from other apps
-- 📱 **Device** - home screen widgets, app lock, light and dark theme, list and editor side by side on wide screens
+- 📎 **Attachments** - transfer queue with a local cache, sharing through Nextcloud and a mobile share target
+- 📱 **Device** - light and dark themes, side-by-side list and editor on wide screens, home screen widgets on Android and iOS
 - 🔄 **Background sync** - Android WorkManager; the system decides when it actually runs
 - 🌍 **Languages** - Czech, English and German
 - 📊 **Telemetry** - optional Sentry and Rybbit, compiled in only when configured at build time and switchable off in Settings
 
-Open items (full backup export, server trash and history, background sync on iOS, `notify_push`, desktop builds) are tracked in [TODO.md](TODO.md).
+Open items include full backup export, server trash and history, background sync on iOS and `notify_push`. See [TODO.md](TODO.md).
 
 ## Requirements
 
 - Nextcloud server with the [Notes app](https://apps.nextcloud.com/apps/notes)
 - Android 7.0 (API 24) or newer, iOS 15.0 or newer
+- Windows 10 or 11 on x64, macOS 12 or newer on Intel or Apple silicon, or Linux x86-64. The Linux build targets Ubuntu 24.04 with GTK 3 and a Secret Service keyring. Voice notes use PulseAudio utilities and FFmpeg.
 - Flutter 3.47.7 and Dart 3.13.5 for building (pinned in `.flutter-version`)
 
 ## Installation
 
 - Android: closed testing on Google Play, opt in at https://play.google.com/apps/testing/com.nkshub.nextcloudnotes
-- iOS: TestFlight
+- iOS: [TestFlight](https://testflight.apple.com/join/sJGsK1Dq)
+- Windows: use the installer or unpack the portable ZIP. Both are in [GitHub Releases](https://github.com/nks-hub/ownnotes/releases).
+- macOS: unpack the ZIP and move OwnNotes to Applications.
+- Linux: extract the tarball and run `./ownnotes/ownnotes` from the extraction directory.
 
 Build from source:
 
