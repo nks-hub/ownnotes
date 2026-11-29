@@ -100,11 +100,25 @@ class Window:
                 y = int(cell["top"]) + int(cell["height"]) // 2
                 self.words.append((value, x, y))
 
-    def find(self, phrase):
+    def find(self, phrase, left=0, right=None):
         query = phrase.lower().split()
-        for i in range(len(self.words) - len(query) + 1):
-            if [w[0] for w in self.words[i:i + len(query)]] == query:
-                return self.words[i][1:]
+        words = [word for word in self.words if left <= word[1] < (right or self.width)]
+        for i in range(len(words) - len(query) + 1):
+            if [w[0] for w in words[i:i + len(query)]] == query:
+                return words[i][1:]
+
+    def pane_text(self, phrase, left, right, button=None):
+        def locate():
+            self.read()
+            point = self.find(phrase, left, right)
+            if not point:
+                self.read(light_text=True)
+                point = self.find(phrase, left, right)
+            return point
+
+        x, y = wait_for(f'"{phrase}" between x={left} and {right}', locate)
+        if button:
+            run("xdotool", "mousemove", "--window", self.id, str(x), str(y), "click", str(button))
 
     def accessible(self, phrase, click):
         desktop = Atspi.get_desktop(0)
@@ -253,6 +267,23 @@ def exercise(directory, screenshot):
             app.drag_splitter("Note list divider", 296, 64)
             app.resize(1400, 680)
             app.drag_splitter("Categories divider", 244, 48)
+            app.pane_text("Welcome fixture", 285, 660, button=3)
+            app.expect("Pin to top", click=True)
+            app.pane_text("Welcome fixture", 285, 660, button=3)
+            app.expect("Unpin")
+            app.key("Escape")
+            app.pane_text("Welcome fixture", 285, 660, button=1)
+            app.pane_text("Sample notebook", 660, 1400)
+            # The leading toolbar button stays put as the left panel changes.
+            # Check the list's new position and the open editor after each click.
+            for label, left, right, editor in [
+                ("Hide categories", 0, 280, 390), ("Show categories", 285, 660, 660),
+            ]:
+                run("xdotool", "mousemove", "--window", app.id, "28", "27", "click", "1")
+                app.pane_text("Welcome fixture", left, right)
+                app.pane_text("Sample notebook", editor, 1400)
+                print(f'GTK "{label}" kept the selected note open.', flush=True)
+            print("GTK secondary click and note pin passed.", flush=True)
             app.resize(1000, 680)
             print("GTK list and category splitters responded to pointer drags.", flush=True)
             app.key("ctrl+n")
