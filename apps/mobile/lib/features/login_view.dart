@@ -33,7 +33,10 @@ final class LoginEntry extends StatelessWidget {
         final typeScale = MediaQuery.textScalerOf(context).scale(16) / 16;
         final sideBySide =
             constraints.maxWidth >= 760 * typeScale.clamp(1.0, 2.0);
-        final introduction = _Introduction(strings: strings);
+        final introduction = _Introduction(
+          key: const Key('onboarding-introduction'),
+          strings: strings,
+        );
         final form = _ServerCard(
           key: const Key('onboarding-server-card'),
           controller: serverController,

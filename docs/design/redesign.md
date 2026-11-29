@@ -56,7 +56,7 @@ Use OwnTalk’s neutral surfaces and violet accent for navigation, links, and ac
 
 The list is a continuous document index. The editor is a continuous writing surface. Avoid enclosing every row in a card, decorative textures, gradients, and oversized headings.
 
-Use the notebook mark with the purple bookmark in onboarding, About, and the launcher. The platform variants share the artwork in `tool/make_icons.py`.
+Use the notebook mark with the purple bookmark in onboarding, About, and the launcher. Run `tool/make_icons.py` to render the platform variants from `apps/mobile/assets/brand/ownnotes.svg`.
 
 OwnTalk family resemblance comes from account presentation, form structure, control geometry, and navigation behavior.
 
