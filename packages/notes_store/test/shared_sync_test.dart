@@ -355,6 +355,27 @@ void main() {
     expect(edit(note, 'x'), throwsA(isA<StateError>()));
   });
 
+  test(
+    'a pending shared-file edit can be copied after access changes',
+    () async {
+      await sync.sync('a');
+      final original = await shared();
+      await edit(original, 'Local edit');
+      server.permissions = 1;
+      await sync.sync('a');
+      final row = await shared();
+      expect((row.readonly, row.syncState), (true, 'needsDecision'));
+      expect((row.content, server.content), ('Local edit', original.content));
+      final recovery = NoteRecovery(db);
+      expect(await recovery.reason(row), 'remote_readonly');
+      await sync.sync('a');
+      expect(server.requests.where((r) => r.startsWith('PUT ')), isEmpty);
+      expect(await db.select(db.operations).get(), hasLength(1));
+      final copy = await recovery.copyAsNew(row);
+      expect((await db.note('a', copy))!.content, 'Local edit');
+    },
+  );
+
   test('an ended share removes a clean note but keeps local edits', () async {
     await sync.sync('a');
     server.shared = false;

@@ -8,6 +8,7 @@ import 'shared_listing.dart';
 import 'notes_pull.dart';
 
 part 'recheck.dart';
+part 'note_write.dart';
 
 /// One coordinator per process (the app, a background worker). They share
 /// the database and take turns through a per-account lease, renewed before
@@ -277,77 +278,7 @@ final class SyncCoordinator {
     LocalNote selected, {
     bool retry = true,
   }) async {
-    final operation = await database.transaction(() async {
-      final current = await database.note(selected.accountId, selected.id);
-      if (current == null || current.syncState != 'draft') return null;
-      final open =
-          await (database.select(database.operations)..where(
-                (o) =>
-                    o.noteId.equals(current.id) &
-                    o.state.isNotIn(['done', 'dismissed']),
-              ))
-              .get();
-      if (open.isNotEmpty) return null;
-      // An empty title on a stored note means "keep the server's file name"
-      // (e.g. an editor opened before the CREATE receipt named the note).
-      // A new one is named from its first line, as the Notes web app does.
-      final title = current.title.trim().isNotEmpty
-          ? current.title
-          : current.remoteId != null
-          ? current.baseTitle ?? ''
-          : titleFromContent(current.content);
-      final fields = <String, Object>{
-        if (current.remoteId == null || title != current.baseTitle)
-          'title': title,
-        if (current.remoteId == null || current.content != current.baseContent)
-          'content': current.content,
-        if (current.remoteId == null ||
-            current.category != current.baseCategory)
-          'category': current.category,
-        if (current.remoteId == null ||
-            current.favorite != current.baseFavorite)
-          'favorite': current.favorite,
-      };
-      // A read-only note may only send its favorite star.
-      if (current.readonly && fields.keys.any((k) => k != 'favorite')) {
-        return null;
-      }
-      if (fields.isEmpty) {
-        await (database.update(database.localNotes)
-              ..where((n) => n.id.equals(current.id)))
-            .write(const LocalNotesCompanion(syncState: Value('clean')));
-        return null;
-      }
-      final id = const Uuid().v4();
-      final payload = jsonEncode({
-        'remoteId': current.remoteId,
-        'etag': current.etag,
-        'title': title,
-        'content': current.content,
-        'category': current.category,
-        'favorite': current.favorite,
-        'fields': fields,
-      });
-      await database
-          .into(database.operations)
-          .insert(
-            OperationsCompanion.insert(
-              id: id,
-              accountId: current.accountId,
-              noteId: current.id,
-              revision: current.revision,
-              kind: current.remoteId == null ? 'create' : 'update',
-              payload: payload,
-              state: const Value('sending'),
-            ),
-          );
-      await (database.update(database.localNotes)
-            ..where((n) => n.id.equals(current.id)))
-          .write(const LocalNotesCompanion(syncState: Value('sending')));
-      return (database.select(
-        database.operations,
-      )..where((o) => o.id.equals(id))).getSingle();
-    });
+    final operation = await _prepareNoteWrite(selected);
     if (operation == null) return;
     final intent = jsonDecode(operation.payload) as Map<String, Object?>;
     final fields = intent['fields']! as Map<String, Object?>;
@@ -666,7 +597,7 @@ final class SyncCoordinator {
     bool retry = true,
   }) async {
     // Offline this throws before an operation exists: the edit stays a draft.
-    await sharing.stat(selected.davPath!);
+    final stat = await sharing.stat(selected.davPath!);
     final operation = await database.transaction(() async {
       final current = await database.note(selected.accountId, selected.id);
       if (current == null || current.syncState != 'draft') return null;
@@ -677,7 +608,7 @@ final class SyncCoordinator {
                     o.state.isNotIn(['done', 'dismissed']),
               ))
               .get();
-      if (open.isNotEmpty || current.readonly) return null;
+      if (open.isNotEmpty) return null;
       if (current.content == current.baseContent) {
         await (database.update(database.localNotes)
               ..where((n) => n.id.equals(current.id)))
@@ -685,6 +616,8 @@ final class SyncCoordinator {
         return null;
       }
       final id = const Uuid().v4();
+      final blocked = current.readonly || !stat.writable;
+      final state = blocked ? 'needsDecision' : 'sending';
       await database
           .into(database.operations)
           .insert(
@@ -704,12 +637,16 @@ final class SyncCoordinator {
                 'favorite': current.baseFavorite ?? false,
                 'fields': {'content': current.content},
               }),
-              state: const Value('sending'),
+              state: Value(state),
+              errorCode: Value(blocked ? 'remote_readonly' : null),
             ),
           );
-      await (database.update(database.localNotes)
-            ..where((n) => n.id.equals(current.id)))
-          .write(const LocalNotesCompanion(syncState: Value('sending')));
+      await (database.update(
+        database.localNotes,
+      )..where((n) => n.id.equals(current.id))).write(
+        LocalNotesCompanion(syncState: Value(state), readonly: Value(blocked)),
+      );
+      if (blocked) return null;
       return (database.select(
         database.operations,
       )..where((o) => o.id.equals(id))).getSingle();
@@ -957,6 +894,9 @@ final class SyncCoordinator {
         errorCode: Value(matches ? null : 'receipt_differs_from_intent'),
       ),
     );
+    if (state == 'draft' && remote!.readonly) {
+      await _prepareNoteWrite(current, allowSending: false);
+    }
     return matches;
   });
 }

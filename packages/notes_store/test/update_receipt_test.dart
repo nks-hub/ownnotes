@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -122,6 +123,36 @@ void main() {
 
   for (final lostResponse in [false, true]) {
     final source = lostResponse ? 'later GET' : 'PUT response';
+    test('$source offers a copy for edits blocked by lost access', () async {
+      await edit(content: 'First');
+      await sync(
+        {'content': 'First', 'readonly': true},
+        lostResponse: lostResponse,
+        duringPut: () => edit(content: 'Second', category: 'Moved'),
+      );
+      final blocked = await note();
+      final recovery = NoteRecovery(db);
+      expect((blocked.content, blocked.baseContent), ('Second', 'First'));
+      expect((blocked.category, blocked.baseCategory), ('Moved', 'Inbox'));
+      expect((blocked.readonly, blocked.syncState), (true, 'needsDecision'));
+      expect(await recovery.reason(blocked), 'remote_readonly');
+      await sync({'content': 'First', 'readonly': true}, lostResponse: false);
+      expect(patches, [
+        {'content': 'First'},
+      ]);
+      final operations = await db.select(db.operations).get();
+      expect(
+        operations.map((op) => op.state),
+        unorderedEquals(['done', 'needsDecision']),
+      );
+      final id = await recovery.copyAsNew(blocked);
+      final copy = (await db.note('account', id))!;
+      expect(
+        (copy.content, copy.category, copy.readonly),
+        ('Second', 'Moved', false),
+      );
+    });
+
     test('$source adopts a change to an unsent field', () async {
       await edit(content: 'Edited');
       await sync({
@@ -156,6 +187,46 @@ void main() {
       );
     });
   }
+
+  test('a favorite changed during a permission loss still uploads', () async {
+    await edit(content: 'First');
+    await sync(
+      {'content': 'First', 'readonly': true},
+      lostResponse: true,
+      duringPut: () => edit(favorite: true),
+    );
+    expect((await note()).syncState, 'draft');
+    await sync({
+      'content': 'First',
+      'readonly': true,
+      'favorite': true,
+    }, lostResponse: false);
+    expect(patches, [
+      {'content': 'First'},
+      {'favorite': true},
+    ]);
+    expect((await note()).syncState, 'clean');
+  });
+
+  test(
+    'a read-only draft left by an older client enters recovery once',
+    () async {
+      await edit(title: 'My title');
+      await db
+          .update(db.localNotes)
+          .write(const LocalNotesCompanion(readonly: Value(true)));
+      for (var i = 0; i < 2; i++) {
+        await sync({'readonly': true}, lostResponse: false);
+      }
+      final row = await note();
+      final status = await db.syncStatus('account');
+      expect((row.title, row.baseTitle), ('My title', 'Original'));
+      expect((status.pendingUploads, status.decisions), (0, 1));
+      expect(await NoteRecovery(db).reason(row), 'remote_readonly');
+      expect((await db.select(db.operations).get()).length, 1);
+      expect(patches, isEmpty);
+    },
+  );
 
   for (final field in ['title', 'category']) {
     test(
