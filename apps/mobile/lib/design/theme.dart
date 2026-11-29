@@ -73,12 +73,12 @@ abstract final class OwnTheme {
     );
     final buttonSize = Size(64, desktop ? 36 : OwnShape.target);
     final buttonPadding = EdgeInsets.symmetric(
-      horizontal: desktop ? 14 : 20,
-      vertical: desktop ? 7 : 12,
+      horizontal: desktop ? 14 : OwnSpace.l,
+      vertical: desktop ? 7 : OwnSpace.s,
     );
     final heading = text.titleLarge!;
     final toolbarHeight = math.max(
-      desktop ? 44.0 : kToolbarHeight,
+      desktop ? 44.0 : OwnShape.target,
       scaler.scale(heading.fontSize!) * heading.height! + 8,
     );
     BorderSide? ring(Set<WidgetState> s, BorderSide? rest) =>
@@ -111,7 +111,7 @@ abstract final class OwnTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           visualDensity: desktop ? VisualDensity.standard : null,
-          minimumSize: desktop ? buttonSize : const Size(64, 52),
+          minimumSize: buttonSize,
           padding: buttonPadding,
           shape: control,
           textStyle: OwnType.button,

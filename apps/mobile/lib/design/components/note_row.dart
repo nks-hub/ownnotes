@@ -90,8 +90,7 @@ class OwnNoteRowFrame extends StatelessWidget {
     final theme = Theme.of(context).textTheme;
     final edge = decision ? colors.decision : colors.accent;
     final supportingColor = selected ? colors.onSelected : colors.textSecondary;
-    final compact =
-        isDesktopApp && MediaQuery.textScalerOf(context).scale(16) < 16 * 1.3;
+    final compact = MediaQuery.textScalerOf(context).scale(16) < 16 * 1.3;
     final titleStyle = compact ? theme.titleSmall : theme.titleMedium;
     final summary = Column(
       mainAxisSize: MainAxisSize.min,

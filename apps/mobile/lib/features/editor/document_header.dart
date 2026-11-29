@@ -129,8 +129,9 @@ class DocumentHeader extends StatelessWidget {
     final l = AppLocalizations.of(context)!;
     final colors = context.own;
     final heading = title.isEmpty ? l.untitled : title;
+    final largeText = MediaQuery.textScalerOf(context).scale(16) >= 16 * 1.3;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.symmetric(horizontal: OwnSpace.phoneInset),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: OwnShape.editorMeasure),
@@ -148,31 +149,20 @@ class DocumentHeader extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: OwnShape.target),
                 child: Row(
                   children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.selected,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(9),
-                        child: Icon(
-                          Icons.description_outlined,
-                          size: 22,
-                          color: colors.onSelected,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         heading,
-                        maxLines: 3,
+                        maxLines: largeText ? 3 : 2,
                         overflow: TextOverflow.ellipsis,
-                        style: OwnType.documentTitle.copyWith(
-                          color: title.isEmpty
-                              ? colors.textSecondary
-                              : colors.text,
-                        ),
+                        style:
+                            (largeText
+                                    ? OwnType.documentTitle
+                                    : OwnType.screenTitle)
+                                .copyWith(
+                                  color: title.isEmpty
+                                      ? colors.textSecondary
+                                      : colors.text,
+                                ),
                       ),
                     ),
                     if (favorite)
