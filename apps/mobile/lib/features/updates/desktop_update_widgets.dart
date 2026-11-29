@@ -79,6 +79,33 @@ class _DesktopUpdateHostState extends ConsumerState<DesktopUpdateHost> {
   }
 }
 
+class DesktopUpdatesButton extends StatelessWidget {
+  const DesktopUpdatesButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isDesktopApp) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context)!;
+    return IconButton(
+      icon: const Icon(Icons.system_update_alt),
+      tooltip: l.updateCheck,
+      onPressed: () => showDialog<void>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(l.updateCheck),
+          content: const SingleChildScrollView(child: DesktopUpdateSettings()),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: Text(l.close),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class DesktopUpdateSettings extends ConsumerWidget {
   const DesktopUpdateSettings({super.key, this.prepare});
   final Future<bool> Function()? prepare;
@@ -89,6 +116,7 @@ class DesktopUpdateSettings extends ConsumerWidget {
     final l = AppLocalizations.of(context)!;
     final result = updates.result;
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         SwitchListTile(
           title: Text(l.updateAutomatic),
