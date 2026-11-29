@@ -1,1 +1,1 @@
-Im breiten Layout bleiben Notizliste und Suche für Screenreader erreichbar, auch wenn eine Notiz im Editor geöffnet ist. Bibliothek, Editor und Einstellungen verwenden das helle und dunkle Design von OwnTalk.
+Geht beim Schreiben die Antwort des Servers verloren, prüft OwnNotes die gesendeten Felder erneut. Neuerer Text bleibt auf dem Gerät. Eine manuelle Synchronisierung prüft auch frühere unbestätigte Änderungen. Liste und Editor lassen mehr Platz für Notizen. Die App hat ein neues Symbol.
