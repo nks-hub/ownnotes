@@ -23,6 +23,7 @@ import 'editor/edit_history.dart';
 import 'editor/local_commands.dart';
 import 'editor/editing_commands.dart';
 import 'editor/find_bar.dart';
+import 'editor/file_lock_sheet.dart';
 import 'editor/format_dock.dart';
 import 'editor/preview.dart';
 import 'editor/reference_picker.dart';
@@ -88,6 +89,7 @@ enum _Overflow {
   find,
   checklist,
   attachments,
+  fileLock,
   history,
   export,
   delete,
@@ -952,6 +954,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
         _openChecklist();
       case _Overflow.attachments:
         _openAttachments();
+      case _Overflow.fileLock:
+        showFileLockSheet(context, _row);
       case _Overflow.history:
         _openRecovery();
       case _Overflow.export:

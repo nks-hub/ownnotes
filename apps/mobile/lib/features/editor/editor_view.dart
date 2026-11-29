@@ -71,6 +71,8 @@ extension _EditorView on _EditorScreenState {
           ),
           _menuItem(_Overflow.checklist, Icons.checklist, l.openChecklist),
           _menuItem(_Overflow.attachments, Icons.attach_file, l.attachments),
+          if (hasMobileIntegrations && _row.remoteId != null)
+            _menuItem(_Overflow.fileLock, Icons.lock_outline, l.fileLockTitle),
           _menuItem(_Overflow.history, Icons.history, l.historyRecovery),
           _menuItem(
             _Overflow.export,
