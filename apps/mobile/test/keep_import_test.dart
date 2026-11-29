@@ -2,10 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:archive/archive_io.dart' show ZipFileEncoder;
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:notes_store/notes_store.dart';
 import 'package:nextcloudnotes/data/keep_import.dart';
+import 'package:nextcloudnotes/data/attachments/staging.dart';
 
 import 'support/transfer_fixtures.dart';
 
@@ -82,7 +84,9 @@ void main() {
             }),
           ),
         )
+        ..addFile(ArchiveFile.bytes('Takeout/Keep/img.m4a', [4, 5]))
         ..addFile(ArchiveFile.bytes('Takeout/Keep/img.jpeg', [1, 2, 3]))
+        ..addFile(ArchiveFile.bytes('Takeout/Keep/gone.pdf', [6]))
         ..addFile(
           ArchiveFile.bytes(
             'Takeout/Keep/b.json',
@@ -139,6 +143,43 @@ void main() {
         (await env.db.note(env.accountId, withText.id))!.content,
         'dole\n\n![img.jpg](.attachments.42/img.jpg)',
       );
+    },
+  );
+
+  test(
+    'an oversized recording is skipped while its note is imported',
+    () async {
+      final env = await TransferEnv.create();
+      addTearDown(env.dispose);
+      final large = File('${env.dir.path}/long.m4a');
+      final handle = await large.open(mode: FileMode.write);
+      await handle.truncate(maxStagedBytes + 1);
+      await handle.close();
+      final path = '${env.dir.path}/takeout.zip';
+      final zip = ZipFileEncoder()..create(path);
+      zip.addArchiveFile(
+        ArchiveFile.string(
+          'Takeout/Keep/voice.json',
+          jsonEncode({
+            'title': 'Voice note',
+            'attachments': [
+              {'filePath': 'long.m4a', 'mimetype': 'audio/mp4'},
+            ],
+          }),
+        ),
+      );
+      await zip.addFile(large, 'Takeout/Keep/long.m4a');
+      await zip.close();
+      final result = await importKeepTakeout(
+        zipPath: path,
+        database: env.db,
+        attachments: env.service,
+        accountId: env.accountId,
+      );
+      expect(result.notes, 1);
+      expect(result.skippedAttachments, 1);
+      expect(result.attachments, 0);
+      expect(await env.service.staging.list(), isEmpty);
     },
   );
 }

@@ -6,6 +6,7 @@ import 'package:archive/archive_io.dart';
 import 'package:notes_store/notes_store.dart';
 
 import 'attachments/attachment_service.dart';
+import 'attachments/staging.dart';
 
 /// A picture or recording of a Keep note; [fileName] is the name of the file
 /// next to the note's JSON in the Takeout zip.
@@ -165,14 +166,19 @@ Future<KeepImportResult> importKeepTakeout({
       );
       for (final a in note.attachments) {
         final entry = _findEntry(entries, note.folder, a.fileName);
-        if (entry == null) {
+        if (entry == null || entry.size > maxStagedBytes) {
           skipped++;
           continue;
         }
         final tmp = await Directory.systemTemp.createTemp('keep');
         try {
           final file = File('${tmp.path}/data');
-          await file.writeAsBytes(entry.content, flush: true);
+          final output = OutputFileStream(file.path);
+          try {
+            entry.writeContent(output);
+          } finally {
+            await output.close();
+          }
           await attachments.stage(
             accountId: accountId,
             noteId: id,
@@ -198,21 +204,26 @@ Future<KeepImportResult> importKeepTakeout({
   }
 }
 
-/// Keep names a picture `x.jpg` in the JSON but sometimes ships `x.jpeg`;
-/// fall back to the same name without its extension.
+/// Keep may change the case of an extension or store a .jpg as .jpeg.
 ArchiveFile? _findEntry(
   Map<String, ArchiveFile> entries,
   String folder,
   String fileName,
 ) {
-  final exact = entries['$folder$fileName'];
+  final path = '$folder$fileName';
+  final exact = entries[path];
   if (exact != null) return exact;
-  final dot = fileName.lastIndexOf('.');
-  final stem = dot > 0 ? fileName.substring(0, dot) : fileName;
-  for (final e in entries.entries) {
-    if (!e.key.startsWith('$folder$stem.')) continue;
-    final rest = e.key.substring(folder.length + stem.length + 1);
-    if (!rest.contains('/') && rest != 'json') return e.value;
-  }
-  return null;
+  final dot = path.lastIndexOf('.');
+  if (dot <= path.lastIndexOf('/')) return null;
+  final prefix = path.substring(0, dot + 1);
+  final ext = path.substring(dot + 1).toLowerCase();
+  final extensions = ext == 'jpg' || ext == 'jpeg' ? {'jpg', 'jpeg'} : {ext};
+  return entries.entries
+      .where(
+        (e) =>
+            e.key.startsWith(prefix) &&
+            extensions.contains(e.key.substring(prefix.length).toLowerCase()),
+      )
+      .singleOrNull
+      ?.value;
 }
