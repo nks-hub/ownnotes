@@ -56,7 +56,7 @@ Use OwnTalk’s neutral surfaces and violet accent for navigation, links, and ac
 
 The list is a continuous document index. The editor is a continuous writing surface. Avoid enclosing every row in a card, decorative textures, gradients, and oversized headings.
 
-Keep the existing published OwnNotes app icon and its blue document mark. Use that artwork consistently in onboarding, About, and the launcher.
+Use the notebook mark with the purple bookmark in onboarding, About, and the launcher. The platform variants share the artwork in `tool/make_icons.py`.
 
 OwnTalk family resemblance comes from account presentation, form structure, control geometry, and navigation behavior.
 
@@ -710,6 +710,8 @@ The widget-content policy is defined in section 9.
 | 600–839 | List (45 %, 270–340 px) and editor; one pane from 130 % text |
 | 840–1279 | List and editor; categories in drawer |
 | 1280+ | Optional 300 px navigation (240 wrapped "All notes" in Czech), approximately 320 px list, remaining editor |
+
+On desktop the category column uses 216–256 logical pixels. At the default text size the list uses 252–352 logical pixels. The editor shares one top bar between title and category, and one bottom bar between formatting and save status when space permits.
 
 The 600 px step exists for the inner display of book-style foldables (about 670–830 px), which an open device does not always report as folded.
 
