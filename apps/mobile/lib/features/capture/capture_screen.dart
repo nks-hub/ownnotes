@@ -51,11 +51,8 @@ class _CaptureState extends ConsumerState<CaptureScreen> {
     return accounts.length == 1 ? accounts.first.id : null;
   }
 
-  Future<void> _save(String accountId) async {
-    if (_busy || (_mode == _Mode.append && _target == null)) return;
-    final target = _mode == _Mode.append
-        ? AppendTo(_target!)
-        : NewNote(category: _category.text.trim());
+  Future<void> _save(String accountId, CaptureTarget target) async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _failed = false;
@@ -121,8 +118,10 @@ class _CaptureState extends ConsumerState<CaptureScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final accounts = ref.watch(accountsProvider).valueOrNull ?? const [];
-    final accountId = _effective(accounts);
     final capture = widget.capture;
+    final destination = ref.watch(captureReceiptProvider(capture.id));
+    final receipt = destination.valueOrNull;
+    final accountId = receipt?.accountId ?? _effective(accounts);
     final unknownHint =
         capture.accountHint != null &&
         _accountId == null &&
@@ -130,8 +129,9 @@ class _CaptureState extends ConsumerState<CaptureScreen> {
         accounts.isNotEmpty;
     final canSave =
         !_busy &&
+        destination.hasValue &&
         accountId != null &&
-        (_mode == _Mode.create || _target != null);
+        (receipt != null || _mode == _Mode.create || _target != null);
 
     return PopScope(
       canPop: !_busy,
@@ -157,7 +157,7 @@ class _CaptureState extends ConsumerState<CaptureScreen> {
                   children: [
                     _summary(l, capture),
                     const SizedBox(height: OwnSpace.l),
-                    if (_failed)
+                    if (_failed || destination.hasError)
                       Padding(
                         padding: const EdgeInsets.only(bottom: OwnSpace.l),
                         child: OwnBanner(
@@ -173,8 +173,29 @@ class _CaptureState extends ConsumerState<CaptureScreen> {
                           message: l.captureUnknownAccount,
                         ),
                       ),
-                    _accountSection(l, accounts, accountId),
-                    if (accountId != null) ...[
+                    if (receipt != null)
+                      ListTile(
+                        leading: const Icon(Icons.description_outlined),
+                        title: Text(
+                          ref
+                                  .watch(notesProvider(receipt.accountId))
+                                  .valueOrNull
+                                  ?.where((n) => n.id == receipt.noteId)
+                                  .firstOrNull
+                                  ?.title ??
+                              l.untitled,
+                        ),
+                        subtitle: Text(
+                          accounts
+                                  .where((a) => a.id == receipt.accountId)
+                                  .firstOrNull
+                                  ?.loginName ??
+                              '',
+                        ),
+                      )
+                    else
+                      _accountSection(l, accounts, accountId),
+                    if (accountId != null && receipt == null) ...[
                       const SizedBox(height: OwnSpace.l),
                       SegmentedButton<_Mode>(
                         segments: [
@@ -204,7 +225,16 @@ class _CaptureState extends ConsumerState<CaptureScreen> {
                       label: l.captureSave,
                       icon: Icons.save_outlined,
                       fullWidth: true,
-                      onPressed: canSave ? () => _save(accountId) : null,
+                      onPressed: canSave
+                          ? () => _save(
+                              accountId,
+                              receipt != null
+                                  ? AppendTo(receipt.noteId)
+                                  : _mode == _Mode.append
+                                  ? AppendTo(_target!)
+                                  : NewNote(category: _category.text.trim()),
+                            )
+                          : null,
                     ),
                     if (_busy) const LinearProgressIndicator(),
                     const SizedBox(height: OwnSpace.m),

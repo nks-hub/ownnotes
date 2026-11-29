@@ -435,6 +435,7 @@ void main() {
           ),
         );
     final id = await old.createDraft('legacy', content: 'unsent text');
+    await old.customStatement('DROP TABLE capture_receipts');
     await old.customStatement(
       'ALTER TABLE local_notes DROP COLUMN shared_with_me',
     );
@@ -457,7 +458,8 @@ void main() {
       expect(note.syncState, 'draft');
       expect(note.sharedWithMe, isNull);
       expect(note.sharedByMe, isNull);
-      expect(upgraded.schemaVersion, 9);
+      expect(upgraded.schemaVersion, 10);
+      expect(await upgraded.select(upgraded.captureReceipts).get(), isEmpty);
     } finally {
       await upgraded.close();
       await dir.delete(recursive: true);

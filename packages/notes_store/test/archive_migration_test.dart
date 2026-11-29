@@ -37,6 +37,40 @@ Future<String> legacyArchive(NotesDatabase db, String accountId) async {
 }
 
 void main() {
+  test(
+    'schema 9 gains capture receipts and preserves the existing notes',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('ownnotes-capture-');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/notes.sqlite');
+      final old = NotesDatabase(NativeDatabase(file));
+      await account(old, 'a');
+      final id = await old.createDraft('a', content: 'Existing note');
+      await old.customStatement('DROP TABLE capture_receipts');
+      await old.customStatement('PRAGMA user_version = 9');
+      await old.close();
+      final upgraded = NotesDatabase(NativeDatabase(file));
+      try {
+        expect((await upgraded.note('a', id))!.content, 'Existing note');
+        await upgraded
+            .into(upgraded.captureReceipts)
+            .insert(
+              CaptureReceiptsCompanion.insert(
+                captureId: 'delivery',
+                accountId: 'a',
+                noteId: id,
+              ),
+            );
+        await (upgraded.delete(
+          upgraded.accounts,
+        )..where((a) => a.id.equals('a'))).go();
+        expect(await upgraded.select(upgraded.captureReceipts).get(), isEmpty);
+      } finally {
+        await upgraded.close();
+      }
+    },
+  );
+
   for (final version in [5, 6]) {
     test(
       'schema $version detaches old archives without changing recovery evidence',

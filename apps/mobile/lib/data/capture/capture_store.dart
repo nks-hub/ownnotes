@@ -90,6 +90,8 @@ final class CaptureStore {
   Directory _pending(String id) => Directory('${root.path}/pending/$id');
   File _done(String id) => File('${root.path}/done/$id');
 
+  Future<bool> completed(String id) => _done(id).exists();
+
   /// Copies [capture] in. Returns false when it was stored or finished
   /// before, so the caller can acknowledge a repeated delivery safely.
   Future<bool> ingest(NativeCapture capture) async {

@@ -151,6 +151,17 @@ class RecoveryCopies extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// The selected destination survives a crash between saving the note and its files.
+class CaptureReceipts extends Table {
+  TextColumn get captureId => text()();
+  TextColumn get accountId =>
+      text().references(Accounts, #id, onDelete: KeyAction.cascade)();
+  TextColumn get noteId => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {captureId};
+}
+
 /// Account-level sync state for the status row and sheet.
 final class AccountSyncStatus {
   const AccountSyncStatus({
@@ -191,16 +202,18 @@ final class AccountSyncStatus {
     SyncStatuses,
     RecoveryCopies,
     PullCheckpoints,
+    CaptureReceipts,
   ],
 )
 class NotesDatabase extends _$NotesDatabase {
   NotesDatabase(super.executor);
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
+      if (from < 10) await m.createTable(captureReceipts);
       if (from < 9) {
         await m.addColumn(accounts, accounts.certificateFingerprint);
       }

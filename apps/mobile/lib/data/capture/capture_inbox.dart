@@ -123,36 +123,67 @@ Future<String> convertCapture({
   required String accountId,
   required CaptureTarget target,
 }) async {
-  if (await database.account(accountId) == null) {
-    throw StateError('account_missing');
-  }
-  final text = capture.text.trim();
-  var noteId = capture.id;
-  var appended = false;
-  if (target is AppendTo) {
-    appended = await _append(database, accountId, target.noteId, text);
-    if (appended) noteId = target.noteId;
-  }
-  if (!appended) {
-    final title = capture.title.trim().isNotEmpty
-        ? capture.title.trim()
-        : text.isNotEmpty
-        ? titleFromContent(text)
-        : capture.files.firstOrNull?.name ?? '';
+  final noteId = await database.transaction(() async {
+    final receipt = await (database.select(
+      database.captureReceipts,
+    )..where((r) => r.captureId.equals(capture.id))).getSingleOrNull();
+    if (receipt != null) {
+      if (receipt.accountId != accountId) {
+        throw StateError('capture_account_mismatch');
+      }
+      return receipt.noteId;
+    }
+    if (await database.account(accountId) == null) {
+      throw StateError('account_missing');
+    }
+    final text = capture.text.trim();
+    String? appendedTo;
+    if (target is AppendTo &&
+        await _append(database, accountId, target.noteId, text)) {
+      appendedTo = target.noteId;
+    }
+    final destination = appendedTo ?? capture.id;
+    if (appendedTo == null) {
+      final title = capture.title.trim().isNotEmpty
+          ? capture.title.trim()
+          : text.isNotEmpty
+          ? titleFromContent(text)
+          : capture.files.firstOrNull?.name ?? '';
+      await database
+          .into(database.localNotes)
+          .insert(
+            LocalNotesCompanion.insert(
+              id: destination,
+              accountId: accountId,
+              title: title,
+              content: text,
+              category: Value(target is NewNote ? target.category : ''),
+              updatedAt: DateTime.now().millisecondsSinceEpoch,
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+      // New notes created before receipts already use the capture ID.
+      if (await database.note(accountId, destination) == null) {
+        throw StateError('capture_account_mismatch');
+      }
+    }
     await database
-        .into(database.localNotes)
+        .into(database.captureReceipts)
         .insert(
-          LocalNotesCompanion.insert(
-            id: capture.id,
+          CaptureReceiptsCompanion.insert(
+            captureId: capture.id,
             accountId: accountId,
-            title: title,
-            content: text,
-            category: Value(target is NewNote ? target.category : ''),
-            updatedAt: DateTime.now().millisecondsSinceEpoch,
+            noteId: destination,
           ),
-          mode: InsertMode.insertOrIgnore,
         );
-    noteId = capture.id;
+    return destination;
+  });
+  if (await store.completed(capture.id)) {
+    await store.complete(capture.id);
+    return noteId;
+  }
+  if (await database.note(accountId, noteId) == null) {
+    throw StateError('capture_target_missing');
   }
   for (var i = 0; i < capture.files.length; i++) {
     final f = capture.files[i];
@@ -179,27 +210,27 @@ Future<bool> _append(
   String noteId,
   String text,
 ) async {
-  for (var attempt = 0; attempt < 3; attempt++) {
-    final note = await db.note(accountId, noteId);
-    if (note == null || note.readonly) return false;
-    if (text.isEmpty || note.content.trimRight().endsWith(text)) {
-      return true; // Nothing to add, or a crashed earlier run added it.
-    }
-    final body = note.content.trimRight();
-    try {
-      await db.saveDraft(
-        accountId: accountId,
-        id: noteId,
-        revision: note.revision,
-        title: note.title,
-        content: body.isEmpty ? text : '$body\n\n$text',
-        category: note.category,
-        favorite: note.favorite,
-      );
-      return true;
-    } on StateError catch (e) {
-      if (e.message != 'local_revision_changed') return false;
-    }
+  final note = await db.note(accountId, noteId);
+  if (note == null ||
+      note.readonly ||
+      !{'clean', 'draft'}.contains(note.syncState)) {
+    return false;
   }
-  return false;
+  if (text.isEmpty) return true;
+  final body = note.content;
+  final separator = body.isEmpty || body.endsWith('\n\n')
+      ? ''
+      : body.endsWith('\n')
+      ? '\n'
+      : '\n\n';
+  await db.saveDraft(
+    accountId: accountId,
+    id: noteId,
+    revision: note.revision,
+    title: note.title,
+    content: '$body$separator$text',
+    category: note.category,
+    favorite: note.favorite,
+  );
+  return true;
 }

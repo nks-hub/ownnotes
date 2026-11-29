@@ -7,6 +7,7 @@ import 'package:nextcloudnotes/data/attachments/attachment_service.dart';
 import 'package:nextcloudnotes/data/attachments/staging.dart';
 import 'package:nextcloudnotes/data/capture/capture_inbox.dart';
 import 'package:nextcloudnotes/data/capture/capture_store.dart';
+import 'package:notes_protocol/notes_protocol.dart';
 
 import 'support/transfer_fixtures.dart';
 
@@ -473,8 +474,80 @@ void main() {
           (await env.db.note(env.accountId, 'n1'))!.content,
           'first\n\nmore',
         );
-        expect(await run('gone'), 'a1');
-        expect((await env.db.note(env.accountId, 'a1'))!.content, 'more');
+        expect(await run('gone'), 'n1');
+        await store.ingest(native('a2', text: 'more'));
+        final next = (await store.pending()).single;
+        expect(
+          await convertCapture(
+            database: env.db,
+            attachments: env.service,
+            store: store,
+            capture: next,
+            accountId: env.accountId,
+            target: const AppendTo('gone'),
+          ),
+          'a2',
+        );
+        expect((await env.db.note(env.accountId, 'a2'))!.content, 'more');
+      },
+    );
+
+    test(
+      'separate deliveries append matching text; retry after an interrupted completion preserves the chosen account and note',
+      () async {
+        final env = await TransferEnv.create();
+        addTearDown(env.dispose);
+        final other = await env.runtime.accounts.add(
+          LoginCredentials(
+            server: ServerBase.parse('https://other.test'),
+            loginName: 'another',
+            appPassword: 'test',
+          ),
+        );
+        await env.addNote(content: 'already more');
+        await store.ingest(native('a1', text: 'more'));
+        final first = (await store.pending()).single;
+        Future<String> append(Capture capture, String account) =>
+            convertCapture(
+              database: env.db,
+              attachments: env.service,
+              store: store,
+              capture: capture,
+              accountId: account,
+              target: const AppendTo('n1'),
+            );
+        // Interrupt after SQLite commits but before the inbox acknowledges delivery.
+        final blocked = File('${store.root.path}/done');
+        await blocked.writeAsString('occupied');
+        await expectLater(
+          append(first, env.accountId),
+          throwsA(isA<FileSystemException>()),
+        );
+        await blocked.delete();
+        final saved = (await env.db.note(env.accountId, 'n1'))!;
+        expect(saved.content, 'already more\n\nmore');
+        await env.db.saveDraft(
+          accountId: env.accountId,
+          id: saved.id,
+          revision: saved.revision,
+          title: saved.title,
+          content: '${saved.content}\nextra',
+          category: saved.category,
+          favorite: saved.favorite,
+        );
+        await expectLater(append(first, other), throwsStateError);
+        expect(await env.db.watchNotes(other).first, isEmpty);
+        expect(await append(first, env.accountId), 'n1');
+        expect(
+          (await env.db.note(env.accountId, 'n1'))!.content,
+          'already more\n\nmore\nextra',
+        );
+        await store.ingest(native('a2', text: 'extra'));
+        await append((await store.pending()).single, env.accountId);
+        expect(
+          (await env.db.note(env.accountId, 'n1'))!.content,
+          'already more\n\nmore\nextra\n\nextra',
+        );
       },
     );
   });
