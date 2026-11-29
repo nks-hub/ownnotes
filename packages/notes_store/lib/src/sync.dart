@@ -7,6 +7,8 @@ import 'recovery.dart';
 import 'shared_listing.dart';
 import 'notes_pull.dart';
 
+part 'recheck.dart';
+
 /// One coordinator per process (the app, a background worker). They share
 /// the database and take turns through a per-account lease, renewed before
 /// every request; the client timeout is far shorter than [lease].
@@ -166,6 +168,7 @@ final class SyncCoordinator {
       await _keepLease(accountId);
       await _delete(client, note);
     }
+    if (forceFull) await _recheckUncertainUpdates(account, client);
     if (await database.account(accountId) == null) return;
     // An unreadable or missing note comes back as id only in a pruned pull,
     // which would hide that it is readable again.
