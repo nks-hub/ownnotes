@@ -96,7 +96,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   NotebookLayout _layout = NotebookLayout.phone;
   bool _busy = false;
   bool _checking = false;
-  String? _again;
+  final _pendingSync = <String, bool>{};
   StreamSubscription<Uri?>? _widgetClicks;
   Uri? _clicked;
   final _autoSynced = <String>{};
@@ -329,36 +329,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// network is back. A manual run shows its "Checking" row only when it
   /// lasts longer than [explicitSyncRowDelay].
   Future<void> _sync(String accountId, {bool quiet = false}) async {
-    if (_busy) {
-      // The running pass may have started before the latest local edit.
-      _again = accountId;
-      return;
-    }
-    _retry?.cancel();
-    if (!quiet) {
-      _checkTimer?.cancel();
+    _pendingSync[accountId] = !quiet || (_pendingSync[accountId] ?? false);
+    if (!quiet && _checkTimer?.isActive != true) {
       _checkTimer = Timer(explicitSyncRowDelay, () {
         if (mounted) setState(() => _checking = true);
       });
     }
+    if (_busy) return;
+    _retry?.cancel();
     setState(() => _busy = true);
     try {
-      do {
-        _again = null;
-        // A sync the user asked for also reads new shares at once.
-        await ref.read(runtimeProvider).sync.sync(accountId, relist: !quiet);
-        // Staged attachments upload once their notes exist on the server;
-        // a failure keeps them staged for the next run.
+      while (mounted && _pendingSync.isNotEmpty) {
+        accountId = _pendingSync.keys.first;
+        final relist = _pendingSync.remove(accountId)!;
         try {
-          await (await ref.read(
-            attachmentServiceProvider.future,
-          )).flush(accountId);
-        } catch (_) {}
-        accountId = _again ?? accountId;
-      } while (_again != null && mounted);
-    } catch (_) {
-      if (mounted && !quiet) {
-        showOwnSnackBar(context, AppLocalizations.of(context)!.syncFailed);
+          await ref.read(runtimeProvider).sync.sync(accountId, relist: relist);
+          if (!mounted) return;
+          try {
+            await (await ref.read(
+              attachmentServiceProvider.future,
+            )).flush(accountId);
+          } catch (_) {
+            // Staged attachments stay queued for the next sync.
+          }
+        } catch (_) {
+          if (mounted && relist) {
+            showOwnSnackBar(context, AppLocalizations.of(context)!.syncFailed);
+          }
+        }
       }
     } finally {
       _checkTimer?.cancel();
