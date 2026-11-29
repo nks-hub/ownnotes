@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:notes_store/notes_store.dart';
 import '../data/export.dart';
+import '../core/platforms.dart';
 import '../data/runtime.dart';
 import '../data/settings.dart';
 import '../data/background_policy.dart';
@@ -135,29 +137,31 @@ class SettingsScreen extends ConsumerWidget {
             ),
             SettingsSection(l.settingsPrivacy),
             const TelemetryControls(),
-            SwitchListTile(
-              secondary: const Icon(Icons.lock_outline),
-              title: Text(l.appLock),
-              subtitle: Text(l.appLockHint),
-              value: settings.lock,
-              onChanged: (v) async {
-                final messenger = ScaffoldMessenger.of(context);
-                if (v && !await _canLock(ref)) {
-                  messenger.showSnackBar(
-                    SnackBar(content: Text(l.appLockUnavailable)),
+            if (defaultTargetPlatform != TargetPlatform.linux)
+              SwitchListTile(
+                secondary: const Icon(Icons.lock_outline),
+                title: Text(l.appLock),
+                subtitle: Text(l.appLockHint),
+                value: settings.lock,
+                onChanged: (v) async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  if (v && !await _canLock(ref)) {
+                    messenger.showSnackBar(
+                      SnackBar(content: Text(l.appLockUnavailable)),
+                    );
+                    return;
+                  }
+                  await controller.update(
+                    ref.read(settingsProvider).copyWith(lock: v),
                   );
-                  return;
-                }
-                await controller.update(
-                  ref.read(settingsProvider).copyWith(lock: v),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.widgets_outlined),
-              title: Text(l.widgetPolicyTitle),
-              subtitle: Text(l.widgetPolicyBody),
-            ),
+                },
+              ),
+            if (hasMobileIntegrations)
+              ListTile(
+                leading: const Icon(Icons.widgets_outlined),
+                title: Text(l.widgetPolicyTitle),
+                subtitle: Text(l.widgetPolicyBody),
+              ),
             if (Platform.isAndroid)
               SwitchListTile(
                 secondary: const Icon(Icons.visibility_off_outlined),
@@ -167,7 +171,7 @@ class SettingsScreen extends ConsumerWidget {
                     controller.update(settings.copyWith(secure: v)),
               ),
             SettingsSection(l.settingsSync),
-            const BackgroundSyncControls(),
+            if (hasMobileIntegrations) const BackgroundSyncControls(),
             ListTile(
               leading: const Icon(Icons.storage_outlined),
               title: Text(l.storageNotes(notes?.length ?? 0)),

@@ -9,6 +9,7 @@ import 'package:home_widget/home_widget.dart';
 import 'package:notes_store/notes_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/background.dart';
+import '../core/platforms.dart';
 import '../data/export.dart';
 import '../data/keep_import.dart';
 import '../data/notes_widget.dart';
@@ -86,6 +87,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _scaffold = GlobalKey<ScaffoldState>();
   Timer? _debounce;
   Timer? _checkTimer;
+  Timer? _desktopRefresh;
   Timer? _retry;
   NoteIndex? _index;
   Object? _visibleKey;
@@ -138,9 +140,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _takeQuickAction();
       },
     );
-    shareChannel.setMethodCallHandler(
-      (call) => call.method == 'link' ? _takeQuickAction() : _takeShared(),
-    );
+    if (isDesktopApp) {
+      _desktopRefresh = Timer.periodic(const Duration(minutes: 1), (_) {
+        final id = _shown;
+        if (id != null &&
+            !_busy &&
+            WidgetsBinding.instance.lifecycleState ==
+                AppLifecycleState.resumed) {
+          _sync(id, quiet: true);
+        }
+      });
+    }
+    if (hasMobileIntegrations) {
+      shareChannel.setMethodCallHandler(
+        (call) => call.method == 'link' ? _takeQuickAction() : _takeShared(),
+      );
+    }
     if (Platform.isAndroid) {
       _widgetClicks = HomeWidget.widgetClicked.listen((uri) {
         _clicked = uri;
@@ -157,6 +172,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void dispose() {
     _debounce?.cancel();
     _checkTimer?.cancel();
+    _desktopRefresh?.cancel();
     _retry?.cancel();
     _searchField.dispose();
     _searchFocus.dispose();
@@ -165,7 +181,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _pane
       ..removeListener(_paneChanged)
       ..dispose();
-    shareChannel.setMethodCallHandler(null);
+    if (hasMobileIntegrations) shareChannel.setMethodCallHandler(null);
     _widgetClicks?.cancel();
     _lifecycle.dispose();
     super.dispose();
@@ -231,6 +247,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// Content shared from other apps waits on disk until it is stored as a
   /// note; the capture screen asks for the account and destination.
   Future<void> _takeShared() async {
+    if (!hasMobileIntegrations) return;
     final accountId = _shown;
     if (accountId == null || !mounted) return;
     final bool stored;

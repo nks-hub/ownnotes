@@ -1,6 +1,18 @@
 part of '../editor.dart';
 
 extension _EditorView on _EditorScreenState {
+  Future<void> _saveAndSync() async {
+    await _save();
+    if (!mounted || _dirty || _failed) return;
+    try {
+      await ref.read(runtimeProvider).sync.sync(widget.note.accountId);
+    } catch (_) {
+      if (mounted) {
+        showOwnSnackBar(context, AppLocalizations.of(context)!.syncFailed);
+      }
+    }
+  }
+
   PopupMenuItem<_Overflow> _menuItem(
     _Overflow value,
     IconData icon,
@@ -260,7 +272,10 @@ extension _EditorView on _EditorScreenState {
               _runCommand(EditorCommand.italic),
           _primary(LogicalKeyboardKey.keyK): () =>
               _runCommand(EditorCommand.link),
-          _primary(LogicalKeyboardKey.keyS): _save,
+          _primary(LogicalKeyboardKey.keyS): isDesktopApp
+              ? _saveAndSync
+              : _save,
+          if (isDesktopApp) _primary(LogicalKeyboardKey.keyW): _leave,
           _primary(LogicalKeyboardKey.keyF): _toggleFind,
           _primary(LogicalKeyboardKey.keyP, shift: true): () =>
               _setPreview(!_preview),

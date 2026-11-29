@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart' show Locale, ThemeMode;
 import 'package:flutter/services.dart';
@@ -131,6 +132,7 @@ class SettingsController extends Notifier<AppSettings> {
   }
 
   Future<void> _applySecure() async {
+    if (defaultTargetPlatform != TargetPlatform.android || kIsWeb) return;
     try {
       await _window.invokeMethod<void>('setSecure', state.secure);
     } on MissingPluginException {

@@ -100,6 +100,18 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
+  /// No description provided for @copyNoteText.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy text to clipboard'**
+  String get copyNoteText;
+
+  /// No description provided for @saveMarkdownFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Markdown file'**
+  String get saveMarkdownFile;
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:

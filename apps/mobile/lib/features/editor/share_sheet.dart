@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:notes_protocol/notes_protocol.dart';
 import 'package:notes_store/notes_store.dart';
@@ -30,6 +32,18 @@ String markdownFileName(String title) {
 
 final copySenderProvider = Provider<CopySender>(
   (ref) => ({required title, required text, required asFile}) async {
+    if (defaultTargetPlatform == TargetPlatform.linux) {
+      if (asFile) {
+        await FilePicker.saveFile(
+          fileName: markdownFileName(title),
+          mimeType: 'text/markdown',
+          bytes: Uint8List.fromList(utf8.encode(text)),
+        );
+      } else {
+        await Clipboard.setData(ClipboardData(text: text));
+      }
+      return;
+    }
     if (asFile) {
       final name = markdownFileName(title);
       await SharePlus.instance.share(
@@ -344,13 +358,21 @@ class _ShareSheetBodyState extends ConsumerState<ShareSheetBody> {
               ListTile(
                 minTileHeight: OwnShape.target,
                 leading: const Icon(Icons.text_snippet_outlined),
-                title: Text(l.shareAsText),
+                title: Text(
+                  defaultTargetPlatform == TargetPlatform.linux
+                      ? l.copyNoteText
+                      : l.shareAsText,
+                ),
                 onTap: () => send(asFile: false),
               ),
               ListTile(
                 minTileHeight: OwnShape.target,
                 leading: const Icon(Icons.description_outlined),
-                title: Text(l.shareAsFile),
+                title: Text(
+                  defaultTargetPlatform == TargetPlatform.linux
+                      ? l.saveMarkdownFile
+                      : l.shareAsFile,
+                ),
                 onTap: () => send(asFile: true),
               ),
             ],

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../core/platforms.dart';
 import '../../data/attachments/attachment_insertion.dart';
 import '../../design/design.dart';
 import '../../l10n/app_localizations.dart';
@@ -171,12 +172,13 @@ class FormattingDock extends StatelessWidget {
                             l.attachPhoto,
                             enabled: onAttach != null,
                           ),
-                          _item(
-                            AttachKind.camera,
-                            Icons.photo_camera_outlined,
-                            l.attachCamera,
-                            enabled: onAttach != null,
-                          ),
+                          if (hasMobileIntegrations)
+                            _item(
+                              AttachKind.camera,
+                              Icons.photo_camera_outlined,
+                              l.attachCamera,
+                              enabled: onAttach != null,
+                            ),
                           _item(
                             AttachKind.file,
                             Icons.insert_drive_file_outlined,

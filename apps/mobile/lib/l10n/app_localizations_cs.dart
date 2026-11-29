@@ -9,6 +9,12 @@ class AppLocalizationsCs extends AppLocalizations {
   AppLocalizationsCs([String locale = 'cs']) : super(locale);
 
   @override
+  String get copyNoteText => 'Zkopírovat text do schránky';
+
+  @override
+  String get saveMarkdownFile => 'Uložit soubor Markdown';
+
+  @override
   String get appTitle => 'OwnNotes';
 
   @override

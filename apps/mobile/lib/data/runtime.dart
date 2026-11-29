@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:notes_protocol/notes_protocol.dart';
 import 'package:notes_store/notes_store.dart';
+import 'package:path_provider/path_provider.dart';
 import 'account_transport.dart';
 
 final runtimeProvider = Provider<AppRuntime>(
@@ -18,17 +21,54 @@ final notesProvider = StreamProvider.family<List<LocalNote>, String>(
 
 final class SecureVault implements CredentialVault {
   const SecureVault();
-  static const _storage = FlutterSecureStorage();
+  static const _storage = FlutterSecureStorage(
+    mOptions: MacOsOptions(
+      accountName: 'com.nkshub.nextcloudnotes.credentials',
+      usesDataProtectionKeychain: false,
+    ),
+  );
+
+  // A fresh Linux installation must not unlock the keyring on first launch.
+  // These empty files index only this installation's randomly generated IDs.
+  Future<Directory> _index() async =>
+      Directory('${(await getApplicationSupportDirectory()).path}/vault-refs');
+
+  Future<File> _entry(String reference) async {
+    if (!RegExp(r'^ownnotes\.account\.[a-zA-Z0-9-]+$').hasMatch(reference)) {
+      throw ArgumentError.value(reference, 'reference');
+    }
+    return File('${(await _index()).path}/$reference');
+  }
+
   @override
-  Future<void> write(String reference, String password) =>
-      _storage.write(key: reference, value: password);
+  Future<void> write(String reference, String password) async {
+    if (Platform.isLinux) {
+      await (await _entry(reference)).create(recursive: true);
+    }
+    await _storage.write(key: reference, value: password);
+  }
+
   @override
   Future<String?> read(String reference) => _storage.read(key: reference);
   @override
-  Future<void> delete(String reference) => _storage.delete(key: reference);
+  Future<void> delete(String reference) async {
+    await _storage.delete(key: reference);
+    if (Platform.isLinux) {
+      final marker = await _entry(reference);
+      if (await marker.exists()) await marker.delete();
+    }
+  }
+
   @override
-  Future<Set<String>> references() async =>
-      (await _storage.readAll()).keys.toSet();
+  Future<Set<String>> references() async {
+    if (!Platform.isLinux) return (await _storage.readAll()).keys.toSet();
+    final index = await _index();
+    if (!await index.exists()) return {};
+    return {
+      await for (final entry in index.list(followLinks: false))
+        if (entry is File) entry.uri.pathSegments.last,
+    };
+  }
 }
 
 final class AppRuntime {
@@ -66,7 +106,13 @@ final class AppRuntime {
     NotesDatabase(
       driftDatabase(
         name: 'ownnotes_candidate',
-        native: const DriftNativeOptions(shareAcrossIsolates: true),
+        native: DriftNativeOptions(
+          shareAcrossIsolates: true,
+          databaseDirectory:
+              Platform.isWindows || Platform.isMacOS || Platform.isLinux
+              ? getApplicationSupportDirectory
+              : null,
+        ),
       ),
     ),
     const SecureVault(),
@@ -117,7 +163,14 @@ final class AppRuntime {
   }
 
   Future<void> initialize() async {
-    await accounts.recover();
+    final recovery = accounts.recover();
+    if (Platform.isLinux && vault is SecureVault) {
+      // An existing account may need a keyring prompt. Its cached notes can
+      // open while the system waits for the user to unlock it.
+      recovery.ignore();
+    } else {
+      await recovery;
+    }
     await sync.recoverInterruptedWrites();
   }
 

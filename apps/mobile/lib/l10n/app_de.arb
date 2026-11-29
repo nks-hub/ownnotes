@@ -1,5 +1,7 @@
 {
   "@@locale": "de",
+  "copyNoteText": "Text in die Zwischenablage kopieren",
+  "saveMarkdownFile": "Markdown-Datei speichern",
   "appTitle": "OwnNotes",
   "addAccount": "Konto hinzufügen",
   "serverUrl": "Nextcloud-Serveradresse",

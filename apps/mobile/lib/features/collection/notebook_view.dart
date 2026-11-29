@@ -219,6 +219,8 @@ extension _NotebookView on _HomeScreenState {
               _createKind(account.id, NewKind.checklist),
           key(LogicalKeyboardKey.keyF): _openSearch,
           key(LogicalKeyboardKey.keyF, shift: true): _openSearch,
+          if (isDesktopApp)
+            key(LogicalKeyboardKey.comma): () => _openSettings(account),
           const SingleActivator(LogicalKeyboardKey.escape): _escape,
         },
         child: Focus(

@@ -9,6 +9,12 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get copyNoteText => 'Text in die Zwischenablage kopieren';
+
+  @override
+  String get saveMarkdownFile => 'Markdown-Datei speichern';
+
+  @override
   String get appTitle => 'OwnNotes';
 
   @override

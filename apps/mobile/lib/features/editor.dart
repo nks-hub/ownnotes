@@ -9,6 +9,7 @@ import 'package:notes_store/notes_store.dart';
 import '../core/markdown/live_controller.dart';
 import '../core/markdown/live_styling.dart';
 import '../core/markdown/markdown_document.dart';
+import '../core/platforms.dart';
 import '../data/attachments/providers.dart';
 import '../data/runtime.dart';
 import '../data/settings.dart';

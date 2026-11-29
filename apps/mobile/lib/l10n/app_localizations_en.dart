@@ -9,6 +9,12 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get copyNoteText => 'Copy text to clipboard';
+
+  @override
+  String get saveMarkdownFile => 'Save Markdown file';
+
+  @override
   String get appTitle => 'OwnNotes';
 
   @override

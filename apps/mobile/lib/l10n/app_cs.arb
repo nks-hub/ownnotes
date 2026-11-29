@@ -1,5 +1,7 @@
 {
   "@@locale": "cs",
+  "copyNoteText": "Zkopírovat text do schránky",
+  "saveMarkdownFile": "Uložit soubor Markdown",
   "appTitle": "OwnNotes",
   "addAccount": "Přidat účet",
   "serverUrl": "Adresa serveru Nextcloud",
