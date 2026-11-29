@@ -1,9 +1,6 @@
 # TODO
 
-Rule for every change: no lost text, every conflict has a way out, the editor
-stays raw Markdown and never switches to preview on its own. Never add a
-rich-text WebView editor, a per-note remembered view mode, or the server's
-`noteMode=preview`.
+Keep each note as plain Markdown and preserve text through sync and recovery. The next editor release will open notes in an editable formatted view and keep a source view available. Keep the selected view stable while the user types.
 
 Everything must stay compatible with Nextcloud: notes remain plain Markdown
 files in the Notes folder, categories are folders, attachments live in the
@@ -27,11 +24,17 @@ references: [docs/research/review-2026-10-20.md](docs/research/review-2026-10-20
 - [x] Review features and performance. Five full refreshes of 1,000 unchanged notes now produce zero note writes. Fixes also cover a queued manual refresh, loss of write access during editing and the accessible bounds of the mobile note title.
 - [x] Release 0.3.2 (13) to Android closed testing, internal TestFlight and GitHub. All six public desktop assets passed download and digest checks. External TestFlight review is pending.
 
-### Next release batch
+### Release 0.3.3 (14)
 
-- [ ] Show a persistent server lock on the affected note and offer a separately saved copy while retries continue.
-- [ ] Support Nextcloud file locks on Android and iOS. Show the lock holder, allow the user to lock and unlock their own file, and respect locks owned by another editor.
-- [ ] Complete the desktop shortcuts (DN16) and note context menu (DN17), then publish the tested changes.
+- [x] Show repeated server locks on the affected note. The user can save a separate copy while retries continue. Store and recovery tests cover both a later successful upload and preserving both versions.
+- [x] Read Nextcloud lock details on mobile and manage the user’s own locks. Android and iOS editor tests cover both actions, offline recovery and an app-owned lock. A live test verified locking and unlocking a separate test file.
+- [ ] Publish the 0.3.3 desktop packages, submit both mobile builds and verify their distribution.
+- [x] Use a compact phone layout. Android and iOS widget tests check a 369-point screen, 48-point touch targets and text at double size.
+- [x] Toggle the categories sidebar, remember its visibility after restart and close it directly from the phone drawer. Tests check that the active note and chosen width survive.
+
+### Following release
+
+- [ ] Open notes in an editable formatted Markdown view. Tapping a block starts editing at that location with formatting tools. Preserve raw source, unsupported Markdown and read-only notes.
 
 ### Earlier checks
 
@@ -101,8 +104,8 @@ Breakdown from the audit of OwnTalk's desktop mode (summary in OwnDeck `docs/des
 - [ ] DN13 Secure window on desktop (`WDA_EXCLUDEFROMCAPTURE` on Windows, `sharingType = .none` on macOS) or hide the option there; proof: a screenshot of the protected window is blank.
 - [ ] DN14 Window minimum size and remembered position (OwnTalk `MainFlutterWindow.swift`, `window_state.cpp`); proof: size and position survive a restart, shrinking stops at the minimum.
 - [ ] DN15 Wide windows: list with the editor beside it at 720/1024/1440/1920 px and a remembered pane width; proof: widget tests without overflow, width survives a restart.
-- [ ] DN16 Shortcuts Ctrl/Cmd+S (save and sync now), Ctrl/Cmd+W (close note) and Ctrl/Cmd+, (settings) next to the existing ones; proof: a widget test per shortcut.
-- [ ] DN17 Right-click menu on a note row (pin, category, share, delete) and hover; proof: widget test with a secondary click.
+- [x] DN16 Ctrl/Cmd+S saves and syncs, Ctrl/Cmd+W closes the note, and Ctrl/Cmd+, opens Settings. Tests cover each desktop platform and verify that saving completes before sync.
+- [x] DN17 Right-click a note to pin it, change its category, share it or delete it with confirmation. Tests cover mouse input on Windows, macOS and Linux, local pinning after restart and sharing unsaved editor changes.
 - [ ] DN18 Drop files and text onto the editor and the list (OwnTalk `desktop_drop` fork): a file becomes an attachment, text a new note; proof: real drag from Explorer and Finder.
 - [ ] DN19 Foreground sync loop on desktop instead of Workmanager (interval, wake-up, network change), optional autostart from OwnTalk; proof: a web edit shows up in the running app within the interval.
 - [ ] DN20 Telemetry on desktop with uploaded debug symbols (`--split-debug-info`, sentry-cli); proof: a test crash from desktop is readable in Sentry and opting out works.
