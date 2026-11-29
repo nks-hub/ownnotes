@@ -96,7 +96,7 @@ install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
 
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/${APPLICATION_ID}.desktop"
   DESTINATION "share/applications" COMPONENT Runtime)
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../assets/brand/play-store-icon.png"
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../assets/brand/desktop-icon.png"
   DESTINATION "share/icons/hicolor/512x512/apps" RENAME "${APPLICATION_ID}.png"
   COMPONENT Runtime)
 install(PROGRAMS "${CMAKE_CURRENT_SOURCE_DIR}/install-desktop.sh"

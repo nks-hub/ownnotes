@@ -8,7 +8,8 @@ fi
 root="$(cd "$(dirname "$0")/.." && pwd)"
 bundle="$root/apps/mobile/build/linux/x64/release/bundle"
 output="$(realpath -m "$1")"
-for asset in ownnotes data/icudtl.dat data/flutter_assets/assets/brand/play-store-icon.png lib/libapp.so lib/libflutter_linux_gtk.so; do
+for asset in ownnotes data/icudtl.dat data/flutter_assets/assets/brand/play-store-icon.png \
+  share/icons/hicolor/512x512/apps/com.nkshub.nextcloudnotes.png lib/libapp.so lib/libflutter_linux_gtk.so; do
   test -s "$bundle/$asset" || { echo "Missing bundle file: $asset" >&2; exit 1; }
 done
 test -x "$bundle/ownnotes"

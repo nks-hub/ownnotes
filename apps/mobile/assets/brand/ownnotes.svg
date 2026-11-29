@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>OwnNotes</title>
+  <rect id="tile" width="128" height="128" rx="28" fill="#2B213E"/>
+  <g id="notebook">
+    <path id="binding" fill="#BEACDA" d="M40 22H86Q99 22 99 35V93Q99 106 86 106H40Q28 106 28 94V34Q28 22 40 22Z"/>
+    <path id="paper" fill="#FAF7FF" d="M40 22H86Q99 22 99 35V89Q99 97 91 97H40Z"/>
+    <path id="bookmark" fill="#A479F0" d="M71 22H88V54L79.5 48L71 54Z"/>
+    <path id="writing" fill="#2B213E" d="M52 62H80Q83 62 83 65Q83 68 80 68H52Q49 68 49 65Q49 62 52 62ZM52 76H69Q72 76 72 79Q72 82 69 82H52Q49 82 49 79Q49 76 52 76Z"/>
+  </g>
+</svg>

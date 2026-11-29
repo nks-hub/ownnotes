@@ -1,70 +1,117 @@
 #!/usr/bin/env python3
-"""Draws the OwnNotes icon and writes every launcher/App Store size in place.
+"""Render the OwnNotes SVG for the launchers, splash screens and store artwork.
 
-    py -3 tool/make_icons.py
-
-Each existing icon file is overwritten at its current pixel size, so the
-Android mipmaps and the iOS asset catalogue stay exactly as Flutter laid
-them out. Also writes apps/mobile/assets/brand/play-store-icon.png (512 px)
-and docs/store/feature-graphic.png (1024 × 500).
+    python -m pip install Pillow resvg-py
+    python tool/make_icons.py
 """
 
-import pathlib
+import io
+import json
+from pathlib import Path
+import xml.etree.ElementTree as ET
 
 from PIL import Image, ImageDraw, ImageFont
+from resvg_py import svg_to_bytes
 
-ROOT = pathlib.Path(__file__).resolve().parents[1] / "apps/mobile"
-BRAND = (49, 91, 119)  # the app's seed colour, 0xff315b77
-FOLD = (169, 199, 219)
-SIZE = 1024
-
-
-def master(rounded: bool) -> Image.Image:
-    image = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    if rounded:
-        draw.rounded_rectangle((0, 0, SIZE - 1, SIZE - 1), 224, fill=BRAND)
-    else:
-        draw.rectangle((0, 0, SIZE, SIZE), fill=BRAND)
-    left, top, right, bottom, fold = 272, 200, 752, 824, 150
-    draw.polygon(
-        [(left, top), (right - fold, top), (right, top + fold),
-         (right, bottom), (left, bottom)],
-        fill="white",
-    )
-    draw.polygon(
-        [(right - fold, top), (right - fold, top + fold), (right, top + fold)],
-        fill=FOLD,
-    )
-    for y, end in ((450, 672), (550, 672), (650, 560)):
-        draw.rounded_rectangle((352, y - 18, end, y + 18), 18, fill=BRAND)
-    return image
+ROOT = Path(__file__).resolve().parents[1]
+MOBILE = ROOT / "apps/mobile"
+BRAND = MOBILE / "assets/brand"
+ANDROID = MOBILE / "android/app/src/main/res"
+SVG = "http://www.w3.org/2000/svg"
+ET.register_namespace("", SVG)
 
 
-def write(path: pathlib.Path, art: Image.Image, opaque: bool) -> None:
-    size = Image.open(path).size
-    icon = art.resize(size, Image.LANCZOS)
+def raster(svg: ET.Element, size: int = 1024) -> Image.Image:
+    png = svg_to_bytes(svg_string=ET.tostring(svg, encoding="unicode"), width=size)
+    with Image.open(io.BytesIO(png)) as image:
+        return image.convert("RGBA")
+
+
+def save_png(art: Image.Image, path: Path, size: int, *, opaque: bool = False):
+    icon = art.resize((size, size), Image.Resampling.LANCZOS)
     if opaque:
         icon = icon.convert("RGB")
     icon.save(path, optimize=True)
 
 
-ios = master(rounded=False)  # iOS masks the corners itself and needs no alpha
-android = master(rounded=True)
-for png in (ROOT / "ios/Runner/Assets.xcassets/AppIcon.appiconset").glob("*.png"):
-    write(png, ios, opaque=True)
-for png in (ROOT / "android/app/src/main/res").glob("mipmap-*/ic_launcher.png"):
-    write(png, android, opaque=False)
-store = ROOT / "assets/brand/play-store-icon.png"
-store.parent.mkdir(parents=True, exist_ok=True)
-ios.resize((512, 512), Image.LANCZOS).convert("RGB").save(store, optimize=True)
+def apple_catalog(directory: Path, art: Image.Image, *, opaque: bool, small: Image.Image):
+    for entry in json.loads((directory / "Contents.json").read_text())["images"]:
+        points = float(entry["size"].split("x")[0])
+        scale = int(entry["scale"].removesuffix("x"))
+        size = round(points * scale)
+        save_png(small if size <= 24 else art, directory / entry["filename"], size, opaque=opaque)
 
-# Play feature graphic: the icon on the brand colour with the app name.
-banner = Image.new("RGB", (1024, 500), BRAND)
-banner.paste(android.resize((300, 300), Image.LANCZOS), (110, 100),
-             android.resize((300, 300), Image.LANCZOS))
-draw = ImageDraw.Draw(banner)
-draw.text((450, 250), "OwnNotes", fill="white", anchor="lm",
-          font=ImageFont.truetype("arialbd.ttf", 96))
-banner.save(ROOT.parent.parent / "docs/store/feature-graphic.png", optimize=True)
-print("icons written")
+
+def android_vectors(mark: ET.Element, ink: str):
+    paths = {p.attrib["id"]: p.attrib for p in mark}
+    colored = [f'        <path android:fillColor="{p["fill"]}" android:pathData="{p["d"]}" />'
+               for p in paths.values()]
+    # Themed icons are one tint. Cut the ribbon and writing out of its alpha mask.
+    silhouette = " ".join(paths[key]["d"] for key in ("binding", "bookmark", "writing"))
+    mono = [f'        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="{silhouette}" />']
+    for name, layers in (("ownnotes_mark", colored), ("ownnotes_monochrome", mono)):
+        xml = [
+            '<?xml version="1.0" encoding="utf-8"?>',
+            '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
+            '    android:width="108dp" android:height="108dp"',
+            '    android:viewportWidth="128" android:viewportHeight="128">',
+            '    <group android:pivotX="64" android:pivotY="64" android:scaleX="0.76" android:scaleY="0.76">',
+            *layers, '    </group>', '</vector>', '',
+        ]
+        (ANDROID / f"drawable/{name}.xml").write_text("\n".join(xml), encoding="utf-8", newline="\n")
+    (ANDROID / "values/ownnotes_brand.xml").write_text(
+        f'<resources>\n    <color name="ownnotes_ink">{ink}</color>\n</resources>\n',
+        encoding="utf-8", newline="\n",
+    )
+
+
+def feature_graphic(mark: Image.Image, ink: str):
+    banner = Image.new("RGB", (1024, 500), ink)
+    icon = mark.resize((330, 330), Image.Resampling.LANCZOS)
+    banner.paste(icon, (85, 85), icon)
+    font = ImageFont.truetype(str(MOBILE / "assets/fonts/NotoSansMono-Subset.ttf"), 96)
+    font.set_variation_by_axes([650])
+    ImageDraw.Draw(banner).text((418, 250), "OwnNotes", fill="#FAF7FF", anchor="lm", font=font)
+    banner.save(ROOT / "docs/store/feature-graphic.png", optimize=True)
+
+
+def main():
+    svg = ET.parse(BRAND / "ownnotes.svg").getroot()
+    tile = svg.find(f"{{{SVG}}}rect")
+    mark = svg.find(f"{{{SVG}}}g")
+    ink = tile.attrib["fill"]
+    rounded = raster(svg)
+    # A larger mark leaves the binding and ribbon distinguishable at 16–24 px.
+    mark.set("transform", "translate(-8 -8) scale(1.125)")
+    rounded_small = raster(svg)
+    tile.set("rx", "0")
+    square_small = raster(svg)
+    del mark.attrib["transform"]
+    square = raster(svg)
+    svg.remove(tile)
+    foreground = raster(svg)
+
+    ios = MOBILE / "ios/Runner/Assets.xcassets"
+    apple_catalog(ios / "AppIcon.appiconset", square, opaque=True, small=square_small)
+    for scale, suffix in ((1, ""), (2, "@2x"), (3, "@3x")):
+        save_png(foreground, ios / f"LaunchImage.imageset/LaunchImage{suffix}.png", 112 * scale)
+
+    mac = Image.new("RGBA", (1024, 1024))
+    mac.alpha_composite(rounded.resize((880, 880), Image.Resampling.LANCZOS), (72, 72))
+    apple_catalog(MOBILE / "macos/Runner/Assets.xcassets/AppIcon.appiconset", mac,
+                  opaque=False, small=rounded_small)
+
+    for density, size in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
+        save_png(rounded, ANDROID / f"mipmap-{density}/ic_launcher.png", size)
+    android_vectors(mark, ink)
+
+    sizes = [(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 128, 256)]
+    tiny = [rounded_small.resize(size, Image.Resampling.LANCZOS) for size in sizes if size[0] <= 24]
+    rounded.save(MOBILE / "windows/runner/resources/app_icon.ico", sizes=sizes, append_images=tiny)
+    save_png(square, BRAND / "play-store-icon.png", 512, opaque=True)
+    save_png(rounded, BRAND / "desktop-icon.png", 512)
+    feature_graphic(foreground, ink)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,4 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ownnotes_ink" />
+    <foreground android:drawable="@drawable/ownnotes_mark" />
+</adaptive-icon>
