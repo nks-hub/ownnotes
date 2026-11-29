@@ -50,6 +50,12 @@ jobs:
           bash tool/package_linux.sh "$archive"
           bash tool/smoke_linux.sh "$archive" "$RUNNER_TEMP/ownnotes-linux.png"
       - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-gui-${{ github.sha }}
+          path: ${{ runner.temp }}/ownnotes-linux.png
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
         with:
           name: ownnotes-linux-${{ github.sha }}
           path: dist/*.tar.gz
