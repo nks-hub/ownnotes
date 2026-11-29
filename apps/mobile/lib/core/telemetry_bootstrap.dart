@@ -11,6 +11,7 @@ import 'package:rybbit_flutter_sdk/src/services/http_client.dart';
 // ignore: implementation_imports
 import 'package:rybbit_flutter_sdk/src/services/offline_store.dart';
 
+import 'linux_connectivity.dart';
 import 'platforms.dart';
 import 'telemetry.dart';
 import 'telemetry_preferences.dart';
@@ -44,6 +45,7 @@ Future<void> runWithTelemetry({
 
   if (config.analyticsEnabled) {
     try {
+      await configureLinuxConnectivity();
       await Rybbit.init(
         host: config.rybbitHost,
         siteId: config.rybbitSiteId,
