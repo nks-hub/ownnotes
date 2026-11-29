@@ -238,6 +238,7 @@ extension _EditorView on _EditorScreenState {
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     _text.monospace = settings.monospace;
     final narrow = MediaQuery.sizeOf(context).width < 600;
+    final showEditButton = _preview && !_readonly && narrow;
     return PopScope(
       canPop: _allowPop,
       onPopInvokedWithResult: (didPop, _) {
@@ -291,13 +292,6 @@ extension _EditorView on _EditorScreenState {
                   title: _appBarTitle(l, keyboardOpen: keyboardOpen),
                   actions: _actions(l),
                 ),
-          floatingActionButton: _preview && !_readonly && narrow
-              ? FloatingActionButton(
-                  tooltip: l.editNote,
-                  onPressed: _startEditing,
-                  child: const Icon(Icons.edit),
-                )
-              : null,
           body: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -353,7 +347,7 @@ extension _EditorView on _EditorScreenState {
                         ],
                       ),
                     ),
-                    if (keyboardOpen && !_failed)
+                    if (keyboardOpen && !_failed && !showEditButton)
                       const SizedBox.shrink(key: ValueKey('status'))
                     else
                       Padding(
@@ -362,40 +356,61 @@ extension _EditorView on _EditorScreenState {
                           horizontal: 16,
                           vertical: 4,
                         ),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Icon(
-                                _failed
-                                    ? Icons.error_outline
-                                    : _dirty
-                                    ? Icons.edit_outlined
-                                    : Icons.check_circle_outline,
-                                size: 14,
-                                color: _failed
-                                    ? context.own.error
-                                    : context.own.textSecondary,
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  _failed
-                                      ? l.saveFailedTitle
-                                      : _dirty
-                                      ? l.saving
-                                      : l.saved,
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(
-                                        color: _failed
-                                            ? context.own.error
-                                            : context.own.textSecondary,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Semantics(
+                                liveRegion: true,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    Icon(
+                                      _failed
+                                          ? Icons.error_outline
+                                          : _dirty
+                                          ? Icons.edit_outlined
+                                          : Icons.check_circle_outline,
+                                      size: 14,
+                                      color: _failed
+                                          ? context.own.error
+                                          : context.own.textSecondary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        _failed
+                                            ? l.saveFailedTitle
+                                            : _dirty
+                                            ? l.saving
+                                            : l.saved,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              color: _failed
+                                                  ? context.own.error
+                                                  : context.own.textSecondary,
+                                            ),
                                       ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            if (showEditButton) ...[
+                              const SizedBox(width: OwnSpace.l),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: OwnSpace.s,
+                                ),
+                                child: FloatingActionButton(
+                                  tooltip: l.editNote,
+                                  onPressed: _startEditing,
+                                  child: const Icon(Icons.edit),
                                 ),
                               ),
                             ],
-                          ),
+                          ],
                         ),
                       ),
                     if (!_preview && !_readonly)

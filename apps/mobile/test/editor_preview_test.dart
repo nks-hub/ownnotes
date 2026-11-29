@@ -159,6 +159,12 @@ void main() {
   testWidgets('tap in preview edits at the tapped line', (tester) async {
     await _openPreview(tester);
     expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(
+      tester
+          .getRect(find.byType(FloatingActionButton))
+          .overlaps(tester.getRect(find.text('Saved locally'))),
+      isFalse,
+    );
     await tester.tap(find.textContaining('first line', findRichText: true));
     await _settle(tester);
     final field = tester.widget<TextField>(_sourceField);
