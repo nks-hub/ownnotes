@@ -31,6 +31,59 @@ class _CountingUpdates extends DesktopUpdates {
 }
 
 void main() {
+  testWidgets(
+    'a failed update offers the official release for manual download',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final previous = SharedPreferencesAsyncPlatform.instance;
+      SharedPreferencesAsyncPlatform.instance =
+          InMemorySharedPreferencesAsync.empty();
+      addTearDown(() => SharedPreferencesAsyncPlatform.instance = previous);
+      final releasePage = Uri.https(
+        'github.com',
+        '/nks-hub/ownnotes/releases/tag/v1.0.0',
+      );
+      final update = UpdateAvailable(
+        buildNumber: 999,
+        name: 'Test release',
+        releaseUri: releasePage,
+        installerAssetUri: Uri.https('example.invalid', '/setup.exe'),
+        sha256SumsAssetUri: Uri.https('example.invalid', '/SHA256SUMS'),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            desktopUpdatesProvider.overrideWith(
+              (_) => _CountingUpdates()
+                ..automatic = true
+                ..result = update,
+            ),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: DesktopUpdateHost(
+                prepare: () async => true,
+                child: const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.textContaining('Test release'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Install update'));
+      await tester.pumpAndSettle();
+      expect(find.text('The update could not be installed.'), findsOneWidget);
+      expect(find.text('Download manually'), findsOneWidget);
+      expect(find.text('Close'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      debugDefaultTargetPlatformOverride = null;
+    },
+  );
+
   testWidgets('desktop checks default to on and remember an explicit opt-out', (
     tester,
   ) async {

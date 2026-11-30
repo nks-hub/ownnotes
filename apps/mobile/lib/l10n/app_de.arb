@@ -805,6 +805,7 @@
   "updateInstall": "Update installieren",
   "updateInstallHint": "Das Installationsprogramm startet OwnNotes neu. Deine Notizen und Konten bleiben erhalten.",
   "updateReleaseNotes": "Versionshinweise",
+  "updateManualDownload": "Manuell herunterladen",
   "updateUnverified": "Die heruntergeladene Datei konnte nicht verifiziert werden.",
   "updateInstallFailed": "Das Update konnte nicht installiert werden.",
   "updateStarted": "Das Installationsprogramm wurde gestartet."

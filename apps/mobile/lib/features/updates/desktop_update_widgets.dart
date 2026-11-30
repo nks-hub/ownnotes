@@ -186,6 +186,7 @@ class _InstallDialogState extends State<_InstallDialog> {
   String? _error;
   int? _percent;
   bool _started = false;
+  bool _manualDownload = false;
   bool get _busy => _cancel != null;
 
   @override
@@ -195,14 +196,32 @@ class _InstallDialogState extends State<_InstallDialog> {
     super.dispose();
   }
 
+  Future<void> _openRelease() async {
+    try {
+      if (await launchUrl(
+        widget.release.releaseUri,
+        mode: LaunchMode.externalApplication,
+      )) {
+        return;
+      }
+    } catch (_) {
+      // A desktop without a browser can also reject the platform call.
+    }
+    if (mounted) {
+      setState(() => _error = AppLocalizations.of(context)!.updateFailed);
+    }
+  }
+
   Future<void> _install() async {
     if (_busy) return;
     final l = AppLocalizations.of(context)!;
     final cancel = DownloadCancellation();
+    var prepared = false;
     setState(() {
       _cancel = cancel;
       _error = null;
       _percent = null;
+      _manualDownload = false;
     });
     try {
       if (widget.prepare != null && !await widget.prepare!()) {
@@ -210,35 +229,36 @@ class _InstallDialogState extends State<_InstallDialog> {
         return;
       }
       if (!mounted || cancel.isCancelled) return;
-      final result = defaultTargetPlatform == TargetPlatform.macOS
-          ? await _installer.installMacOSUpdate(widget.release.buildNumber)
-          : await _installer.downloadAndVerify(
-              release: widget.release,
-              cancellation: cancel,
-              onProgress: (received, total) {
-                final percent = total == null || total <= 0
-                    ? null
-                    : 100 * received ~/ total;
-                if (mounted && percent != _percent) {
-                  setState(() => _percent = percent);
-                }
-              },
-            );
-      if (!mounted || cancel.isCancelled) return;
-      if (result is UpdateInstallReady &&
-          await _installer.runInstaller(result)) {
-        if (mounted) setState(() => _started = true);
-        return;
-      }
-      if (mounted && result is! UpdateInstallCancelled) {
-        setState(
-          () => _error = result is UpdateInstallVerificationFailed
+      prepared = true;
+      final result = await _installer.installRelease(
+        widget.release,
+        cancellation: cancel,
+        onProgress: (received, total) {
+          final percent = total == null || total <= 0
+              ? null
+              : 100 * received ~/ total;
+          if (mounted && percent != _percent) {
+            setState(() => _percent = percent);
+          }
+        },
+      );
+      if (!mounted || result is UpdateInstallCancelled) return;
+      setState(() {
+        _manualDownload = true;
+        _started = result is UpdateInstallStarted;
+        if (!_started) {
+          _error = result is UpdateInstallVerificationFailed
               ? l.updateUnverified
-              : l.updateInstallFailed,
-        );
-      }
+              : l.updateInstallFailed;
+        }
+      });
     } catch (_) {
-      if (mounted) setState(() => _error = l.updateInstallFailed);
+      if (mounted) {
+        setState(() {
+          _error = prepared ? l.updateInstallFailed : l.syncSaveFailure;
+          _manualDownload = prepared;
+        });
+      }
     } finally {
       if (mounted) setState(() => _cancel = null);
     }
@@ -272,20 +292,14 @@ class _InstallDialogState extends State<_InstallDialog> {
               onPressed: () => _cancel?.cancel(),
               child: Text(l.cancel),
             ),
-          if (!_busy && !_started) ...[
+          if (!_busy) ...[
             TextButton(
-              onPressed: () async {
-                final launched = await launchUrl(
-                  release.releaseUri,
-                  mode: LaunchMode.externalApplication,
-                );
-                if (!launched && mounted) {
-                  setState(() => _error = l.updateFailed);
-                }
-              },
-              child: Text(l.updateReleaseNotes),
+              onPressed: _openRelease,
+              child: Text(
+                _manualDownload ? l.updateManualDownload : l.updateReleaseNotes,
+              ),
             ),
-            if (canInstall)
+            if (canInstall && !_started)
               FilledButton(onPressed: _install, child: Text(l.updateInstall)),
           ],
         ],

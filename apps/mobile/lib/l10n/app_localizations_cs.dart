@@ -2161,6 +2161,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get updateReleaseNotes => 'Změny ve verzi';
 
   @override
+  String get updateManualDownload => 'Stáhnout ručně';
+
+  @override
   String get updateUnverified => 'Stažený soubor se nepodařilo ověřit.';
 
   @override

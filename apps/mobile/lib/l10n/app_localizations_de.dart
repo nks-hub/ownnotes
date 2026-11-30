@@ -2159,6 +2159,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get updateReleaseNotes => 'Versionshinweise';
 
   @override
+  String get updateManualDownload => 'Manuell herunterladen';
+
+  @override
   String get updateUnverified =>
       'Die heruntergeladene Datei konnte nicht verifiziert werden.';
 

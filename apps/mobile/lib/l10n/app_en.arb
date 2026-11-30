@@ -1021,6 +1021,7 @@
   "updateInstall": "Install update",
   "updateInstallHint": "The installer will restart OwnNotes. Your notes and accounts will be kept.",
   "updateReleaseNotes": "Release notes",
+  "updateManualDownload": "Download manually",
   "updateUnverified": "The download could not be verified.",
   "updateInstallFailed": "The update could not be installed.",
   "updateStarted": "The installer has started.",

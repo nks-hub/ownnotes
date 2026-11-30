@@ -808,6 +808,7 @@
   "updateInstall": "Nainstalovat aktualizaci",
   "updateInstallHint": "Instalátor restartuje OwnNotes. Tvé poznámky a účty zůstanou uložené.",
   "updateReleaseNotes": "Změny ve verzi",
+  "updateManualDownload": "Stáhnout ručně",
   "updateUnverified": "Stažený soubor se nepodařilo ověřit.",
   "updateInstallFailed": "Aktualizaci se nepodařilo nainstalovat.",
   "updateStarted": "Instalátor byl spuštěn."

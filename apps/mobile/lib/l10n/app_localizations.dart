@@ -3616,6 +3616,12 @@ abstract class AppLocalizations {
   /// **'Release notes'**
   String get updateReleaseNotes;
 
+  /// No description provided for @updateManualDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download manually'**
+  String get updateManualDownload;
+
   /// No description provided for @updateUnverified.
   ///
   /// In en, this message translates to:

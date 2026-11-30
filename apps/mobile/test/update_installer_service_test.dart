@@ -87,6 +87,39 @@ void main() {
   });
   tearDown(() => temporaryDirectory.delete(recursive: true));
 
+  test(
+    'the install action hands verified bytes to Windows exactly once',
+    () async {
+      var starts = 0;
+      var refuseLaunch = false;
+      final updater = UpdateInstallerService(
+        clientFactory: () => MockClient(
+          (request) async =>
+              respondTo(request, sumsBody: '$installerHash  $installerName\n'),
+        ),
+        bundleDirectory: () => null,
+        temporaryDirectory: temporaryDirectory,
+        startProcess: (path, args) async {
+          starts++;
+          expect(await File(path).readAsBytes(), installerBytes);
+          if (refuseLaunch) throw const ProcessException('setup', []);
+        },
+      );
+      addTearDown(updater.close);
+      Future<UpdateInstallResult> install() => updater.installRelease(
+        release(),
+        cancellation: DownloadCancellation(),
+      );
+      expect(await install(), isA<UpdateInstallStarted>());
+      expect(starts, 1);
+      final before = leftoverTempDirs().map((dir) => dir.path).toSet();
+      refuseLaunch = true;
+      expect(await install(), isA<UpdateInstallStartFailed>());
+      expect(starts, 2);
+      expect(leftoverTempDirs().map((dir) => dir.path).toSet(), before);
+    },
+  );
+
   test('a good download is verified and offered to install', () async {
     final before = leftoverTempDirs().toList();
     final progress = <int>[];

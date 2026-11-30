@@ -128,6 +128,10 @@ final class UpdateInstallStartFailed extends UpdateInstallResult {
   const UpdateInstallStartFailed();
 }
 
+final class UpdateInstallStarted extends UpdateInstallResult {
+  const UpdateInstallStarted();
+}
+
 Future<void> _runInstallerProcess(
   String executable,
   List<String> arguments,
@@ -258,6 +262,31 @@ final class UpdateInstallerService {
       cancel._abortRequests();
       client.close();
     }
+  }
+
+  /// Runs the complete install operation requested by the dialog.
+  Future<UpdateInstallResult> installRelease(
+    UpdateAvailable release, {
+    required DownloadCancellation cancellation,
+    void Function(int receivedBytes, int? totalBytes)? onProgress,
+  }) async {
+    if (cancellation.isCancelled) return const UpdateInstallCancelled();
+    if (defaultTargetPlatform == TargetPlatform.macOS) {
+      return installMacOSUpdate(release.buildNumber);
+    }
+    final result = await downloadAndVerify(
+      release: release,
+      cancellation: cancellation,
+      onProgress: onProgress,
+    );
+    if (result is! UpdateInstallReady) return result;
+    if (cancellation.isCancelled) {
+      await _deleteQuietlyWithParent(result.installerFile);
+      return const UpdateInstallCancelled();
+    }
+    if (await runInstaller(result)) return const UpdateInstallStarted();
+    await _deleteQuietlyWithParent(result.installerFile);
+    return const UpdateInstallStartFailed();
   }
 
   /// Sparkle owns the macOS download, signature verification, installation and restart.

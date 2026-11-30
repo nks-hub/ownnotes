@@ -2131,6 +2131,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateReleaseNotes => 'Release notes';
 
   @override
+  String get updateManualDownload => 'Download manually';
+
+  @override
   String get updateUnverified => 'The download could not be verified.';
 
   @override
