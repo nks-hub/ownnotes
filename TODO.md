@@ -47,6 +47,13 @@ references: [docs/research/review-2026-10-20.md](docs/research/review-2026-10-20
 - [x] Update the original Galaxy Z Fold6 installation from build 13 to the Play-signed build 16 in place, preserving its app data.
 - [x] Publish build 16 for all five platforms. Six public desktop files matched their SHA-256 hashes after download. The stable macOS feed points to build 16. Google Play confirmed the closed test and TestFlight confirmed internal access. External TestFlight review is pending.
 
+### Release 0.3.6 (17)
+
+- [x] Recover a Windows installation stuck on build 14. Four downloads matched the published installer, but the app never started it. Running the verified installer once upgraded the original installation to build 16.
+- [x] Verify the public 16-to-17 update on the affected PC. The in-app button restarted OwnNotes in six seconds. The installed executable and application code matched the public release. The account and note IDs were unchanged.
+- [x] Show a manual download option after an installation error. Tests cover the successful handoff, a refused launch, cleanup and the recovery dialog.
+- [x] Publish the desktop downloads and update feed, the Android closed test and the internal TestFlight build. The external iOS build was submitted for beta review.
+
 ### Earlier checks
 
 - [x] Match the OwnTalk sign-in layout, icons and Czech and English text, with German translations. Commit `d324696` implements server-only, app-password and one-time QR codes, server validation, return from the browser, cancellation, per-account TLS certificate pinning, certificate subject alternative name (SAN) checks and accessible errors. Store distribution was pending at that revision.
