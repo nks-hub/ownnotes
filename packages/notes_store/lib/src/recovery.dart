@@ -74,16 +74,28 @@ String mergeVersions(String local, String remote) {
   return [...a.take(start), ...middle, ...a.skip(a.length - end)].join('\n');
 }
 
-/// Applies the changes both sides made to [base] together, line by line.
-/// Lines both sides inserted at the same place are all kept, local first.
-/// Returns null when both changed the same lines differently, or the texts
-/// are too large to compare on a phone.
-String? mergeThreeWay(String base, String local, String remote) {
+/// Combines independent line edits, or Unicode scalar edits with [byCharacter].
+/// Insertions at the same place are kept local first. Incompatible edits
+/// and inputs too large to compare on a phone return null.
+String? mergeThreeWay(
+  String base,
+  String local,
+  String remote, {
+  bool byCharacter = false,
+}) {
   if (local == remote || remote == base) return local;
   if (local == base) return remote;
-  final o = base.split('\n');
-  final a = _hunks(o, local.split('\n'));
-  final b = _hunks(o, remote.split('\n'));
+  if (byCharacter &&
+      max(base.length, max(local.length, remote.length)) > 65536) {
+    return null;
+  }
+  final separator = byCharacter ? '' : '\n';
+  List<String> units(String s) => byCharacter
+      ? s.runes.map(String.fromCharCode).toList(growable: false)
+      : s.split(separator);
+  final o = units(base);
+  final a = _hunks(o, units(local));
+  final b = _hunks(o, units(remote));
   if (a == null || b == null) return null;
   final out = <String>[];
   var pos = 0, i = 0, j = 0;
@@ -102,7 +114,7 @@ String? mergeThreeWay(String base, String local, String remote) {
       final same =
           other.start == h.start &&
           other.end == h.end &&
-          other.lines.join('\n') == h.lines.join('\n');
+          other.lines.join(separator) == h.lines.join(separator);
       if (same) {
         takeA ? j++ : i++;
       } else if (other.start < h.end && h.start < other.end) {
@@ -115,7 +127,7 @@ String? mergeThreeWay(String base, String local, String remote) {
     pos = h.end;
   }
   out.addAll(o.sublist(pos));
-  return out.join('\n');
+  return out.join(separator);
 }
 
 typedef _Hunk = ({int start, int end, List<String> lines});

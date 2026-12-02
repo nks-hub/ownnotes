@@ -233,6 +233,8 @@ void main() {
   for (final (readback, state) in [
     ('abXcd!', 'clean'),
     ('abcd!', 'needsDecision'),
+    ('LabXcdR', 'clean'),
+    ('LabcdR', 'needsDecision'),
   ]) {
     test(
       'a later readback must still include the accepted edit: $readback',

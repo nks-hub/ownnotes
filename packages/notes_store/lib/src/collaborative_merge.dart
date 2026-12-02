@@ -1,8 +1,10 @@
+import 'dart:math';
+
 import 'recovery.dart' show mergeThreeWay;
 
 /// A saved snapshot can already include another person's edit on the same
-/// line. Preserve independent character ranges before falling back to the
-/// store's multi-line merge.
+/// line. Preserve independent edits, including edits on both sides of
+/// an unchanged word within one line.
 String? mergeCollaborativeText(String base, String local, String remote) {
   if (local == remote || remote == base) return local;
   if (local == base) return remote;
@@ -18,7 +20,17 @@ String? mergeCollaborativeText(String base, String local, String remote) {
         .replaceRange(a.start, a.end, a.text)
         .replaceRange(b.start, b.end, b.text);
   }
-  return mergeThreeWay(base, local, remote);
+  final byLine = mergeThreeWay(base, local, remote);
+  if (byLine != null) return byLine;
+  // Trim the shared prefix and suffix before comparing individual characters.
+  final start = min(a.start, b.start), end = max(a.end, b.end);
+  final merged = mergeThreeWay(
+    base.substring(start, end),
+    local.substring(start, end + local.length - base.length),
+    remote.substring(start, end + remote.length - base.length),
+    byCharacter: true,
+  );
+  return merged == null ? null : base.replaceRange(start, end, merged);
 }
 
 ({int start, int end, String text}) _replacement(String old, String next) {
