@@ -286,9 +286,14 @@ extension _CollaborativeWrites on SyncCoordinator {
         base,
         remote.content,
       );
-      if (withoutEdit == null ||
-          mergeCollaborativeText(base, confirmed, withoutEdit) !=
-              remote.content) {
+      // Text may order concurrent insertions at the same offset either way.
+      final keepsEdit =
+          withoutEdit != null &&
+          (mergeCollaborativeText(base, confirmed, withoutEdit) ==
+                  remote.content ||
+              mergeCollaborativeText(base, withoutEdit, confirmed) ==
+                  remote.content);
+      if (!keepsEdit) {
         await _decision(operation, 'remote_conflict');
         return;
       }

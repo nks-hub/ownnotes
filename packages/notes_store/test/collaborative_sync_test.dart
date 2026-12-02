@@ -230,17 +230,22 @@ void main() {
     },
   );
 
-  for (final (readback, state) in [
-    ('abXcd!', 'clean'),
-    ('abcd!', 'needsDecision'),
-    ('LabXcdR', 'clean'),
-    ('LabcdR', 'needsDecision'),
+  for (final (original, accepted, readback, state) in [
+    ('abcd', 'abXcd', 'abXcd!', 'clean'),
+    ('abcd', 'abXcd', 'abcd!', 'needsDecision'),
+    ('abcd', 'abXcd', 'LabXcdR', 'clean'),
+    ('abcd', 'abXcd', 'LabcdR', 'needsDecision'),
+    ('abc', 'abcL', 'abcLR', 'clean'),
+    ('abc', 'abcL', 'abcRL', 'clean'),
+    ('abc', 'abcL', 'abcR', 'needsDecision'),
   ]) {
     test(
       'a later readback must still include the accepted edit: $readback',
       () async {
+        file = {...file, 'content': original, 'etag': 'before'};
+        await db.applyPull('a', 0, [parseNote(file)]);
         await share();
-        await edit('abXcd');
+        await edit(accepted);
         await coordinator(({
           required account,
           required client,
@@ -249,12 +254,13 @@ void main() {
           required editedMarkdown,
           required keepLease,
         }) async {
+          expect((baseMarkdown, editedMarkdown), (original, accepted));
           file = {...file, 'content': readback, 'etag': 'later'};
-          return const CollaborativeSaved('abXcd');
+          return CollaborativeSaved(accepted);
         }).sync('a');
         final row = await note();
         expect(row.syncState, state);
-        expect(row.content, state == 'clean' ? readback : 'abXcd');
+        expect(row.content, state == 'clean' ? readback : accepted);
         expect(patches, isEmpty);
       },
     );
