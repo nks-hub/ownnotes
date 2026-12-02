@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:markdown/markdown.dart' as md;
 import '../../core/markdown/markdown_document.dart';
 
 /// A piece of the preview with the exact source range it was read from, so a
@@ -59,6 +61,23 @@ final _tags = RegExp(r'<[^>]+>');
 /// text, so unsupported or unfinished syntax is shown as written.
 List<PreviewSegment> buildPreviewSegments(String text, {int depth = 0}) =>
     _build(text, 0, depth);
+
+/// An opening paragraph can already be a text field if its source and
+/// rendered text are identical. Rich blocks keep their links and controls.
+SourceRange? initialEditingRange(String text) {
+  if (text.trim().isEmpty) return SourceRange(0, text.length);
+  final first = buildPreviewSegments(text).firstOrNull;
+  if (first is! MarkdownSegment) return null;
+  final source = first.range.of(text);
+  final nodes = md.Document(
+    extensionSet: md.ExtensionSet.gitHubFlavored,
+    encodeHtml: false,
+  ).parseLines(const LineSplitter().convert(source));
+  final paragraph = nodes.singleOrNull;
+  if (paragraph is! md.Element || paragraph.tag != 'p') return null;
+  final child = paragraph.children?.singleOrNull;
+  return child is md.Text && child.text == source ? first.range : null;
+}
 
 List<PreviewSegment> _build(String text, int base, int depth) {
   final out = <PreviewSegment>[];

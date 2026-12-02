@@ -452,7 +452,7 @@ Smart-picker results become ordinary Markdown links. Show advertised, usable pro
 
 ### 5.4 Editable preview and Text-compatible rendering
 
-Opening a note shows its formatted contents. Editing a paragraph brings up the formatting toolbar and keeps the surrounding paragraphs visible.
+Writable notes open with the formatting toolbar in place. A plain opening paragraph is ready to edit, and tapping another paragraph keeps its neighbors visible.
 
 | Construct | Required appearance and interaction |
 |---|---|

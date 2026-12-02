@@ -197,8 +197,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     _category = TextEditingController(text: widget.note.category);
     _history = EditHistory(_text);
     _inline = InlineBlock(_text);
-    if (_text.text.isEmpty && !widget.note.readonly) {
-      _inline.open(const SourceRange(0, 0), 0);
+    if (!widget.note.readonly) {
+      final range = initialEditingRange(_text.text);
+      if (range != null) _inline.open(range, range.start);
     }
     _lastText = _text.text;
     _revision = widget.note.revision;
@@ -287,6 +288,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   /// Applies [edit] to the text as one undo step and keeps the focus.
   void _apply(TextEditingValue Function(TextEditingValue) edit) {
     if (_readonly) return;
+    if (_preview && _inline.range == null) {
+      _startEditing(_text.selection.isValid ? _text.selection.extentOffset : 0);
+    }
     _history.apply(edit(_value));
     _textFocus.requestFocus();
   }
@@ -300,7 +304,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   );
 
   void _runCommand(EditorCommand command) {
-    if (_readonly || !_writing) return;
+    if (_readonly) return;
     switch (command) {
       case EditorCommand.heading1:
         _apply((v) => toggleHeading(v, 1));

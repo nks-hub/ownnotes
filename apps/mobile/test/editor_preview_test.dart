@@ -12,6 +12,7 @@ import 'package:notes_store/notes_store.dart';
 import 'package:nextcloudnotes/core/markdown/live_styling.dart';
 import 'package:nextcloudnotes/core/markdown/markdown_document.dart';
 import 'package:nextcloudnotes/features/editor/inline_block.dart';
+import 'package:nextcloudnotes/features/editor/preview_segments.dart';
 import 'package:nextcloudnotes/data/runtime.dart';
 import 'package:nextcloudnotes/features/editor.dart';
 import 'package:nextcloudnotes/main.dart';
@@ -189,15 +190,51 @@ void main() {
     expect(taskMarks('1. [ ] one\n2. [x] two'), hasLength(2));
   });
 
-  testWidgets('tap in preview edits at the tapped line', (tester) async {
-    await _openPreview(tester);
-    expect(find.byType(FloatingActionButton), findsOneWidget);
-    expect(
-      tester
-          .getRect(find.byType(FloatingActionButton))
-          .overlaps(tester.getRect(find.text('Saved locally'))),
-      isFalse,
+  test('an interactive opening block stays rendered', () {
+    for (final source in [
+      '- [ ] task',
+      'Read [the note](https://example.com)',
+      'See https://example.com',
+      '![Photo](.attachments.1/photo.png)',
+      '| column |\n| --- |\n| entry |',
+      '::: info\nBody\n:::',
+    ]) {
+      expect(initialEditingRange(source), isNull, reason: source);
+    }
+  });
+
+  testWidgets('a note opens ready for typing with its other blocks rendered', (
+    tester,
+  ) async {
+    final runtime = await _openEditor(
+      tester,
+      content: 'Start here\n\n- [ ] task',
     );
+    final first = find.widgetWithText(TextField, 'Start here');
+    expect(tester.widget<TextField>(first).focusNode!.hasFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(_sourceField, findsNothing);
+    await tester.enterText(first, 'Changed');
+    await _settle(tester);
+    expect(find.byType(Checkbox), findsOneWidget);
+    final row = (await tester.runAsync(() => currentRow(runtime)))!;
+    expect(row.content, 'Changed\n\n- [ ] task');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('tap places the caret without moving the formatting toolbar', (
+    tester,
+  ) async {
+    await _openPreview(tester);
+    final format = find.byTooltip('Format');
+    final bounds = tester.getRect(format);
+    final body = find.descendant(
+      of: find.byType(EditorScreen),
+      matching: find.byType(ListView),
+    );
+    final bodyBounds = tester.getRect(body);
+    final taskBefore = tester.getTopLeft(find.byType(Checkbox));
     await tester.tap(find.textContaining('first line', findRichText: true));
     await _settle(tester);
     final field = tester.widget<TextField>(
@@ -205,6 +242,12 @@ void main() {
     );
     expect(field.controller!.selection.baseOffset, inInclusiveRange(0, 10));
     expect(field.focusNode!.hasFocus, isTrue);
+    expect(tester.getRect(format), bounds);
+    expect(tester.getRect(body), bodyBounds);
+    expect(
+      tester.getTopLeft(find.byType(Checkbox)).dy,
+      closeTo(taskBefore.dy, 1),
+    );
     expect(find.byTooltip('Preview'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
@@ -225,6 +268,24 @@ void main() {
       tester.widget<TextField>(_sourceField).controller!.text,
       contains('- [x] task'),
     );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a toolbar command can start editing a rendered block', (
+    tester,
+  ) async {
+    await _openEditor(tester, content: '## Heading');
+    expect(_sourceField, findsNothing);
+    await tester.tap(find.byTooltip('Format'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Heading 1'));
+    await _settle(tester);
+    final heading = tester.widget<TextField>(
+      find.widgetWithText(TextField, '# Heading'),
+    );
+    expect(heading.focusNode!.hasFocus, isTrue);
+    expect(_sourceField, findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });

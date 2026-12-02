@@ -38,16 +38,16 @@ extension _EditorView on _EditorScreenState {
   List<Widget> _actions(AppLocalizations l) {
     final error = context.own.error;
     return [
-      if (_inline.range != null)
+      if (_preview && !_readonly)
         IconButton(
           tooltip: l.preview,
           icon: const Icon(Icons.check),
-          onPressed: () => _setPreview(true),
+          onPressed: _inline.range == null ? null : () => _setPreview(true),
         ),
       IconButton(
         tooltip: _preview ? l.edit : l.preview,
         onPressed: () => _setPreview(!_preview),
-        icon: Icon(_preview ? Icons.edit_outlined : Icons.visibility_outlined),
+        icon: Icon(_preview ? Icons.code : Icons.visibility_outlined),
       ),
       IconButton(
         tooltip: l.shareTitle,
@@ -342,9 +342,7 @@ extension _EditorView on _EditorScreenState {
         !_finding &&
         !_readonly &&
         writingHeight < 3 * kMinInteractiveDimension;
-    final narrow = localMedia.size.width < 600;
-    final showEditButton = !_writing && !_readonly && narrow && !isDesktopApp;
-    final statusInDock = isDesktopApp && _writing && !_readonly;
+    final statusInDock = isDesktopApp && !_readonly;
     return PopScope(
       canPop: _allowPop,
       onPopInvokedWithResult: (didPop, _) {
@@ -375,7 +373,7 @@ extension _EditorView on _EditorScreenState {
           _primary(LogicalKeyboardKey.keyF): _toggleFind,
           _primary(LogicalKeyboardKey.keyP, shift: true): () =>
               _setPreview(!_preview),
-          if (!_readonly && _writing)
+          if (!_readonly)
             const SingleActivator(LogicalKeyboardKey.keyY, control: true):
                 _history.redo,
           const SingleActivator(LogicalKeyboardKey.escape): () {
@@ -483,8 +481,7 @@ extension _EditorView on _EditorScreenState {
                         ],
                       ),
                     ),
-                    if (statusInDock ||
-                        keyboardOpen && !_failed && !showEditButton)
+                    if (statusInDock || keyboardOpen && !_failed)
                       const SizedBox.shrink(key: ValueKey('status'))
                     else
                       Padding(
@@ -493,30 +490,9 @@ extension _EditorView on _EditorScreenState {
                           horizontal: 16,
                           vertical: 4,
                         ),
-                        child: Row(
-                          children: [
-                            Expanded(child: _saveStatus(l)),
-                            if (showEditButton) ...[
-                              const SizedBox(width: OwnSpace.l),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: OwnSpace.s,
-                                ),
-                                child: FloatingActionButton(
-                                  tooltip: l.editNote,
-                                  onPressed: () => _startEditing(
-                                    _text.selection.isValid
-                                        ? _text.selection.extentOffset
-                                        : 0,
-                                  ),
-                                  child: const Icon(Icons.edit),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
+                        child: _saveStatus(l),
                       ),
-                    if (_writing && !_readonly)
+                    if (!_readonly)
                       KeyedSubtree(
                         key: const ValueKey('dock'),
                         child: FormattingDock(
