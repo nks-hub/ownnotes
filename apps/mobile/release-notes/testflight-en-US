@@ -1,1 +1,1 @@
-Save a test note before updating. After installing this build, open the note and check its title, full text and category. Edit a paragraph, close the note and reopen it to check your change.
+Open a shared test note in OwnNotes and use a second account to open it in the Nextcloud Text web editor. Add text to the same paragraph from each account. Reopen the note and check that both edits are there. Then rename the note and tap Save.
