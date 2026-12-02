@@ -1,0 +1,25 @@
+{
+  "name": "ownnotes-collab-bridge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test bridge.test.mjs"
+  },
+  "dependencies": {
+    "@mdit/plugin-tex": "0.24.2",
+    "base64-js": "1.5.1",
+    "linkifyjs": "4.3.3",
+    "markdown-it": "14.1.1",
+    "markdown-it-container": "4.0.0",
+    "markdown-it-mark": "4.0.0",
+    "markdown-it-multimd-table": "4.2.3",
+    "prosemirror-markdown": "1.13.6",
+    "prosemirror-model": "1.25.4",
+    "y-prosemirror": "1.3.7",
+    "yjs": "13.6.32"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
