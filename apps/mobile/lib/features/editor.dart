@@ -42,6 +42,7 @@ export '../core/markdown/live_controller.dart' show MarkdownTextController;
 export 'editor/format_dock.dart' show AttachKind, AttachHandler;
 
 part 'editor/editor_view.dart';
+part 'editor/note_details.dart';
 
 /// Offsets of the mark between the brackets of each task item (`- [ ]`,
 /// `1. [x]`) in the order the preview shows its checkboxes. The document
@@ -870,57 +871,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
       text: () => _text.text,
       flush: _save,
       hasAttachments: _text.document.attachments.isNotEmpty,
-    );
-  }
-
-  Future<void> _openDetails([_Details focus = _Details.title]) {
-    final l = AppLocalizations.of(context)!;
-    return showOwnSheet<void>(
-      context: context,
-      title: l.openDetails,
-      fullScreen: true,
-      builder: (_) => ValueListenableBuilder<bool>(
-        valueListenable: _readOnlyChanges,
-        builder: (_, readOnly, _) => StatefulBuilder(
-          builder: (context, setSheet) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: _title,
-                readOnly: readOnly,
-                autofocus: focus == _Details.title && !readOnly,
-                textInputAction: TextInputAction.next,
-                onChanged: (_) => _changed(),
-                decoration: InputDecoration(
-                  labelText: l.title,
-                  prefixIcon: const Icon(Icons.title),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _category,
-                readOnly: readOnly,
-                autofocus: focus == _Details.category && !readOnly,
-                onChanged: (_) => _changed(),
-                decoration: InputDecoration(
-                  labelText: l.category,
-                  prefixIcon: const Icon(Icons.folder_outlined),
-                ),
-              ),
-              const SizedBox(height: 8),
-              SwitchListTile(
-                secondary: Icon(_favorite ? Icons.star : Icons.star_border),
-                title: Text(l.favorite),
-                value: _favorite,
-                onChanged: (v) {
-                  setSheet(() => _favorite = v);
-                  _changed();
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
