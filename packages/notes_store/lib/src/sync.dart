@@ -2,12 +2,15 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:notes_protocol/notes_protocol.dart';
 import 'package:uuid/uuid.dart';
+import 'collaborative_merge.dart';
 import 'database.dart';
 import 'recovery.dart';
 import 'shared_listing.dart';
 import 'notes_pull.dart';
 
+part 'collaborative_write.dart';
 part 'recheck.dart';
+part 'shared_write.dart';
 part 'note_write.dart';
 
 /// One coordinator per process (the app, a background worker). They share
@@ -20,6 +23,7 @@ final class SyncCoordinator {
     this.clientFor, {
     this.lease = const Duration(minutes: 2),
     this.sharingFor,
+    this.collaborativeWrite,
     this.shareListInterval = const Duration(seconds: 60),
     this.scopeFor,
   });
@@ -35,6 +39,7 @@ final class SyncCoordinator {
   /// How often the list of incoming shares is read; the open note's ETag is
   /// checked on every pass, so live edits do not wait for this.
   final Duration shareListInterval;
+  final CollaborativeWrite? collaborativeWrite;
   final Map<String, DateTime> _sharesListed = {};
   final NotesDatabase database;
   final Duration lease;
@@ -82,7 +87,10 @@ final class SyncCoordinator {
   Future<void> _recover(String accountId) => database.transaction(() async {
     final interrupted =
         await (database.select(database.operations)..where(
-              (o) => o.accountId.equals(accountId) & o.state.equals('sending'),
+              (o) =>
+                  o.accountId.equals(accountId) &
+                  o.state.equals('sending') &
+                  o.kind.equals('textSaved').not(),
             ))
             .get();
     for (final operation in interrupted) {
@@ -137,6 +145,7 @@ final class SyncCoordinator {
     final account = await database.account(accountId);
     if (account == null) return;
     final client = await clientFor(account);
+    await _confirmSavedText(account, client);
     final drafts =
         await (database.select(database.localNotes)..where(
               (n) =>
@@ -162,7 +171,7 @@ final class SyncCoordinator {
     for (final draft in drafts) {
       if (await database.account(accountId) == null) return;
       await _keepLease(accountId);
-      await _push(client, draft);
+      await _push(account, client, draft);
     }
     for (final note in deletions) {
       if (await database.account(accountId) == null) return;
@@ -193,7 +202,7 @@ final class SyncCoordinator {
       forceFull: forceFull || suspect.isNotEmpty,
       deferCensus: sharingFor != null,
     );
-    if (pulled != null) await _shared(account, pulled);
+    if (pulled != null) await _shared(account, client, pulled);
   }
 
   /// DELETE has no If-Match on the server, so the note is read first: a
@@ -274,6 +283,7 @@ final class SyncCoordinator {
   }
 
   Future<void> _push(
+    Account account,
     NotesClient client,
     LocalNote selected, {
     bool retry = true,
@@ -282,6 +292,36 @@ final class SyncCoordinator {
     if (operation == null) return;
     final intent = jsonDecode(operation.payload) as Map<String, Object?>;
     final fields = intent['fields']! as Map<String, Object?>;
+    if (operation.kind == 'update') {
+      final etag = intent['etag'];
+      if (etag is! String) {
+        await _decision(operation, 'missing_etag');
+        return;
+      }
+      // A category change moves the note file to another folder. The
+      // server moves `.attachments.<id>` along only when the target has no
+      // such folder, and a note response cannot confirm it, so notes that
+      // reference attachments wait for a decision. A rename stays in the
+      // same folder next to its attachments.
+      if (fields.containsKey('category') &&
+          (intent['content']! as String).contains('.attachments.')) {
+        await _decision(operation, 'move_integrity_required');
+        return;
+      }
+    }
+    if (operation.kind == 'update' &&
+        await _tryTextWrite(account, client, operation, intent)) {
+      if (retry && fields.keys.any((key) => key != 'content')) {
+        final next = await database.note(account.id, operation.noteId);
+        if (next != null &&
+            next.syncState == 'draft' &&
+            next.content == next.baseContent) {
+          await _keepLease(account.id);
+          await _push(account, client, next, retry: false);
+        }
+      }
+      return;
+    }
     try {
       final NoteRecord result;
       if (operation.kind == 'create') {
@@ -292,24 +332,9 @@ final class SyncCoordinator {
           favorite: intent['favorite']! as bool,
         );
       } else {
-        final etag = intent['etag'];
-        if (etag is! String) {
-          await _decision(operation, 'missing_etag');
-          return;
-        }
-        // A category change moves the note file to another folder. The
-        // server moves `.attachments.<id>` along only when the target has no
-        // such folder, and a note response cannot confirm it, so notes that
-        // reference attachments wait for a decision. A rename stays in the
-        // same folder next to its attachments.
-        if (fields.containsKey('category') &&
-            (intent['content']! as String).contains('.attachments.')) {
-          await _decision(operation, 'move_integrity_required');
-          return;
-        }
         result = await client.update(
           intent['remoteId']! as int,
-          etag: etag,
+          etag: intent['etag']! as String,
           patch: NotePatch(
             content: fields['content'] as String?,
             title: fields['title'] as String?,
@@ -322,7 +347,7 @@ final class SyncCoordinator {
     } on NoteConflict catch (e) {
       // The server answers 412 with the note it holds now.
       if (await _rebase(operation, e.remote)) {
-        if (retry) await _push(client, selected, retry: false);
+        if (retry) await _push(account, client, selected, retry: false);
         return;
       }
       await _decision(operation, 'remote_conflict');
@@ -525,7 +550,11 @@ final class SyncCoordinator {
     modified: DateTime.now().millisecondsSinceEpoch ~/ 1000,
   );
 
-  Future<void> _shared(Account account, NotesPullSnapshot pulled) async {
+  Future<void> _shared(
+    Account account,
+    NotesClient client,
+    NotesPullSnapshot pulled,
+  ) async {
     final factory = sharingFor;
     if (factory == null) return;
     final sharing = await factory(account);
@@ -579,7 +608,7 @@ final class SyncCoordinator {
       try {
         var current = row;
         if (row.syncState == 'draft') {
-          await _pushShared(sharing, row);
+          await _pushShared(account, client, sharing, row);
           final again = await database.note(account.id, row.id);
           if (again == null) continue;
           current = again;
@@ -617,138 +646,6 @@ final class SyncCoordinator {
         updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
       ),
     );
-  }
-
-  /// Same states as [_push]: sending, needsDecision, or clean after the
-  /// receipt, and the line merge after a rejected If-Match. Only the text is
-  /// sent; a shared file cannot be renamed or moved from here.
-  Future<void> _pushShared(
-    SharingClient sharing,
-    LocalNote selected, {
-    bool retry = true,
-  }) async {
-    // Offline this throws before an operation exists: the edit stays a draft.
-    final stat = await sharing.stat(selected.davPath!);
-    final operation = await database.transaction(() async {
-      final current = await database.note(selected.accountId, selected.id);
-      if (current == null || current.syncState != 'draft') return null;
-      final open =
-          await (database.select(database.operations)..where(
-                (o) =>
-                    o.noteId.equals(current.id) &
-                    o.state.isNotIn(['done', 'dismissed']),
-              ))
-              .get();
-      if (open.isNotEmpty) return null;
-      if (current.content == current.baseContent) {
-        await (database.update(database.localNotes)
-              ..where((n) => n.id.equals(current.id)))
-            .write(const LocalNotesCompanion(syncState: Value('clean')));
-        return null;
-      }
-      final id = const Uuid().v4();
-      final blocked = current.readonly || !stat.writable;
-      final state = blocked ? 'needsDecision' : 'sending';
-      await database
-          .into(database.operations)
-          .insert(
-            OperationsCompanion.insert(
-              id: id,
-              accountId: current.accountId,
-              noteId: current.id,
-              revision: current.revision,
-              kind: 'update',
-              payload: jsonEncode({
-                'remoteId': current.remoteId,
-                'etag': current.etag,
-                'path': current.davPath,
-                'title': current.baseTitle ?? '',
-                'content': current.content,
-                'category': current.baseCategory ?? '',
-                'favorite': current.baseFavorite ?? false,
-                'fields': {'content': current.content},
-              }),
-              state: Value(state),
-              errorCode: Value(blocked ? 'remote_readonly' : null),
-            ),
-          );
-      await (database.update(
-        database.localNotes,
-      )..where((n) => n.id.equals(current.id))).write(
-        LocalNotesCompanion(syncState: Value(state), readonly: Value(blocked)),
-      );
-      if (blocked) return null;
-      return (database.select(
-        database.operations,
-      )..where((o) => o.id.equals(id))).getSingle();
-    });
-    if (operation == null) return;
-    final intent = jsonDecode(operation.payload) as Map<String, Object?>;
-    final path = intent['path']! as String;
-    final content = intent['content']! as String;
-    RemoteNote result(String etag, String text) => RemoteNote(
-      id: intent['remoteId']! as int,
-      etag: etag,
-      title: intent['title']! as String,
-      content: text,
-      category: intent['category']! as String,
-      favorite: intent['favorite']! as bool,
-      readonly: false,
-      modified: DateTime.now().millisecondsSinceEpoch ~/ 1000,
-    );
-    try {
-      final etag = intent['etag'];
-      if (etag is! String) {
-        await _decision(operation, 'missing_etag');
-        return;
-      }
-      await _receipt(
-        operation,
-        result(await sharing.write(path, content, etag: etag), content),
-        intent,
-      );
-    } on SharedConflict {
-      // The file changed since it was read; 412 wrote nothing.
-      final SharedFile file;
-      try {
-        file = await sharing.read(path);
-      } catch (_) {
-        await _requeue(operation, 'offline');
-        return;
-      }
-      final current = await database.note(
-        operation.accountId,
-        operation.noteId,
-      );
-      if (current != null &&
-          await _rebase(operation, _sharedRemote(current, file))) {
-        if (retry) await _pushShared(sharing, selected, retry: false);
-        return;
-      }
-      await _decision(operation, 'remote_conflict');
-    } catch (e) {
-      // A failed write can still have been applied: read the file again.
-      final SharedFile file;
-      try {
-        file = await sharing.read(path);
-      } on NotesHttpException catch (read) {
-        await _decision(
-          operation,
-          read.statusCode == 404 ? 'remote_deleted' : 'write_outcome_unknown',
-        );
-        return;
-      } catch (_) {
-        await _decision(operation, 'write_outcome_unknown');
-        return;
-      }
-      if (file.etag == intent['etag']) {
-        await _requeue(operation, _reason(e));
-      } else if (file.content == content) {
-        await _receipt(operation, result(file.etag, content), intent);
-      } else {
-        await _decision(operation, 'write_outcome_unknown');
-      }
-    }
   }
 
   Future<void> _decision(Operation operation, String code) =>
@@ -832,6 +729,12 @@ final class SyncCoordinator {
         : accept('title', localTitle, remote.title);
     final content = remote == null
         ? null
+        : operation.kind == 'textSaved'
+        ? mergeCollaborativeText(
+            intent['content']! as String,
+            current.content,
+            remote.content,
+          )
         : accept('content', current.content, remote.content);
     final category = remote == null
         ? null
