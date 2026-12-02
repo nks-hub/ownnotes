@@ -8,6 +8,7 @@ import 'package:notes_protocol/notes_protocol.dart';
 import 'package:notes_store/notes_store.dart';
 import 'package:path_provider/path_provider.dart';
 import 'account_transport.dart';
+import 'collaborative_write.dart';
 
 final runtimeProvider = Provider<AppRuntime>(
   (ref) => throw StateError('runtime_missing'),
@@ -91,6 +92,7 @@ final class AppRuntime {
     sync = SyncCoordinator(
       database,
       clientFor,
+      collaborativeWrite: serverChecks ? writeCollaboratively : null,
       sharingFor: serverChecks ? sharingFor : null,
       scopeFor: serverChecks
           ? (account) async => (await clientFor(account)).scope()

@@ -221,10 +221,12 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
         .listen(_takePulled);
     // Another device (or account) writing to the same note sees this one's
     // text within seconds and the other way round.
-    _live = Timer.periodic(const Duration(seconds: 4), (_) {
+    _live = Timer.periodic(const Duration(seconds: 4), (_) async {
       final state = WidgetsBinding.instance.lifecycleState;
       if (state != null && state != AppLifecycleState.resumed) return;
-      ref
+      if (_dirty) await _save();
+      if (!mounted) return;
+      await ref
           .read(runtimeProvider)
           .sync
           .sync(widget.note.accountId)
@@ -589,7 +591,12 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     final title = keep(_saved.title, _title.text, note.title);
     final category = keep(_saved.category, _category.text, note.category);
     final old = _text.text;
-    final content = mergeThreeWay(_saved.content, old, note.content);
+    final shared =
+        note.kind == 'shared' ||
+        note.sharedWithMe == true ||
+        note.sharedByMe == true;
+    final merge = shared ? mergeCollaborativeText : mergeThreeWay;
+    final content = merge(_saved.content, old, note.content);
     if (content == null) {
       // Both sides changed the same lines: nothing is combined silently.
       _conflict(note, title, category);
