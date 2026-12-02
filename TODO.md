@@ -54,6 +54,13 @@ references: [docs/research/review-2026-10-20.md](docs/research/review-2026-10-20
 - [x] Show a manual download option after an installation error. Tests cover the successful handoff, a refused launch, cleanup and the recovery dialog.
 - [x] Publish the desktop downloads and update feed, the Android closed test and the internal TestFlight build. The external iOS build was submitted for beta review.
 
+### Release 0.3.7 (18)
+
+- [x] Verify shared Markdown editing against Nextcloud Text. Two accounts wrote into the same paragraph while the web editor held the file lock. Both native clients, the browser and the saved file showed both edits.
+- [x] Publish Windows and Linux from `1dedf6c`. All five public downloads matched their expected SHA-256 hashes. The Windows in-app update from build 17 preserved the test account and note. Linux reopened the saved edit after an offline restart.
+- [x] Publish build 18 to closed testing on Google Play. The Play API confirmed the bundle checksum and release notes in Czech, English and German. The Markdown runtime from the bundle merged simultaneous edits on all three supported Android architectures.
+- [ ] Sign and publish macOS and TestFlight build 18 when the signing Mac is available. The public macOS update feed and both TestFlight groups still offer build 17.
+
 ### Earlier checks
 
 - [x] Match the OwnTalk sign-in layout, icons and Czech and English text, with German translations. Commit `d324696` implements server-only, app-password and one-time QR codes, server validation, return from the browser, cancellation, per-account TLS certificate pinning, certificate subject alternative name (SAN) checks and accessible errors. Store distribution was pending at that revision.
