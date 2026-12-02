@@ -57,9 +57,10 @@ references: [docs/research/review-2026-10-20.md](docs/research/review-2026-10-20
 ### Release 0.3.7 (18)
 
 - [x] Verify shared Markdown editing against Nextcloud Text. Two accounts wrote into the same paragraph while the web editor held the file lock. Both native clients, the browser and the saved file showed both edits.
-- [x] Publish Windows and Linux from `1dedf6c`. All five public downloads matched their expected SHA-256 hashes. The Windows in-app update from build 17 preserved the test account and note. Linux reopened the saved edit after an offline restart.
+- [x] Publish Windows and Linux from `1dedf6c`. The Windows in-app update from build 17 preserved the test account and note. Linux reopened the saved edit after an offline restart.
 - [x] Publish build 18 to closed testing on Google Play. The Play API confirmed the bundle checksum and release notes in Czech, English and German. The Markdown runtime from the bundle merged simultaneous edits on all three supported Android architectures.
-- [ ] Sign and publish macOS and TestFlight build 18 when the signing Mac is available. The public macOS update feed and both TestFlight groups still offer build 17.
+- [x] Publish the notarized macOS ZIP for Intel and Apple silicon. The app opened on an M1 Mac, and its bundled Markdown runtime merged two edits to the same paragraph. The public update feed offers build 18. Both Sparkle signatures verified against the key in build 17. All six public downloads matched their expected SHA-256 hashes.
+- [x] Publish iOS build 18 to internal TestFlight testers and submit it for external beta review. App Store Connect confirmed both groups and the Czech, English and German release notes.
 
 ### Earlier checks
 
