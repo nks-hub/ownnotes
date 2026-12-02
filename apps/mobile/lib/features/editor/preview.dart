@@ -618,6 +618,7 @@ class _MarkdownBlock extends StatelessWidget {
     return MarkdownBody(
       data: source,
       selectable: true,
+      softLineBreak: true,
       extensionSet: md.ExtensionSet.gitHubFlavored,
       styleSheet: state._sheet(context),
       inlineSyntaxes: [MentionSyntax(), AttachmentSyntax()],

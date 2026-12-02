@@ -223,6 +223,52 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  for (final (kind, block) in [
+    ('paragraph', 'One\nTwo\nThree'),
+    ('list', '- One\n  **Two**\n- Three'),
+  ]) {
+    testWidgets('$kind keeps three lines before and after a tap', (
+      tester,
+    ) async {
+      final source = '# Header\n\n$block';
+      final runtime = await _openEditor(tester, content: source);
+
+      Offset insideWord(String word) {
+        final field = find.byWidgetPredicate(
+          (w) => w is EditableText && w.controller.text.contains(word),
+        );
+        final state = tester.state<EditableTextState>(field);
+        final at = state.widget.controller.text.indexOf(word) + 1;
+        final render = state.renderEditable;
+        final caret = render.getLocalRectForCaret(TextPosition(offset: at));
+        return render.localToGlobal(Offset(caret.left + .1, caret.center.dy));
+      }
+
+      void expectThreeLines() {
+        final second = insideWord('Two').dy;
+        expect(insideWord('One').dy, lessThan(second));
+        expect(insideWord('Three').dy, greaterThan(second));
+      }
+
+      expectThreeLines();
+      await tester.tapAt(insideWord('Two'));
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(
+        find.widgetWithText(TextField, block),
+      );
+      expect(field.focusNode!.hasFocus, isTrue);
+      expect(field.controller!.selection.baseOffset, block.indexOf('Two') + 1);
+      expectThreeLines();
+      await tester.tap(find.byTooltip('Preview'));
+      await _settle(tester);
+      expectThreeLines();
+      final row = (await tester.runAsync(() => currentRow(runtime)))!;
+      expect(row.content, source);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    });
+  }
+
   testWidgets('tap places the caret without moving the formatting toolbar', (
     tester,
   ) async {
