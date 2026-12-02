@@ -24,25 +24,23 @@ void _desktopInputTests(
     await tester.sendKeyUpEvent(modifier);
   }
 
-  appTest(
-    'the new note button stays full size when the notebook rebuilds',
-    (tester) async {
-      tester.view.physicalSize = const Size(1100, 840);
-      await open(tester, [const _Seed('First')]);
-      final button = find.byTooltip('New note');
-      final bounds = tester.getRect(button);
-      expect(bounds.width, greaterThanOrEqualTo(kMinInteractiveDimension));
+  appTest('the new note button stays full size when the notebook rebuilds', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1100, 840);
+    await open(tester, [const _Seed('First')]);
+    final button = find.byTooltip('New note');
+    final bounds = tester.getRect(button);
+    expect(bounds.width, greaterThanOrEqualTo(kMinInteractiveDimension));
 
-      await tester.tap(find.byTooltip('Search notes'));
-      await tester.pump();
-      await tester.pump(kFloatingActionButtonSegue);
-      expect(tester.getRect(button), bounds);
-      await tester.tap(button);
-      await tester.pumpAndSettle();
-      expect(find.text('Daily note'), findsOneWidget);
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.windows),
-  );
+    await tester.tap(find.byTooltip('Search notes'));
+    await tester.pump();
+    await tester.pump(kFloatingActionButtonSegue);
+    expect(tester.getRect(button), bounds);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Daily note'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   appTest('desktop save shortcut flushes before sync from editor and list', (
     tester,
