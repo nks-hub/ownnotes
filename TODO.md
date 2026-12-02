@@ -62,6 +62,13 @@ references: [docs/research/review-2026-10-20.md](docs/research/review-2026-10-20
 - [x] Publish the notarized macOS ZIP for Intel and Apple silicon. The app opened on an M1 Mac, and its bundled Markdown runtime merged two edits to the same paragraph. The public update feed offers build 18. Both Sparkle signatures verified against the key in build 17. All six public downloads matched their expected SHA-256 hashes.
 - [x] Publish iOS build 18 to internal TestFlight testers and submit it for external beta review. App Store Connect confirmed both groups and the Czech, English and German release notes.
 
+### Release 0.3.8 (19)
+
+- [x] Preserve single line breaks in the Markdown preview. A layout test confirmed that all three lines kept their positions and the saved Markdown was unchanged. In the released Windows executable, the three-line block measured 78 pixels before and after clicking the second line.
+- [x] Publish Windows, Linux and macOS from `11b1339`. All six public downloads matched their SHA-256 hashes. The Windows installer and portable ZIP both launched, the Linux archive passed its GUI tests, and the notarized macOS app opened on an M1 Mac. The update feed offers build 19.
+- [x] Publish Android build 19 to closed testing. Google Play confirmed the bundle checksum and the Czech, English and German release notes.
+- [x] Publish iOS build 19 to internal TestFlight testers and submit it for external beta review. App Store Connect confirmed both groups and the notes in all three languages.
+
 ### Earlier checks
 
 - [x] Match the OwnTalk sign-in layout, icons and Czech and English text, with German translations. Commit `d324696` implements server-only, app-password and one-time QR codes, server validation, return from the browser, cancellation, per-account TLS certificate pinning, certificate subject alternative name (SAN) checks and accessible errors. Store distribution was pending at that revision.
