@@ -56,6 +56,12 @@ final class ServerBase {
   Uri davFile(String user, List<String> segments) =>
       _under(['remote.php', 'dav', 'files', user], segments, null);
 
+  Uri textSession(int fileId, String operation) => _under(
+    ['index.php', 'apps', 'text', 'session'],
+    ['$fileId', operation],
+    null,
+  );
+
   Uri notesEndpoint(List<String> segments, [Map<String, String>? query]) =>
       uri.replace(
         pathSegments: [

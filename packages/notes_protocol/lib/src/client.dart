@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show HttpDate, HttpException;
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
 import 'models.dart';
 import 'server_base.dart';
+
+part 'text_session.dart';
 
 final class NotesHttpException implements Exception {
   const NotesHttpException(this.statusCode, {required this.mayHaveApplied});
@@ -304,14 +307,23 @@ final class NotesClient {
     Map<String, String>? query,
     Map<String, String> headers = const {},
     Map<String, Object>? body,
+  }) => _send(
+    method,
+    base.notesEndpoint(path, query),
+    headers: headers,
+    body: body,
+  );
+
+  Future<http.Response> _send(
+    String method,
+    Uri uri, {
+    Map<String, String> headers = const {},
+    Map<String, Object>? body,
+    bool? changesServer,
   }) async {
     final abort = Completer<void>();
     final request =
-        http.AbortableRequest(
-            method,
-            base.notesEndpoint(path, query),
-            abortTrigger: abort.future,
-          )
+        http.AbortableRequest(method, uri, abortTrigger: abort.future)
           ..followRedirects = false
           ..headers.addAll({
             'Accept': 'application/json',
@@ -322,7 +334,7 @@ final class NotesClient {
       request.headers['Content-Type'] = 'application/json; charset=utf-8';
       request.bodyBytes = utf8.encode(jsonEncode(body));
     }
-    final mutation = method != 'GET';
+    final mutation = changesServer ?? method != 'GET';
     try {
       return await (() async {
         final response = await transport.send(request);
