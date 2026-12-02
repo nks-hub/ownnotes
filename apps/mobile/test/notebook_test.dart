@@ -522,60 +522,6 @@ void main() {
       expect(find.text('Plan C'), findsNothing);
     });
 
-    testWidgets('two quick syncs let the last up-to-date message settle', (
-      tester,
-    ) async {
-      Widget status(int pending) => _wrap(
-        NotebookStatusArea(
-          status: AccountSyncStatus(
-            pendingUploads: pending,
-            lastCheckedAt: DateTime(2026, 1, 1),
-          ),
-          reauthRequired: false,
-          saveFailures: 0,
-          syncing: false,
-          showChecking: false,
-          downloaded: 1,
-          attentionShown: false,
-          onSyncNow: () {},
-          onSignIn: () {},
-          onOpenAttention: () {},
-        ),
-      );
-      for (final pending in [1, 0, 1, 0]) {
-        await tester.pumpWidget(status(pending));
-      }
-      expect(find.textContaining('Up to date'), findsOneWidget);
-      await tester.pump(statusSettleDelay);
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Up to date'), findsNothing);
-    });
-
-    appTest('the waiting row collapses once the work is done', (tester) async {
-      final env = await open(tester, [
-        const _Seed('Pending note', syncState: 'draft'),
-      ]);
-      expect(find.text('Offline · changes saved on device'), findsOneWidget);
-
-      await tester.runAsync(() async {
-        final db = env.db;
-        await (db.update(
-          db.localNotes,
-        )).write(const LocalNotesCompanion(syncState: Value('clean')));
-        await db.recordSyncResult(env.accountId, completed: true);
-      });
-      await settle(tester);
-      // A moment of "Up to date", then no row at all.
-      expect(find.textContaining('Up to date · checked'), findsOneWidget);
-      // The settle timer was started inside runAsync, so it runs in real time.
-      await tester.runAsync(() => Future<void>.delayed(statusSettleDelay));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.textContaining('Up to date'), findsNothing);
-      expect(find.textContaining('Offline'), findsNothing);
-      expect(find.text('Offline'), findsNothing);
-    });
-
     appTest('long press selects; read-only notes block move and delete', (
       tester,
     ) async {

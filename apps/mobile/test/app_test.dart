@@ -796,8 +796,11 @@ void main() {
     await settle();
 
     expect(runtime.sync.problem(accountId), 'offline');
-    expect(find.text('Offline · changes saved on device'), findsOneWidget);
-    expect(find.text('Saved on device · Waiting to upload'), findsOneWidget);
+    expect(find.byTooltip('Offline · changes saved on device'), findsOneWidget);
+    expect(
+      find.byTooltip('Saved on device · Waiting to upload'),
+      findsOneWidget,
+    );
     expect(find.text('Written offline'), findsOneWidget);
 
     final db = runtime.database;
@@ -810,11 +813,11 @@ void main() {
       );
       await settle();
       expect(
-        find.text('Saved on device · Locked on server'),
+        find.byTooltip('Saved on device · Locked on server'),
         problem == null ? findsNothing : findsOneWidget,
       );
       expect(
-        find.text('Saved on device · Waiting to upload'),
+        find.byTooltip('Saved on device · Waiting to upload'),
         problem == null ? findsOneWidget : findsNothing,
       );
     }

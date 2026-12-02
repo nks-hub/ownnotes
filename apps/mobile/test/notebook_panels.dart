@@ -1,6 +1,75 @@
 part of 'notebook_test.dart';
 
 void _panelTests(Future<_Env> Function(WidgetTester, List<_Seed>) open) {
+  appTest('sync and server locks keep the notebook in place', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    final env = await open(tester, [
+      const _Seed('Working note', content: 'First paragraph', remoteId: 7),
+      const _Seed('Another note'),
+    ]);
+    await tester.tap(find.text('Working note'));
+    await settle(tester);
+    Finder rowText(String title) =>
+        find.descendant(of: find.byType(NoteTile), matching: find.text(title));
+    List<Rect> positions() => [
+      tester.getRect(find.byTooltip('Search notes')),
+      tester.getRect(rowText('Working note')),
+      tester.getRect(rowText('First paragraph')),
+      tester.getRect(rowText('Another note')),
+      tester.getRect(find.byType(EditorScreen)),
+      tester.getRect(find.byType(AccountSubtitle)),
+    ];
+    final initial = positions();
+    for (final (state, problem) in [
+      ('draft', null),
+      ('sending', null),
+      ('draft', 'locked'),
+      ('sending', 'locked'),
+      ('draft', 'locked_repeated'),
+      ('clean', null),
+    ]) {
+      await tester.runAsync(() async {
+        await (env.db.update(
+          env.db.localNotes,
+        )..where((n) => n.id.equals('n1'))).write(
+          LocalNotesCompanion(
+            syncState: Value(state),
+            uploadProblem: Value(problem),
+            baseTitle: const Value('Working note'),
+            baseContent: const Value('First paragraph'),
+            baseCategory: const Value(''),
+            baseFavorite: const Value(false),
+          ),
+        );
+        await env.db.recordSyncResult(
+          env.accountId,
+          completed: true,
+          problem: problem,
+        );
+      });
+      await settle(tester);
+      expect(positions(), initial, reason: '$state $problem');
+      if (problem != null) {
+        expect(
+          find.byTooltip('Saved on device · Locked on server'),
+          findsOneWidget,
+        );
+      }
+      if (problem == 'locked_repeated') {
+        await tester.tap(find.byType(AccountSubtitle));
+        await settle(tester);
+        expect(
+          find.textContaining('still has the original note locked'),
+          findsOneWidget,
+        );
+        expect(find.text('Save as new note'), findsOneWidget);
+        expect(find.text('Sync now'), findsOneWidget);
+        Navigator.of(tester.element(find.text('Save as new note'))).pop();
+        await settle(tester);
+      }
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
   appTest('landscape keyboard leaves the current paragraph and caret visible', (
     tester,
   ) async {

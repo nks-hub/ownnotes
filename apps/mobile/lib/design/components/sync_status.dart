@@ -3,8 +3,8 @@ import '../tokens.dart';
 import 'buttons.dart';
 import 'feedback.dart';
 
-/// An explicit sync shows its own row only after this long (spec 4.3).
-const explicitSyncRowDelay = Duration(milliseconds: 800);
+/// Delay before a manual check shows an indicator in the account header.
+const explicitSyncIndicatorDelay = Duration(milliseconds: 800);
 
 /// Sync and save states of the vocabulary in spec section 4.4.
 enum SyncKind {

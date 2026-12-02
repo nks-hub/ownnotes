@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -22,21 +21,12 @@ String syncReason(String problem, AppLocalizations l) => switch (problem) {
 String _clock(BuildContext context, DateTime time) =>
     DateFormat.Hm(Localizations.localeOf(context).toString()).format(time);
 
-/// How long a finished "waiting" row stays as "Up to date" before it
-/// collapses, so the header does not jump (spec 4.3).
-const statusSettleDelay = Duration(milliseconds: 1200);
-
-/// The collapsing status rows under the app bar. Healthy and idle shows
-/// nothing; critical states are persistent banners; pending work and explicit
-/// checks are one quiet row that collapses again once the work is done.
-class NotebookStatusArea extends StatefulWidget {
+/// Problems with actions that need to stay visible in the notebook.
+class NotebookStatusArea extends StatelessWidget {
   const NotebookStatusArea({
     required this.status,
     required this.reauthRequired,
     required this.saveFailures,
-    required this.syncing,
-    required this.showChecking,
-    required this.downloaded,
     required this.attentionShown,
     required this.onSyncNow,
     required this.onSignIn,
@@ -49,13 +39,6 @@ class NotebookStatusArea extends StatefulWidget {
 
   /// Notes the editor could not keep on this device.
   final int saveFailures;
-  final bool syncing;
-
-  /// An explicit sync has run longer than [explicitSyncRowDelay].
-  final bool showChecking;
-
-  /// Notes on the device; shown as the truthful count of the first download.
-  final int downloaded;
 
   /// The list already is Needs attention, so its banners would repeat it.
   final bool attentionShown;
@@ -64,199 +47,136 @@ class NotebookStatusArea extends StatefulWidget {
   final VoidCallback onOpenAttention;
 
   @override
-  State<NotebookStatusArea> createState() => _NotebookStatusAreaState();
-}
-
-class _NotebookStatusAreaState extends State<NotebookStatusArea> {
-  SyncKind? _lastQuiet;
-  bool _settled = false;
-  Timer? _settle;
-
-  @override
-  void dispose() {
-    _settle?.cancel();
-    super.dispose();
-  }
-
-  SyncKind? _quietKind() {
-    final s = widget.status;
-    final online = s.problem == null;
-    if (widget.syncing && s.pendingUploads > 0 && online) {
-      return SyncKind.uploading;
-    }
-    final firstDownload = s.lastCheckedAt == null && online;
-    if (widget.syncing && (widget.showChecking || firstDownload)) {
-      return SyncKind.pulling;
-    }
-    if (s.problem == 'offline' && s.pendingUploads > 0) {
-      return SyncKind.offline;
-    }
-    if (online && s.pendingUploads > 0) return SyncKind.savedPending;
-    return null;
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final s = widget.status;
     final banners = <Widget>[];
-    if (widget.reauthRequired || s.problem == 'auth') {
+    if (reauthRequired || status.problem == 'auth') {
       banners.add(
         SyncStatusLine(
           SyncPresentation(
             kind: SyncKind.authFailure,
             text: l.syncAuthFailure,
-            actions: [SyncAction(l.signInAgain, widget.onSignIn)],
+            actions: [SyncAction(l.signInAgain, onSignIn)],
           ),
         ),
       );
     }
-    if (s.decisions > 0 && !widget.attentionShown) {
+    if (status.decisions > 0 && !attentionShown) {
       banners.add(
         SyncStatusLine(
           SyncPresentation(
             kind: SyncKind.conflict,
-            text: l.conflictsCount(s.decisions),
-            actions: [SyncAction(l.needsAttention, widget.onOpenAttention)],
+            text: l.conflictsCount(status.decisions),
+            actions: [SyncAction(l.needsAttention, onOpenAttention)],
           ),
         ),
       );
     }
-    if (widget.saveFailures > 0 && !widget.attentionShown) {
+    if (saveFailures > 0 && !attentionShown) {
       banners.add(
         SyncStatusLine(
           SyncPresentation(
             kind: SyncKind.localWriteFailure,
             text: l.syncSaveFailure,
-            actions: [SyncAction(l.needsAttention, widget.onOpenAttention)],
+            actions: [SyncAction(l.needsAttention, onOpenAttention)],
           ),
         ),
       );
     }
-    if (s.failedDeletions > 0 && !widget.attentionShown) {
+    if (status.failedDeletions > 0 && !attentionShown) {
       banners.add(
         OwnBanner(
           tone: OwnTone.error,
           icon: Icons.delete_outline,
-          message: l.deletionsFailed(s.failedDeletions),
+          message: l.deletionsFailed(status.failedDeletions),
           actions: [
             OwnButton.secondary(
               label: l.reviewItems,
-              onPressed: widget.onOpenAttention,
+              onPressed: onOpenAttention,
             ),
           ],
         ),
       );
     }
-    final problem = s.problem;
+    final problem = status.problem;
     if (problem != null &&
-        problem != 'auth' &&
-        problem != 'offline' &&
-        !widget.syncing) {
+        !const {
+          'auth',
+          'offline',
+          'locked',
+          'locked_repeated',
+        }.contains(problem)) {
       banners.add(
         OwnBanner(
           tone: OwnTone.error,
           icon: Icons.cloud_off_outlined,
           message: syncReason(problem, l),
-          actions: [
-            OwnButton.secondary(label: l.retry, onPressed: widget.onSyncNow),
-          ],
+          actions: [OwnButton.secondary(label: l.retry, onPressed: onSyncNow)],
         ),
       );
     }
 
-    final quiet = _quietKind();
-    // A finished quiet row lingers briefly as "Up to date", then collapses.
-    if (quiet != null) {
-      _settle?.cancel();
-      _settle = null;
-      _settled = false;
-      _lastQuiet = quiet;
-    } else if (_lastQuiet != null && !_settled) {
-      _settle ??= Timer(statusSettleDelay, () {
-        _settle = null;
-        if (mounted) {
-          setState(() {
-            _settled = true;
-            _lastQuiet = null;
-          });
-        }
-      });
-    }
-    Widget? row;
-    if (banners.isEmpty || quiet != null) {
-      row = _quietRow(context, l, quiet);
-    }
-
-    // Two banners at most; the rest is in Needs attention and the sheet.
-    final children = [...banners.take(2), ?row];
     return AnimatedSize(
       duration: OwnMotion.of(context, OwnMotion.inlineExpand),
       alignment: Alignment.topCenter,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
+        children: banners.take(2).toList(),
       ),
     );
   }
-
-  Widget? _quietRow(BuildContext context, AppLocalizations l, SyncKind? now) {
-    final s = widget.status;
-    final kind = now ?? _lastQuiet;
-    if (kind == null) return null;
-    if (now == null) {
-      final at = s.lastCheckedAt;
-      return SyncStatusLine(
-        SyncPresentation(
-          kind: SyncKind.upToDate,
-          text: l.syncUpToDate(at == null ? '' : _clock(context, at)),
-        ),
-      );
-    }
-    return switch (kind) {
-      SyncKind.uploading => SyncStatusLine(
-        SyncPresentation(kind: kind, text: l.syncUploading(s.pendingUploads)),
-      ),
-      SyncKind.pulling => SyncStatusLine(
-        SyncPresentation(
-          kind: kind,
-          text: s.lastCheckedAt == null && widget.downloaded > 0
-              ? l.downloadingBody(widget.downloaded)
-              : l.checkingForUpdates,
-        ),
-      ),
-      SyncKind.offline => SyncStatusLine(
-        SyncPresentation(kind: kind, text: l.syncOffline),
-      ),
-      _ => SyncStatusLine(
-        SyncPresentation(
-          kind: SyncKind.savedPending,
-          text: l.syncSavedWaiting(s.pendingUploads),
-          actions: [SyncAction(l.syncNow, widget.onSyncNow)],
-        ),
-      ),
-    };
-  }
 }
 
-/// The account line inside the app bar. Tapping it opens the sync details;
-/// it carries a small progress or offline mark but never a text row.
+/// Sync activity stays in a fixed slot beside the account name.
 class AccountSubtitle extends StatelessWidget {
   const AccountSubtitle({
     required this.name,
+    required this.status,
     required this.busy,
-    required this.offline,
+    required this.downloaded,
     required this.attention,
     required this.onTap,
     super.key,
   });
 
   final String name;
+  final AccountSyncStatus? status;
   final bool busy;
-  final bool offline;
+  final int downloaded;
   final bool attention;
   final VoidCallback onTap;
+
+  (IconData, String)? _indicator(AppLocalizations l) {
+    final s = status;
+    if (attention) return (Icons.error_outline, l.needsAttention);
+    if (s == null) return null;
+    if (s.problem == 'offline') {
+      return (
+        Icons.cloud_off_outlined,
+        s.pendingUploads == 0 ? l.syncOfflineShort : l.syncOffline,
+      );
+    }
+    final problem = s.problem;
+    if (problem == 'locked' || problem == 'locked_repeated') {
+      return (Icons.lock_outline, syncReason(problem!, l));
+    }
+    if (problem != null) return (Icons.error_outline, syncReason(problem, l));
+    if (s.pendingUploads > 0) {
+      return busy
+          ? (Icons.cloud_upload_outlined, l.syncUploading(s.pendingUploads))
+          : (Icons.schedule, l.syncSavedWaiting(s.pendingUploads));
+    }
+    if (busy) {
+      return (
+        Icons.sync,
+        s.lastCheckedAt == null && downloaded > 0
+            ? l.downloadingBody(downloaded)
+            : l.checkingForUpdates,
+      );
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -265,54 +185,48 @@ class AccountSubtitle extends StatelessWidget {
     final style = Theme.of(
       context,
     ).textTheme.bodySmall?.copyWith(color: colors.textSecondary);
+    final indicator = _indicator(l);
+    final label = l.accountSyncHint(name);
     return Semantics(
       button: true,
-      label: l.accountSyncHint(name),
+      label: label,
+      value: indicator?.$2,
       excludeSemantics: true,
       onTap: onTap,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(OwnShape.compactRadius),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 24),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: style,
-                ),
-              ),
-              if (busy)
-                const Padding(
-                  padding: EdgeInsets.only(left: OwnSpace.s),
-                  child: SizedBox.square(
-                    dimension: 12,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                )
-              else if (offline)
-                Padding(
-                  padding: const EdgeInsets.only(left: OwnSpace.s),
-                  child: Icon(
-                    Icons.cloud_off_outlined,
-                    size: 14,
-                    color: colors.textSecondary,
-                  ),
-                )
-              else if (attention)
-                Padding(
-                  padding: const EdgeInsets.only(left: OwnSpace.s),
-                  child: Icon(
-                    Icons.error_outline,
-                    size: 14,
-                    color: colors.error,
+      child: Tooltip(
+        message: indicator?.$2 ?? label,
+        excludeFromSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(OwnShape.compactRadius),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 24),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: style,
                   ),
                 ),
-            ],
+                const SizedBox(width: OwnSpace.s),
+                SizedBox.square(
+                  dimension: 14,
+                  child: indicator == null
+                      ? null
+                      : Icon(
+                          indicator.$1,
+                          size: 14,
+                          color: indicator.$1 == Icons.error_outline
+                              ? colors.error
+                              : colors.textSecondary,
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

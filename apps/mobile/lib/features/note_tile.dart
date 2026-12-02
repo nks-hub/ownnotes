@@ -26,8 +26,7 @@ String relativeTime(
 }
 
 /// The labeled state lines of a row in priority order: decision, then
-/// unavailable, then pending work, then sharing (spec 4.1). One line each,
-/// never a dense badge row.
+/// unavailable, then sharing.
 List<NoteStateLine> noteStateLines(AppLocalizations l, NoteRow row) {
   final note = row.note;
   return [
@@ -49,14 +48,6 @@ List<NoteStateLine> noteStateLines(AppLocalizations l, NoteRow row) {
         icon: Icons.cloud_off_outlined,
         tone: OwnTone.error,
       ),
-    if (note.syncState == 'draft')
-      if (note.uploadProblem == 'locked' ||
-          note.uploadProblem == 'locked_repeated')
-        NoteStateLine(text: l.rowUploadLocked, icon: Icons.lock_outline)
-      else
-        NoteStateLine(text: l.rowSavedWaiting, icon: Icons.schedule),
-    if (note.syncState == 'sending')
-      NoteStateLine(text: l.rowUploading, icon: Icons.cloud_upload_outlined),
     if (row.isIncoming)
       NoteStateLine(
         text: note.readonly ? l.rowSharedView : l.rowSharedEdit,
@@ -119,16 +110,37 @@ class NoteTile extends StatelessWidget {
       if (row.attachmentCount > 0) l.attachmentsCount(row.attachmentCount),
     ];
     final states = noteStateLines(l, row);
+    final syncMark = switch ((note.syncState, note.uploadProblem)) {
+      ('draft' || 'sending', 'locked' || 'locked_repeated') => (
+        Icons.lock_outline,
+        l.rowUploadLocked,
+      ),
+      ('sending', _) => (Icons.cloud_upload_outlined, l.rowUploading),
+      ('draft', _) => (Icons.schedule, l.rowSavedWaiting),
+      _ => null,
+    };
     final label = [
       title,
       if (pinned) l.pinnedNote,
       if (note.favorite) l.favorite,
       if (row.excerpt.isNotEmpty) row.excerpt,
+      if (syncMark != null) syncMark.$2,
       for (final s in states) s.text,
       ...meta,
     ].join('. ');
     Widget tile = OwnNoteRowFrame(
       title: title,
+      titleTrailing: SizedBox(
+        width: 20,
+        height: 16,
+        child: syncMark == null
+            ? null
+            : Tooltip(
+                message: syncMark.$2,
+                excludeFromSemantics: true,
+                child: Icon(syncMark.$1, size: 15, color: colors.textSecondary),
+              ),
+      ),
       excerpt: row.excerpt,
       meta: meta,
       stateLines: states,

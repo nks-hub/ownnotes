@@ -50,6 +50,7 @@ class OwnNoteRowFrame extends StatelessWidget {
   const OwnNoteRowFrame({
     required this.title,
     required this.semanticLabel,
+    this.titleTrailing,
     this.excerpt,
     this.meta = const [],
     this.stateLines = const [],
@@ -68,6 +69,7 @@ class OwnNoteRowFrame extends StatelessWidget {
   });
 
   final String title;
+  final Widget? titleTrailing;
   final String? excerpt;
   final List<String> meta;
   final List<NoteStateLine> stateLines;
@@ -120,6 +122,7 @@ class OwnNoteRowFrame extends StatelessWidget {
                 ),
               ),
             ),
+            ?titleTrailing,
           ],
         ),
         if (excerpt != null && excerpt!.isNotEmpty)

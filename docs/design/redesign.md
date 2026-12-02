@@ -227,8 +227,9 @@ Work / Planning                    Yesterday
 | Favorite | Accent star; semantic “Favorite” |
 | Checklist | Parser-derived “3 of 7 completed” |
 | Attachment | Validated count when available; cached thumbnail only |
-| Waiting | “Saved on device · Waiting to upload” |
-| Uploading | “Uploading changes” |
+| Waiting | Clock beside the title, with “Saved on device · Waiting to upload” in its tooltip and accessible label |
+| Uploading | Upload icon in the same slot, with “Uploading changes” in its tooltip and accessible label |
+| Server lock | Lock icon in the same slot. Sync details explain the lock and offer recovery for eligible notes |
 | Conflict | Decision edge and “Needs your decision” |
 | Shared | “Shared by Alex · Can edit” or “Shared · View only” |
 | Pending deletion | “Deletion waiting” or “Deletion failed” in Needs attention |
@@ -273,7 +274,7 @@ Creation destinations:
 
 The create menu offers Note, Checklist, Template, and Daily note. Each creates ordinary Markdown. An empty note opens ready for typing.
 
-### 4.3 App bar and collapsing status
+### 4.3 App bar and sync status
 
 Normal phone app bar:
 
@@ -289,14 +290,13 @@ The account subtitle is **inside the app bar**, not a separate permanent row.
 | One account, healthy and idle | Account display name only |
 | Multiple accounts | Active account name; add server when needed to distinguish identities |
 | Long identity | One visual line with ellipsis; full identity in semantics and account sheet |
-| Routine background check | Small progress indication; no extra row |
-| Explicit sync lasting over 800 ms | Temporary “Checking for updates” row |
-| Pending uploads | Actionable waiting row |
-| Offline with no pending work | Compact offline indicator; details in status sheet |
-| Offline with pending work | “Offline · changes saved on device” row |
+| Explicit sync lasting over 800 ms or first download | Checking indicator beside the account name |
+| Pending uploads | Waiting or uploading indicator beside the account name |
+| Offline | Offline indicator. Its tooltip says whether changes are waiting on the device |
+| Server lock | Lock indicator. Sync details show the affected note and offer a retry |
 | Reauthentication, conflict, failed deletion, local-save failure | Persistent actionable banner |
 
-Critical failures appear immediately. Transient healthy states do not repeatedly expand and collapse the header. Once pending work clears, remove its row after a short settled transition; do not replace it with a permanent success row.
+The account reserves space for the indicator in every state. Routine sync and server locks keep the note list and its rows in place. The status sheet shows the time of the last successful check.
 
 Tapping the account subtitle opens sync details. The avatar opens the account switcher. Both have distinct accessible names.
 

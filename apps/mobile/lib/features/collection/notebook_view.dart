@@ -154,9 +154,6 @@ extension _NotebookView on _HomeScreenState {
             saveFailures: attention
                 .where((a) => a.kind == AttentionKind.saveFailure)
                 .length,
-            syncing: _busy,
-            showChecking: _checking,
-            downloaded: index?.rows.length ?? 0,
             attentionShown: scope == NoteScope.attention,
             onSyncNow: () => _sync(account.id),
             onSignIn: () => _reauthenticate(account),
@@ -552,7 +549,6 @@ extension _NotebookView on _HomeScreenState {
     final view = _views.where((v) => v.id == _viewId).firstOrNull;
     final title = view?.name ?? _scopeTitle(scope, l);
     final name = _accountLabel(account, accounts);
-    final offline = status?.problem == 'offline' && status!.pendingUploads == 0;
     final media = MediaQuery.of(context);
     final inlineAccount =
         isDesktopApp &&
@@ -561,8 +557,13 @@ extension _NotebookView on _HomeScreenState {
     final heading = Text(title, maxLines: 1, overflow: TextOverflow.ellipsis);
     final subtitle = AccountSubtitle(
       name: name,
-      busy: _busy,
-      offline: offline,
+      status: status,
+      busy:
+          _busy &&
+          (_checking ||
+              status?.lastCheckedAt == null ||
+              (status?.pendingUploads ?? 0) > 0),
+      downloaded: _index?.rows.length ?? 0,
       attention:
           status != null &&
           (status.needsAttention > 0 || account.state == 'reauthRequired'),

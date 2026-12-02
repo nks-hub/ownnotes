@@ -338,12 +338,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// Quiet runs are automatic (start, resume, after editing); offline is
   /// normal there, so only a manual sync reports failure. A failed run is
   /// retried while the app stays in front, so notes upload once the
-  /// network is back. A manual run shows its "Checking" row only when it
-  /// lasts longer than [explicitSyncRowDelay].
+  /// network is back. A manual run shows its account indicator when it
+  /// lasts longer than [explicitSyncIndicatorDelay].
   Future<void> _sync(String accountId, {bool quiet = false}) async {
     _pendingSync[accountId] = !quiet || (_pendingSync[accountId] ?? false);
     if (!quiet && _checkTimer?.isActive != true) {
-      _checkTimer = Timer(explicitSyncRowDelay, () {
+      _checkTimer = Timer(explicitSyncIndicatorDelay, () {
         if (mounted) setState(() => _checking = true);
       });
     }
