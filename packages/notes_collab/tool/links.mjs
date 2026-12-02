@@ -1,4 +1,40 @@
 import { tokenize } from 'linkifyjs'
+import linkRule from 'markdown-it/lib/rules_inline/link.mjs'
+
+// Keep the spelling information that CommonMark normally drops after it
+// resolves a link definition. The tokenizer still handles escapes and titles.
+export function referenceLinks(md) {
+  md.inline.ruler.before('link', 'native-reference', (state, silent) => {
+    if (!state.env.references || state.src[state.pos] !== '[') return false
+    const start = state.pos
+    const close = md.helpers.parseLinkLabel(state, start, true)
+    if (close < 0 || state.src[close + 1] === '(') return false
+    const count = state.tokens.length
+    if (!linkRule(state, silent)) return false
+    if (silent) return true
+    const suffix = state.src.slice(close + 1, state.pos)
+    const label = suffix.length > 2 ? suffix.slice(1, -1) : state.src.slice(start + 1, close)
+    const link = state.tokens.slice(count).find(t => t.type === 'link_open')
+    link.attrSet('referenceLabel', label)
+    link.attrSet('referenceType', !suffix ? 'shortcut' : suffix === '[]' ? 'collapsed' : 'full')
+    state.env.usedLabels.add(md.utils.normalizeReference(label))
+    return true
+  })
+}
+
+export function referenceDefinitions(doc) {
+  const definitions = new Map()
+  doc.descendants(node => {
+    for (const mark of node.marks) {
+      const { referenceLabel: label, href, title } = mark.attrs
+      if (!label || !href) continue
+      const target = '<' + href.replace(/[<>\\]/g, '\\$&') + '>'
+      const suffix = title ? ' "' + title.replace(/["\\]/g, '\\$&') + '"' : ''
+      definitions.set(label, '[' + label + ']: ' + target + suffix)
+    }
+  })
+  return [...definitions.values()].join('\n')
+}
 
 export function wikiLinks(markdown) {
   markdown.inline.ruler.before('image', 'wiki', (state, silent) => {

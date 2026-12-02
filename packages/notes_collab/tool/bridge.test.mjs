@@ -9,19 +9,8 @@ import { Unsupported } from './markdown.mjs'
 // source was passed to its setInitialYjsState with isRichEditor=true, then
 // encoded using the web client's own Y.encodeStateAsUpdate.
 const seeds = JSON.parse(readFileSync(new URL('../test/fixtures/text8_seeds.json', import.meta.url)))
-const unsupported = new Set([
-  '[foo][ref]\n\n[ref]: https://example.org',
-  'Reference [term][id] here.\n\n[id]: https://example.org',
-  'a\n\n::: info\n- row\n:::',
-  '- a\n  - \n  - b',
-])
-
 test('bootstrap matches the web byte for byte and duplicate seeds are idempotent', () => {
   for (const { input, state } of seeds) {
-    if (unsupported.has(input)) {
-      assert.throws(() => new DocumentBridge(input, null), Unsupported, input)
-      continue
-    }
     const native = new DocumentBridge(input, null)
     assert.equal(Buffer.from(native.state).toString('base64'), state, input)
     native.apply(Buffer.from(state, 'base64'))
@@ -89,10 +78,42 @@ test('native edits around details and callouts preserve their web XML nodes', ()
   }
 })
 
+test('references and nested lists retain their structure through independent edits', () => {
+  const examples = [
+    { source: '[foo][ref]\n\n[ref]: https://example.org', word: 'foo', remote: '[foo edit]' },
+    { source: 'Reference [term][id] here.\n\n[id]: https://example.org', word: 'term', remote: 'Web Reference' },
+    { source: 'a\n\n::: info\n- row\n:::', word: 'row', remote: 'Web a' },
+    { source: '- a\n  - \n  - b', word: 'b', remote: 'Web a' },
+  ]
+  for (const { source, word, remote } of examples) {
+    const state = Buffer.from(seeds.find(s => s.input === source).state, 'base64')
+    const native = new DocumentBridge(source, state)
+    const web = new Y.Doc()
+    Y.applyUpdate(web, state)
+    const root = web.getXmlFragment('default')
+    const original = root.toArray()
+    const field = (source.startsWith('-') ? original[1] : original[0]).get(0)
+    let update
+    web.once('update', u => { update = u })
+    field.insert(0, 'Web ', {})
+    Y.applyUpdate(web, native.edit(source.replace(word, word + ' edit')))
+    native.apply(update)
+    assert.ok(native.markdown.includes(remote), native.markdown)
+    assert.ok(native.markdown.includes(word + ' edit'), native.markdown)
+    assert.deepEqual(native.state, Y.encodeStateAsUpdate(web))
+    for (const [index, node] of original.entries()) assert.equal(root.get(index), node)
+    // Re-open with no usable file copy, then use the reconstructed Markdown.
+    const restored = new DocumentBridge('', native.state)
+    assert.equal(restored.edit(restored.markdown).length, 0)
+    assert.deepEqual(restored.state, native.state)
+  }
+})
+
 test('unsupported local Markdown or remote nodes cannot be silently flattened', () => {
   const native = new DocumentBridge('Text', null)
   const before = native.state
-  assert.throws(() => native.edit('[term][id]\n\n[id]: https://example.org'), Unsupported)
+  assert.throws(() => native.edit('Text\n\n[unused]: https://example.org'), Unsupported)
+  assert.throws(() => native.edit('Footnote [^a]\n\n[^a]: note'), Unsupported)
   assert.deepEqual(native.state, before)
   const peer = new Y.Doc()
   Y.applyUpdate(peer, before)

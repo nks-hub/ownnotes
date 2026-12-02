@@ -5,7 +5,7 @@ import container from 'markdown-it-container'
 import { tex } from '@mdit/plugin-tex'
 import { Schema } from 'prosemirror-model'
 import { MarkdownSerializer, defaultMarkdownSerializer as common } from 'prosemirror-markdown'
-import { linkLastWord, wikiLinks } from './links.mjs'
+import { linkLastWord, referenceDefinitions, referenceLinks, wikiLinks } from './links.mjs'
 import { details } from './details.mjs'
 
 const optional = { default: null }
@@ -62,7 +62,7 @@ export class Unsupported extends Error {}
 function reject() { throw new Unsupported('Unsupported Markdown or document structure') }
 
 const md = new MarkdownIt('commonmark', { html: false })
-  .enable(['strikethrough', 'table']).use(highlight).use(wikiLinks)
+  .enable(['strikethrough', 'table']).use(highlight).use(wikiLinks).use(referenceLinks)
   .use(tables, { multiline: true, rowspan: false, multibody: false }).use(details)
   .use(tex, { render: () => { throw new Error('Only Markdown tokens are used') } })
 for (const kind of ['info', 'warn', 'error', 'success']) md.use(container, kind)
@@ -133,7 +133,8 @@ function inline(token) {
       const mark = rule === 's' ? 'strike' : rule === 'mark' ? 'highlight' :
         rule === 'strong' && t.markup === '__' ? 'underline' : rule
       if (!schema.marks[mark]) reject()
-      const attrs = mark === 'link' ? { href: t.attrGet('href'), title: t.attrGet('title'), isWikiLink: t.attrGet('wiki') === 'true' } : undefined
+      const attrs = mark === 'link' ? { href: t.attrGet('href'), title: t.attrGet('title'), isWikiLink: t.attrGet('wiki') === 'true',
+        referenceLabel: t.attrGet('referenceLabel'), referenceType: t.attrGet('referenceType') } : undefined
       if (attrs?.title === 'preview') reject()
       marks.push({ type: mark, attrs })
     } else if (t.type.endsWith('_close')) {
@@ -183,10 +184,38 @@ function taskGroups(block) {
   return groups
 }
 
+function fitWebBlocks(block) {
+  if (block.content) block.content = block.content.flatMap(fitWebBlocks)
+  if (block.type === 'callout') {
+    // Text's callout only accepts paragraphs. Its DOM parser closes the
+    // callout before a contained list and leaves the rest as siblings.
+    const i = block.content.findIndex(n => n.type !== 'paragraph')
+    if (i < 0) return [block]
+    if (!['bulletList', 'orderedList', 'taskList'].includes(block.content[i].type)) reject()
+    const outside = block.content.splice(i)
+    if (!block.content.length) block.content.push({ type: 'paragraph' })
+    return [block, ...outside]
+  }
+  if (!['bulletList', 'orderedList'].includes(block.type) ||
+      !block.content.some(item => item.content[0]?.type === 'heading')) return [block]
+  // An indented bare '-' may turn the preceding line into a Setext heading.
+  // A list item needs a paragraph first. The web parser fills the empty item
+  // and lifts the heading and following blocks outside the enclosing list.
+  const result = []
+  let items = []
+  for (const item of block.content) {
+    items.push(item)
+    if (item.content[0]?.type !== 'heading') continue
+    const outside = item.content
+    item.content = [{ type: 'paragraph' }]
+    result.push({ ...block, content: items }, ...outside)
+    items = []
+  }
+  if (items.length) result.push({ ...block, content: items })
+  return result
+}
+
 export function parse(source) {
-  // Refuse extension constructs whose document shape has a different meaning
-  // in Nextcloud Text. The caller retains the original note on refusal.
-  if (/^ *\[[^\]\n]+\]:/m.test(source)) reject()
   const root = { type: 'doc', content: [] }
   if (/^---(?:\r?\n|$)/.test(source)) {
     const yaml = /^---(?:\r?\n([\s\S]*?)(?:\r?\n)?---(?:\r?\n|$)|$)/.exec(source)
@@ -194,7 +223,11 @@ export function parse(source) {
     root.content.push({ type: 'frontMatter', content: yaml[1] ? [textNode(yaml[1], [])] : [] })
     source = source.slice(yaml[0].length)
   }
-  const tokens = md.parse(source, {})
+  const context = { usedLabels: new Set() }
+  const tokens = md.parse(source, context)
+  // Unused definitions have no XML node. Footnotes use a different Text
+  // extension and cannot be represented as links.
+  if (Object.keys(context.references ?? {}).some(label => label.startsWith('^') || !context.usedLabels.has(label))) reject()
   const parents = [root]
   let head = false
   for (const t of tokens) {
@@ -252,6 +285,7 @@ export function parse(source) {
     } else reject()
   }
   root.content.push({ type: 'paragraph' })
+  fitWebBlocks(root)
   function assignDirections(n) {
     if (n.type === 'text') return n.text
     const text = (n.content || []).map(assignDirections).join('')
@@ -318,11 +352,15 @@ const serializer = new MarkdownSerializer({
   link: {
     ...common.marks.link,
     open(s, mark, parent, index) {
+      if (mark.attrs.referenceType) return '['
       if (!mark.attrs.isWikiLink) return common.marks.link.open(s, mark, parent, index)
       const target = mark.attrs.href
       return parent.child(index).text === target ? '[[' : '[[' + target + '|'
     },
     close(s, mark, parent, index) {
+      if (mark.attrs.referenceType === 'full') return '][' + mark.attrs.referenceLabel + ']'
+      if (mark.attrs.referenceType === 'collapsed') return '][]'
+      if (mark.attrs.referenceType === 'shortcut') return ']'
       return mark.attrs.isWikiLink ? ']]' : common.marks.link.close(s, mark, parent, index)
     },
   },
@@ -341,5 +379,7 @@ export function serialize(doc) {
   // The last empty paragraph belongs to the web editor's trailing node.
   const blocks = doc.content.content.slice()
   if (blocks.at(-1)?.type.name === 'paragraph' && !blocks.at(-1).content.size) blocks.pop()
-  return serializer.serialize(schema.nodes.doc.create(null, blocks), { tightLists: true })
+  const markdown = serializer.serialize(schema.nodes.doc.create(null, blocks), { tightLists: true })
+  const definitions = referenceDefinitions(doc)
+  return definitions ? markdown + '\n\n' + definitions : markdown
 }
