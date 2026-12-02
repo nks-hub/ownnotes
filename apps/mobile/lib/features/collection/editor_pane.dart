@@ -78,9 +78,16 @@ Rect? tabletopFold(MediaQueryData media) {
 }
 
 /// Keeps the floating button at the end of the list pane, off the editor.
-class PaneEndFloat extends FloatingActionButtonLocation {
+final class PaneEndFloat extends FloatingActionButtonLocation {
   const PaneEndFloat(this.paneEnd);
   final double paneEnd;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PaneEndFloat && other.paneEnd == paneEnd;
+
+  @override
+  int get hashCode => paneEnd.hashCode;
 
   @override
   Offset getOffset(ScaffoldPrelayoutGeometry geometry) {
