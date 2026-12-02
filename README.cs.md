@@ -6,6 +6,8 @@ OwnNotes je klient Nextcloud Notes pro Android, iOS, Windows, macOS a Linux.
 Poznámky ukládá také do zařízení, aby šly upravovat bez připojení.
 Na serveru zůstávají obyčejné soubory Markdown a kategorie odpovídají složkám.
 
+![OwnNotes na počítači s kategoriemi, seznamem poznámek a otevřeným nákupním seznamem](docs/screenshots/cs/desktop-notebook.png)
+
 ## Co je implementované
 
 - Více účtů, přihlášení přes Nextcloud Login Flow v2 a bezpečné úložiště přístupových údajů.
@@ -21,6 +23,16 @@ Na serveru zůstávají obyčejné soubory Markdown a kategorie odpovídají slo
 Tento seznam popisuje kód. Rozsah automatických a fyzických testů je uveden
 v [historii](docs/history.md); otevřené úkoly jsou v [TODO.md](TODO.md).
 Starší audity popisují své uvedené revize, nikoli vždy dnešní stav.
+
+## Snímky obrazovky
+
+| Poznámky | Kategorie |
+| --- | --- |
+| <img src="docs/screenshots/cs/mobile-notes.png" width="270" alt="Seznam poznámek v telefonu s úryvky, oblíbenými položkami a počtem úkolů"> | <img src="docs/screenshots/cs/mobile-categories.png" width="270" alt="Nabídka kategorií se složkami a počtem poznámek v každé z nich"> |
+
+| Náhled Markdownu v tmavém režimu | Zdrojový text |
+| --- | --- |
+| <img src="docs/screenshots/cs/mobile-editor.png" width="270" alt="Nákupní seznam se zaškrtávacími políčky a formátovanými odstavci"> | <img src="docs/screenshots/cs/mobile-source.png" width="270" alt="Stejná poznámka se značkami pro nadpisy a úkoly a s nástroji pro formátování"> |
 
 ## Otevřené části
 

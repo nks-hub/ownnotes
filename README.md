@@ -10,6 +10,8 @@
 
 [Česky](README.cs.md)
 
+![OwnNotes on desktop with categories, a note list and an open shopping checklist](docs/screenshots/en/desktop-notebook.png)
+
 ## Features
 
 - 👥 **Accounts** - several Nextcloud accounts, sign-in through Login Flow v2, credentials in the Android Keystore or Apple Keychain
@@ -53,6 +55,16 @@ flutter run
 Release builds read `apps/mobile/android/key.properties` (gitignored) with the upload keystore; there is no fallback to the debug key. `--android-project-arg=candidate=true` builds `com.nkshub.nextcloudnotes.candidate` ("OwnNotes Candidate"), which installs next to the store app.
 
 Crash reporting and analytics stay off unless the build gets a configuration, see [`apps/mobile/telemetry.env.example`](apps/mobile/telemetry.env.example). The iOS signing team is passed on the `xcodebuild` command line as `DEVELOPMENT_TEAM`.
+
+## Screenshots
+
+| Notes | Categories |
+| --- | --- |
+| <img src="docs/screenshots/en/mobile-notes.png" width="270" alt="Notes on a phone, with excerpts, favourites and task counts"> | <img src="docs/screenshots/en/mobile-categories.png" width="270" alt="Category drawer with folders and the number of notes in each"> |
+
+| Markdown preview in dark mode | Source editor |
+| --- | --- |
+| <img src="docs/screenshots/en/mobile-editor.png" width="270" alt="Rendered note with a shopping checklist and formatted paragraphs"> | <img src="docs/screenshots/en/mobile-source.png" width="270" alt="The same note with its Markdown headings, checklist syntax and formatting toolbar"> |
 
 ## Documentation
 
