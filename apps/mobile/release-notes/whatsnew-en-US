@@ -1,1 +1,1 @@
-Edit a shared note together in OwnNotes or in the Nextcloud Text web editor. Notes open in the editable Markdown view. Use Save to confirm a new name. The note list and the + button stay in place while changes sync.
+The note preview preserves line breaks. When you tap a paragraph to edit it, each line stays on its own row.

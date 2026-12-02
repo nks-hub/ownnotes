@@ -1,1 +1,1 @@
-Gemeinsam in OwnNotes oder im Webeditor Nextcloud Text an einer geteilten Notiz schreiben. Notizen öffnen sich direkt in der bearbeitbaren Markdown-Ansicht. Beim Umbenennen gibt es eine Schaltfläche zum Speichern. Während der Synchronisierung bleibt die Liste an ihrem Platz und die Plus-Schaltfläche blinkt nicht mehr.
+Die Notizvorschau behält Zeilenumbrüche bei. Wenn du zum Bearbeiten auf einen Absatz tippst, bleiben die Zeilen an ihrem Platz.

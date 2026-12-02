@@ -1,1 +1,1 @@
-Open a shared test note in OwnNotes and use a second account to open it in the Nextcloud Text web editor. Add text to the same paragraph from each account. Reopen the note and check that both edits are there. Then rename the note and tap Save.
+Write three short lines in a note, pressing Return once between lines. Reopen the note and tap the paragraph. Check that you see three lines both before and after the tap.
