@@ -10,7 +10,7 @@
     "@mdit/plugin-tex": "0.24.2",
     "base64-js": "1.5.1",
     "linkifyjs": "4.3.3",
-    "markdown-it": "14.1.1",
+    "markdown-it": "14.3.3",
     "markdown-it-container": "4.0.0",
     "markdown-it-mark": "4.0.0",
     "markdown-it-multimd-table": "4.2.3",
