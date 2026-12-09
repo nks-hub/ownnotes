@@ -75,6 +75,10 @@ Crash reporting and analytics stay off unless the build gets a configuration, se
 - [Evidence and remaining gates](docs/acceptance/status.md)
 - [Protocol sources](contracts/notes/README.md)
 
+## Related projects
+
+[OwnTalk](https://github.com/nks-hub/nks-nextcloud-talk) is our client for Nextcloud Talk, with chat and calls from several accounts on Android, iOS, Windows, macOS and Linux.
+
 ## Development
 
 ```bash
@@ -97,6 +101,7 @@ bash tool/check_mobile.sh
 
 - 📧 **Email:** dev@nks-hub.cz
 - 🐛 **Bug reports:** [GitHub Issues](https://github.com/nks-hub/ownnotes/issues)
+- ⭐ **Stars:** if you use OwnNotes, a star on GitHub helps other people find it.
 
 ## License
 
