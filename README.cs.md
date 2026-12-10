@@ -86,4 +86,6 @@ Android debug build.
 - [Protocol sources](contracts/notes/README.md)
 - [Original supplied research](docs/research/original-plan.cs.md)
 
+[![Hvězdičky na GitHubu](https://img.shields.io/github/stars/nks-hub/ownnotes?style=social)](https://github.com/nks-hub/ownnotes/stargazers)
+
 Licence MIT, viz [LICENSE](LICENSE).

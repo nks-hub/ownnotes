@@ -103,6 +103,8 @@ bash tool/check_mobile.sh
 - 🐛 **Bug reports:** [GitHub Issues](https://github.com/nks-hub/ownnotes/issues)
 - ⭐ **Stars:** if you use OwnNotes, a star on GitHub helps other people find it.
 
+[![GitHub stars](https://img.shields.io/github/stars/nks-hub/ownnotes?style=social)](https://github.com/nks-hub/ownnotes/stargazers)
+
 ## License
 
 MIT License — see [LICENSE](LICENSE) for details.
