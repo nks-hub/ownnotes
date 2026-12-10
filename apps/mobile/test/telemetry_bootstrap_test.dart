@@ -1,5 +1,12 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
 import 'package:nextcloudnotes/core/telemetry_bootstrap.dart';
+import 'package:rybbit_flutter_sdk/rybbit_flutter_sdk.dart';
+// ignore: implementation_imports
+import 'package:rybbit_flutter_sdk/src/services/offline_store.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 void main() {
@@ -71,5 +78,62 @@ void main() {
       ),
     );
     expect(event.exceptions!.single.value, 'Bad state: No element');
+  });
+
+  group('desktop analytics store', () {
+    late Directory directory;
+    setUp(() => directory = Directory.systemTemp.createTempSync('analytics'));
+    tearDown(() async {
+      await Hive.close();
+      await releaseDesktopAnalyticsLock();
+      directory.deleteSync(recursive: true);
+    });
+
+    test(
+      'a second instance gets an in-memory queue and leaks no error',
+      () async {
+        final leaked = <Object>[];
+        final owner = await runZonedGuarded(
+          () => openDesktopAnalyticsStore(directory),
+          (error, _) => leaked.add(error),
+        );
+        expect(owner, isA<HiveOfflineStore>());
+        await owner!.init();
+
+        final second = await runZonedGuarded(
+          () => openDesktopAnalyticsStore(directory),
+          (error, _) => leaked.add(error),
+        );
+        await second!.init();
+        await second.add(
+          TrackPayload(siteId: 's', type: EventType.pageview, pathname: '/'),
+        );
+        await second.close();
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+
+        expect(second, isA<MemoryOfflineStore>());
+        expect(await second.count, 1);
+        expect(leaked, isEmpty);
+        await owner.close();
+      },
+      // POSIX file locks are per process, so only Windows rejects the second
+      // lock from the same process.
+      skip: !Platform.isWindows,
+    );
+  });
+
+  test('the in-memory queue is bounded and ordered', () async {
+    final store = MemoryOfflineStore(maxEvents: 2);
+    for (final path in ['/a', '/b', '/c']) {
+      await store.add(
+        TrackPayload(siteId: 's', type: EventType.pageview, pathname: path),
+      );
+    }
+    final paths = (await store.getAll()).map((e) => e.payload.pathname);
+    expect(paths, ['/b', '/c']);
+    await store.remove(0);
+    expect(await store.count, 1);
+    await store.clear();
+    expect(await store.count, 0);
   });
 }

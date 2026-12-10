@@ -54,7 +54,7 @@ Future<void> runWithTelemetry({
           telemetryPreferences,
         ),
         anonymousId: installation?.value,
-        offlineStore: isDesktopApp ? await _desktopAnalyticsStore() : null,
+        offlineStore: isDesktopApp ? await openDesktopAnalyticsStore() : null,
         // Errors belong to Sentry, which scrubs them first. Rybbit's own
         // handler would ship the raw message and claim FlutterError.onError
         // from under the Sentry integration.
@@ -106,15 +106,76 @@ Future<void> runWithTelemetry({
   }
 }
 
-Future<HiveOfflineStore> _desktopAnalyticsStore() async {
-  // Documents is shared by all desktop apps. Opening the SDK's default
-  // boxes there can reuse another app's identity or collide with its lock.
-  final support = await getApplicationSupportDirectory();
-  final directory = await Directory(
-    '${support.path}/analytics',
-  ).create(recursive: true);
+RandomAccessFile? _analyticsInstanceLock;
+
+/// Opens the persistent analytics queue for the first running instance.
+///
+/// Documents is shared by all desktop apps, so the boxes live in the app's own
+/// support directory. Hive locks a box for its whole life, and a second
+/// instance that fails to open it leaks a second error from its cleanup
+/// ("cannot delete file", errno 32 on Windows) that nothing can catch. A later
+/// instance therefore never touches Hive and queues events in memory only.
+Future<OfflineEventStore> openDesktopAnalyticsStore([
+  Directory? analyticsDirectory,
+]) async {
+  final directory =
+      analyticsDirectory ??
+      Directory('${(await getApplicationSupportDirectory()).path}/analytics');
+  await directory.create(recursive: true);
+  final lock = await File(
+    '${directory.path}/instance.lock',
+  ).open(mode: FileMode.write);
+  try {
+    await lock.lock();
+  } on FileSystemException {
+    await lock.close();
+    return MemoryOfflineStore();
+  }
+  // Held until the process exits; the OS releases it with the process.
+  _analyticsInstanceLock = lock;
   Hive.init(directory.path);
   return HiveOfflineStore();
+}
+
+/// Lets another instance own the on-disk queue once this one has stopped.
+Future<void> releaseDesktopAnalyticsLock() async {
+  final lock = _analyticsInstanceLock;
+  _analyticsInstanceLock = null;
+  await lock?.close();
+}
+
+/// Offline queue for an instance that does not own the on-disk store.
+class MemoryOfflineStore implements OfflineEventStore {
+  MemoryOfflineStore({this.maxEvents = 1000});
+
+  final int maxEvents;
+  final _events = <OfflineEvent>[];
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  Future<void> add(TrackPayload payload) async {
+    if (_events.length >= maxEvents) _events.removeAt(0);
+    _events.add(OfflineEvent(payload: payload, timestamp: DateTime.now()));
+  }
+
+  @override
+  Future<List<OfflineEvent>> getAll() async => List.of(_events);
+
+  @override
+  Future<void> remove(int index) async {
+    if (index >= 0 && index < _events.length) _events.removeAt(index);
+  }
+
+  @override
+  Future<void> clear() async => _events.clear();
+
+  @override
+  Future<int> get count async => _events.length;
+
+  @override
+  Future<void> close() async {}
 }
 
 final class TelemetryReleaseGateError implements Exception {
@@ -151,6 +212,7 @@ Future<void> stopTelemetry() async {
   // The transport discards queued analytics before reset flushes the buffer.
   await Rybbit.reset();
   await Sentry.close();
+  await releaseDesktopAnalyticsLock();
 }
 
 /// Keeps crash types and stacks without arbitrary note or server text.
