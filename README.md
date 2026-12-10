@@ -109,7 +109,7 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 ## Star history
 
-[![Star History Chart](https://api.star-history.com/svg?repos=nks-hub/ownnotes&type=Date)](https://www.star-history.com/#nks-hub/ownnotes&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=nks-hub/ownnotes&type=Date)](https://www.star-history.com/?repos=nks-hub%2Fownnotes&type=date)
 
 ---
 

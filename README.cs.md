@@ -90,4 +90,4 @@ Licence MIT, viz [LICENSE](LICENSE).
 
 ## Historie hvězdiček
 
-[![Graf historie hvězdiček](https://api.star-history.com/svg?repos=nks-hub/ownnotes&type=Date)](https://www.star-history.com/#nks-hub/ownnotes&Date)
+[![Graf historie hvězdiček](https://api.star-history.com/svg?repos=nks-hub/ownnotes&type=Date)](https://www.star-history.com/?repos=nks-hub%2Fownnotes&type=date)
