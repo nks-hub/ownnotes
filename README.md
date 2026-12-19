@@ -35,8 +35,8 @@ Open items include full backup export, server trash and history, background sync
 
 ## Installation
 
-- Android: closed testing on Google Play, opt in at https://play.google.com/apps/testing/com.nkshub.nextcloudnotes
-- iOS: [TestFlight](https://testflight.apple.com/join/sJGsK1Dq)
+- Android: [Google Play](https://play.google.com/store/apps/details?id=com.nkshub.nextcloudnotes)
+- iOS and iPadOS: [App Store](https://apps.apple.com/app/ownnotes/id6824816611), test builds on [TestFlight](https://testflight.apple.com/join/sJGsK1Dq)
 - Windows: use the installer or unpack the portable ZIP. Both are in [GitHub Releases](https://github.com/nks-hub/ownnotes/releases).
 - macOS: unpack the ZIP and move OwnNotes to Applications.
 - Linux: extract the tarball and run `./ownnotes/ownnotes` from the extraction directory.

@@ -44,6 +44,10 @@ SQLite databáze není šifrovaná. Fyzický Fold, tablet, QR přihlášení kam
 a některé scénáře iOS stále vyžadují ověření podle TODO. Sestavení aplikace
 samo o sobě nedokládá funkčnost těchto scénářů.
 
+## Instalace na mobil
+
+Pro Android je OwnNotes na [Google Play](https://play.google.com/store/apps/details?id=com.nkshub.nextcloudnotes), pro iPhone a iPad v [App Storu](https://apps.apple.com/app/ownnotes/id6824816611). Zkušební sestavení pro iOS jsou v [TestFlightu](https://testflight.apple.com/join/sJGsK1Dq).
+
 ## Instalace na počítači
 
 Balíčky najdete ve [vydáních na GitHubu](https://github.com/nks-hub/ownnotes/releases). Ve Windows spusťte instalátor nebo rozbalte přenosný ZIP. Na macOS rozbalte ZIP a přesuňte OwnNotes do Aplikací. Na Linuxu rozbalte archiv a spusťte `./ownnotes/ownnotes`. Linuxové sestavení pro x86-64 vyžaduje prostředí odpovídající Ubuntu 24.04, GTK 3 a systémovou klíčenku. Nahrávání hlasu používá nástroje PulseAudio a FFmpeg.
