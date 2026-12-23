@@ -97,6 +97,8 @@ bash tool/check_mobile.sh
 4. Push the branch (`git push origin feature/my-change`)
 5. Open a Pull Request
 
+The commit identity check in CI accepts only the maintainer's commits, so it stays red on outside pull requests.
+
 ## Support
 
 - 📧 **Email:** dev@nks-hub.cz

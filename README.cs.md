@@ -58,8 +58,6 @@ Flutter is pinned to **3.47.7** (`.flutter-version`), Dart **3.13.5**. Use the
 committed dependency lockfiles. Install hooks after cloning:
 
 ```bash
-git config user.name LuRy
-git config user.email lury@lury.cz
 git config core.hooksPath .githooks
 bash tool/check.sh
 bash tool/check_mobile.sh
